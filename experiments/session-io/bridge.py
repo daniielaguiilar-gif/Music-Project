@@ -14,6 +14,12 @@ class Placement(C.Structure):
                 ('position', C.c_int64), ('left', C.c_float), ('right', C.c_float)]
 
 
+class NativeStatus(C.Structure):
+    _fields_ = [('position', C.c_int64), ('captured', C.c_uint64),
+                ('rejected', C.c_uint32), ('discarded', C.c_uint32),
+                ('take', C.c_int32), ('playing', C.c_int32), ('failed', C.c_int32)]
+
+
 def library(path):
     lib = C.CDLL(str(Path(path).resolve()))
     ptr, u, f, i64 = C.c_void_p, C.c_uint32, C.POINTER(C.c_float), C.c_int64
@@ -27,6 +33,9 @@ def library(path):
     bind('mp_take_state', [ptr], C.c_int)
     bind('mp_rejected', [ptr], C.c_uint)
     bind('mp_copy_take', [ptr, f, u], i64)
+    bind('mp_read_status', [ptr, C.POINTER(NativeStatus)], C.c_int)
+    bind('mp_stop_pending', [ptr], C.c_int)
+    bind('mp_disconnect_quiesced', [ptr], None)
     return lib
 
 
@@ -73,7 +82,7 @@ class Prepared:
 
     def command(self, action, value=0):
         if not self.lib.mp_command(self.require(), self.ACTIONS[action], ws.ar.integer(value, 0, ws.ar.LIMIT)):
-            raise RuntimeError('command queue full')
+            raise RuntimeError('command rejected: queue full, stop pending, or fault')
 
     def process(self, frames, generated=None, connected=True):
         ws.ar.integer(frames, 1, 4096)
@@ -86,7 +95,16 @@ class Prepared:
 
     def status(self):
         h = self.require()
-        return {'position': self.lib.mp_position(h), 'take': self.STATES[self.lib.mp_take_state(h)], 'rejected': self.lib.mp_rejected(h)}
+        snapshot = NativeStatus()
+        if not self.lib.mp_read_status(h, C.byref(snapshot)):
+            raise RuntimeError('status busy; retry on next update')
+        return {'position': snapshot.position, 'take': self.STATES[snapshot.take],
+                'rejected': snapshot.rejected, 'discarded': snapshot.discarded,
+                'captured': snapshot.captured, 'playing': bool(snapshot.playing),
+                'failed': bool(snapshot.failed), 'stop_pending': bool(self.lib.mp_stop_pending(h))}
+
+    def disconnect_after_quiescence(self):
+        self.lib.mp_disconnect_quiesced(self.require())
 
     def save_take(self):
         h = self.require()
