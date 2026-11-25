@@ -21,3 +21,7 @@ Shared requirements: stable IDs, immutable media, pinned references, offline reo
 - Defer plugin hosting and real-time multichannel routing until a tested native audio path exists. Identify licensing and distribution constraints before selecting SDKs.
 
 Open decisions: actual minimum OS versions, first mobile target (iOS is the initial evaluation priority), desktop/mobile stack, signing and distribution, sync topology, hardware test availability. No platform binaries or device tests exist yet.
+
+## Owner clarification: reduced mobile toolset
+
+Mobile is deliberately substantially lighter than desktop, centered on access to creative material and a reduced but genuine DAW capability set. Prioritize browsing/audition, scratchpads, quick capture and portable sketches; exact subset is open. Preserve full desktop state on unsupported devices, show availability and rendered fallbacks, and keep offline edits/provenance recoverable. See [workflow discovery](WORKFLOW_DISCOVERY.md). No device testing or sync implementation yet.
