@@ -1,0 +1,101 @@
+"""Synchronous, generated-input-only native session harness. No OS audio I/O."""
+import ctypes as C
+import struct
+from pathlib import Path
+from placement import ws, cs, origin
+
+
+class Source(C.Structure):
+    _fields_ = [('revision', C.c_char_p), ('samples', C.POINTER(C.c_float)), ('length', C.c_uint32)]
+
+
+class Placement(C.Structure):
+    _fields_ = [('media', C.c_uint32), ('source', C.c_int64), ('length', C.c_int64),
+                ('position', C.c_int64), ('left', C.c_float), ('right', C.c_float)]
+
+
+def library(path):
+    lib = C.CDLL(str(Path(path).resolve()))
+    ptr, u, f, i64 = C.c_void_p, C.c_uint32, C.POINTER(C.c_float), C.c_int64
+    def bind(name, args, result):
+        fn = getattr(lib, name); fn.argtypes = args; fn.restype = result
+    bind('mp_prepare', [C.c_char_p, C.POINTER(Source), u, C.POINTER(Placement), u, u], ptr)
+    bind('mp_destroy', [ptr], None)
+    bind('mp_command', [ptr, C.c_int, i64], C.c_int)
+    bind('mp_process', [ptr, f, f, f, u, C.c_int], C.c_int)
+    bind('mp_position', [ptr], i64)
+    bind('mp_take_state', [ptr], C.c_int)
+    bind('mp_rejected', [ptr], C.c_uint)
+    bind('mp_copy_take', [ptr, f, u], i64)
+    return lib
+
+
+def float_wav(values):
+    n = len(values); size = n * 4
+    return struct.pack('<4sI4s4sIHHIIHH4sII4sI', b'RIFF', 48+size, b'WAVE', b'fmt ',
+                       16, 3, 1, 48000, 192000, 4, 32, b'fact', 4, n, b'data', size) + struct.pack(f'<{n}f', *values)
+
+
+class Prepared:
+    ACTIONS = {'play': 0, 'pause': 1, 'stop': 2, 'seek': 3, 'record': 4, 'finish': 5}
+    STATES = ('idle', 'recording', 'finished', 'interrupted', 'full')
+
+    def __init__(self, store, key, libpath, capacity=48000):
+        self.handle = None
+        self.store, self.key, self.lib = store, key, library(libpath)
+        ws.ar.integer(capacity, 1, ws.ar.LIMIT)
+        a = ws.effective(store, key)
+        for clip in a['clips']:
+            if 'take' in clip:
+                origin(store, clip)
+        sources = ws.ar.validate(store, a)
+        # Keep arrays alive until native prepare has copied them.
+        buffers = [(C.c_float * len(v))(*(x/32768 for x in v)) for v in sources.values()]
+        source_array = (Source * len(sources))(*(Source(k.encode('ascii'), b, len(b)) for k,b in zip(sources, buffers)))
+        indices = {k:i for i,k in enumerate(sources)}
+        clips = (Placement * len(a['clips']))(*(Placement(indices[c['media']], c['offset'], c['length'], c['position'], c['left'], c['right']) for c in a['clips']))
+        self.handle = self.lib.mp_prepare(key.encode('ascii'), source_array, len(sources), clips, len(clips), capacity)
+        if not self.handle:
+            raise ValueError('native prepare rejected workspace')
+        self.saved = None
+
+    def require(self):
+        if not self.handle:
+            raise RuntimeError('prepared session is closed')
+        return self.handle
+
+    def __enter__(self): return self
+    def __exit__(self, *args): self.close()
+
+    def close(self):
+        if self.handle:
+            self.lib.mp_destroy(self.handle); self.handle = None
+
+    def command(self, action, value=0):
+        if not self.lib.mp_command(self.require(), self.ACTIONS[action], ws.ar.integer(value, 0, ws.ar.LIMIT)):
+            raise RuntimeError('command queue full')
+
+    def process(self, frames, generated=None, connected=True):
+        ws.ar.integer(frames, 1, 4096)
+        if generated is not None and len(generated) != frames:
+            raise ValueError('fixture size mismatch')
+        l, r = (C.c_float * frames)(), (C.c_float * frames)()
+        x = None if generated is None else (C.c_float * frames)(*generated)
+        ok = self.lib.mp_process(self.require(), x, l, r, frames, int(bool(connected)))
+        return bool(ok), list(l), list(r)
+
+    def status(self):
+        h = self.require()
+        return {'position': self.lib.mp_position(h), 'take': self.STATES[self.lib.mp_take_state(h)], 'rejected': self.lib.mp_rejected(h)}
+
+    def save_take(self):
+        h = self.require()
+        if self.saved is None:
+            n = self.lib.mp_copy_take(h, None, 0)
+            if n < 0:
+                raise ValueError('take not finalized')
+            output = (C.c_float * n)()
+            if self.lib.mp_copy_take(h, output, n) != n:
+                raise RuntimeError('take copy failed')
+            self.saved = cs.save(self.store, float_wav(output), self.key, 0, self.status()['take'])
+        return self.saved
