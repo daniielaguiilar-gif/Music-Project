@@ -97,3 +97,10 @@ A prototype may cover only catalog semantics (A02, A04–A08 in part). Do not ma
 | A55 | Sustain audio and measure loopback | Measured round-trip latency, xruns and stable settings recorded. |
 | A56 | Disconnect/change format during recording | Safe stop/mute, preserve interrupted take, no silent rerouting, explicit validated restart. |
 | A57 | Exercise callback and overload | Bounded queues and visible discontinuity; no blocking or allocations in owned callback; synthetic boundary partial evidence only. |
+
+## Musical typing (proposed, hardware/GUI pending)
+
+| ID | Given / action | Expected outcome |
+| --- | --- | --- |
+| A58 | Enable musical typing in projectless session, play chord, shift octave while holding a note | Correct independent note-on/off, adjustable velocity, no repeated key retrigger, original held pitch released; raw performance recordable. |
+| A59 | Switch instrument, focus text editor, invoke modified shortcut or lose focus | Typing releases original destination voices, no accidental note or command, safe panic, typing mode visible; actual OS integration required. |
