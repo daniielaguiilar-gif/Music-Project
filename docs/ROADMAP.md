@@ -12,3 +12,7 @@ DAW-first direction, clarified 2026-11-25. Stages express dependency gates, not 
 | Synchronization and durability | Device-to-device media/state transfer, divergence, recovery, user-controlled retention and backup | Offline changes and conflicts preserved; independent restore verified |
 
 See [DAW context](DAW_CONTEXT.md) and [backlog](BACKLOG.md). The archive is an in-app capability, not a prerequisite separate product.
+
+## Prototype delivery planning
+
+See [stack evaluation and delivery gates](STACK_EVALUATION.md) for rough cumulative additional-cycle estimates and native framework candidates. These are subjective planning ranges, not time commitments. First integrated slice remains open and must be demonstrated with actual audio and persistence rather than only offline unit tests.
