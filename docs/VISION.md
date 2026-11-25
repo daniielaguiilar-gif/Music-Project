@@ -9,3 +9,7 @@ The DAW should capture meaningful creative footsteps without demanding constant 
 Core production and retrieval work offline. Windows, macOS and mobile remain targets; mobile is a creation surface, not merely a viewer. Future synchronization should preserve divergent work and provenance. Full device parity is not required.
 
 [DAW context](DAW_CONTEXT.md) specifies the clarified product direction, Open with behavior and restoration requirements. Prior storage and graph experiments remain relevant supporting infrastructure, not the final product. Develop integrated audio workflows and the history system together in reviewable increments; preserve experimental findings, verify behavior, and keep implementation choices evidence-based.
+
+## Native flagship devices
+
+The DAW should provide adaptable native instruments and processors for core production rather than require numerous external plug-ins. Version history applies to recordings, presets, kits, racks and other musical objects. See [flagship devices](FLAGSHIP_DEVICES.md) for the proposed mode, layering and state model. External plug-in compatibility remains desirable.
