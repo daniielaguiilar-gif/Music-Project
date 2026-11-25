@@ -50,3 +50,7 @@ See [integrated workflows](INTEGRATED_WORKFLOWS.md). Distinguish activity sessio
 ## Audio device gate
 
 Owner prioritizes drivers. See [audio device gate](AUDIO_DEVICE_GATE.md) for platform adapters, callback constraints, channel mapping and failure behavior. [Device diagnostic](../experiments/device-diagnostic/README.md) separates native backend from bounded test core. Actual driver proof and production stack remain open.
+
+## Shared musical input boundary
+
+Owner requires computer-keyboard MIDI. [Musical typing experiment](../experiments/musical-typing/README.md) separates keyboard adapter from instrument note events. Candidate common input stream for typing, MIDI, sequencer and touch; retain raw timing and source/destination, queue safely, release held notes on context changes. Existing command registry requires integration refinement so unconsumed shortcut keys remain usable in typing mode. No live event bridge yet.
