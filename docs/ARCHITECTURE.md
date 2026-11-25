@@ -46,3 +46,7 @@ The primary workspace is an audio workstation. Proposed boundaries: transport/ti
 ## v0.2: Context and interaction boundaries
 
 See [integrated workflows](INTEGRATED_WORKFLOWS.md). Distinguish activity session, composition project, world and resumable room; none exclusively owns source media. Separate musical snapshots from UI workspace configuration. Shared typed commands and capture/transform operations support desktop, mobile, hardware and accessible alternatives. Collections and trays use references; generated views are queries. No production schema, audio engine or stack chosen; recovered features must influence interface contracts without blocking initial MP-006 slice.
+
+## Audio device gate
+
+Owner prioritizes drivers. See [audio device gate](AUDIO_DEVICE_GATE.md) for platform adapters, callback constraints, channel mapping and failure behavior. [Device diagnostic](../experiments/device-diagnostic/README.md) separates native backend from bounded test core. Actual driver proof and production stack remain open.
