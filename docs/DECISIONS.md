@@ -34,3 +34,11 @@ Use stable decision IDs and record status, date, context, decision, and conseque
 - **Context** Owner clarified that the application is primarily a DAW and wants Open with sampler/pad/granular synth or original project, with archived creative state and running footsteps.
 - **Decision** Integrate creative provenance and restoration into production workflows. Preserve creation-time context and independent asset identity; capture sufficient project/device state for restoration and clearly expose unavailable dependencies. Reorder first slice around a working audio workflow, not an isolated vault.
 - **Consequences** Existing graph experiment remains supporting evidence. Audio engine, project-state contract and compatible device adapters are now first-class workstreams. [DAW context](DAW_CONTEXT.md) defines candidate implementation contract. Snapshot cadence, retention, file format, plugin hosting and production stack remain open.
+
+## ADR-005 Native flagship families and versioned device state
+
+- **Status** Proposed design direction; user expressed preference for adaptable native flagships over dependence on external plug-ins.
+- **Date** 2026-11-25.
+- **Context** User wants alternate recording versions and their equivalents for presets and kits, and selectable synthesis and processor methods.
+- **Proposal** Share interaction and device-state contracts across native families, compose compatible modes and layers, retain per-engine state, pin nested assets/presets/kit references, and make versions available across musical objects. Distinguish orthogonal EQ attributes from exclusive algorithm switches.
+- **Open** DSP algorithms, supported combinations, migration, lock semantics, latency, mobile performance, and UI remain to be evaluated. See [flagship devices](FLAGSHIP_DEVICES.md).
