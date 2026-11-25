@@ -38,3 +38,10 @@ Keep IDs stable. Update status as work progresses and link relevant experiments,
 | MP-017 | Planned | Prototype adaptive EQ and dynamics processor modes | MP-013, MP-014 | Independent band/layout/detector/phase choices evaluated; response and latency tested. |
 
 See [flagship devices](FLAGSHIP_DEVICES.md). Independent design and reversible DSP experiments can proceed concurrently with the first DAW slice.
+
+## Signal decomposition
+
+| ID | Status | Task | Dependencies | Done when |
+| --- | --- | --- | --- | --- |
+| MP-018 | Experiment underway | Compare crossover banks and independent band ports | MP-014 | Unity reconstruction, isolation, phase, latency, stereo, streaming, and transition behavior tested. Offline FIR evidence in [experiment](../experiments/band-split/README.md). |
+| MP-019 | Ready for design | Band-specific processing and sample/synth routing | MP-009, MP-013, MP-018 | Band render and live reference preserve source, processing, alignment and archived context; per-band compression and sampler reuse demonstrated. |
