@@ -45,3 +45,21 @@ See [flagship devices](FLAGSHIP_DEVICES.md). Independent design and reversible D
 | --- | --- | --- | --- | --- |
 | MP-018 | Experiment underway | Compare crossover banks and independent band ports | MP-014 | Unity reconstruction, isolation, phase, latency, stereo, streaming, and transition behavior tested. Offline FIR evidence in [experiment](../experiments/band-split/README.md). |
 | MP-019 | Ready for design | Band-specific processing and sample/synth routing | MP-009, MP-013, MP-018 | Band render and live reference preserve source, processing, alignment and archived context; per-band compression and sampler reuse demonstrated. |
+
+## Consolidated system workstreams (proposed, blueprint v0.1)
+
+| ID | Status | Task | Dependencies | Done when |
+| --- | --- | --- | --- | --- |
+| MP-020 | Specified; review pending | Consolidate product systems, requirement authority and dependency map | MP-001, MP-002 | Blueprint links current specifications and realistic workflows; conflicting earlier proposals reconciled; review recorded. |
+| MP-021 | Ready for experiment | Stable action registry, context-aware Logic-style shortcuts, mapping conflicts | MP-020 | Same action dispatches from menu/keyboard/hardware adapter; text-entry focus and conflicts tested; no unintended mutation. |
+| MP-022 | Planned | Loop recording, comping and retrospective capture | MP-007, MP-008, MP-012 | Captured raw takes and original timing retained; selected comp and bounded retrospective capture recoverable. |
+| MP-023 | Planned | Pattern sequencer, pad sampler and event operators | MP-010, MP-013 | Grid and piano roll reflect compatible events; capture/resample, pattern/kit independence and raw/transformed event replay verified. |
+| MP-024 | Planned | Reversible harmony, timing, pitch and groove assistance | MP-023, MP-014 | Raw versus assisted events/audio accessible; optional scope, manual overrides, latency and limitations tested. |
+| MP-025 | Ready for design | Library usage index, project/global WIP trays and world palettes | MP-004, MP-008, MP-020 | Exact uses, derivatives and historical references distinguished; tray removal preserves assets; palette changes don't alter pinned placements. |
+| MP-026 | Planned | Listening, analysis and creative journal | MP-007, MP-008, MP-012 | Aligned pre/post measurements, pinned listening notes, explicit commentary capture and context reopen verified. |
+| MP-027 | Planned | Native vocoder and studio hardware profiles | MP-013, MP-014, MP-018, MP-021 | Carrier/modulator routing and actual DSP tested; Model 12, KeyLab and MiniNova physically verified; P-6 conditional. |
+| MP-028 | Planned | Playground and independent creative workshop | MP-009, MP-015, MP-025 | Projectless exercise uses actual devices, retains original and editable result, and transfers to tray/project. |
+| MP-029 | Planned | Reduced mobile companion and conflict-safe exchange | MP-002, MP-004, MP-008, MP-025 | Offline capture/browse/edit selected material, unsupported-state preservation, portable handoff and physical mobile tests. |
+| MP-030 | Ready for discovery | External workflow audit and realistic scenario walk-through | MP-020 | Evidence-backed gaps and owner preferences recorded without treating candidates as commitments. |
+
+See [system blueprint](SYSTEM_BLUEPRINT.md). IDs MP-001–019 remain unchanged. No new task is marked implemented.
