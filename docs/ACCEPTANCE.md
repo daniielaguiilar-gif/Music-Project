@@ -60,3 +60,18 @@ A prototype may cover only catalog semantics (A02, A04–A08 in part). Do not ma
 | A33 | Compress only high band and leave other bands dry | Other branches unmodified before recombination; compensation aligns paths; actual compressor and streaming checks pending. |
 | A34 | Render a low band and open with sampler or synth | Pinned source, crossover, capture point, settings and project snapshot recoverable; original unchanged. |
 | A35 | Change crossover points or route a band during playback | Safe graph transitions, no unintended feedback, no blocking audio callback; measure performance and artifacts. |
+
+## Consolidation scenarios (proposed; not executed)
+
+| ID | Given / action | Expected outcome |
+| --- | --- | --- |
+| A36 | Trigger a mapped action via keyboard, menu or hardware adapter | Same intended action and scope; text field input unaffected; conflicting assignment reported. |
+| A37 | Record loop takes with quantization enabled; comp portions | Raw takes/events unchanged; assisted version and editable comp available; source references pinned. |
+| A38 | Capture recent audio into empty pad, resample into another, reuse pattern with another kit | Original retained; distinct derived sample; pattern, kit and capture relationships resolve. |
+| A39 | Apply musical operators and render events | Raw phrase unchanged; transform settings and realized events recoverable; explicit deterministic replay where supported. |
+| A40 | Put an asset in both trays, remove one reference, update world palette | Other references and original survive; pinned project uses unchanged; exact and historical uses distinguishable. |
+| A41 | Save listening note or video journal on an earlier mix | Entry stays attached to pinned context after editing; recording visibly authorized; not mixed into song. |
+| A42 | Compare input and output of a device with latency | Aligned and labeled measurements reflect actual signals; preview doesn't alter production state. |
+| A43 | Route two sources to vocoder, capture output | Independent sources and settings preserved; actual envelope transfer verified; no claim of physical hardware recall without tests. |
+| A44 | Complete projectless playground exercise and reuse result | Editable result and prompt context retained without song required; original unaffected. |
+| A45 | Open unsupported desktop processing chain on mobile and edit compatible material offline | Unsupported state preserved; fallback clearly labeled; exchange retains divergence without destructive replacement. |
