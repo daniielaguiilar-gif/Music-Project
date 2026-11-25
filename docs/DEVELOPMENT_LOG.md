@@ -43,3 +43,8 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-25 — Global WIP scratchpad
 
 - Owner clarified a second persistent scratchpad for actively developing ideas across projects. Updated [creative direction](CREATIVE_DIRECTION.md) to distinguish project tray, global WIP workbench and full library; proposed resume/editable context and non-destructive tray removal. Documentation only; no implementation or tests.
+
+## 2026-11-25 — Musical worlds, analysis, listening and conventional coverage
+
+- Owner endorsed the preceding brainstorm, emphasizing cohesive album audioscapes/palettes, pre/post analysis, customizable atmospheric visualizers, retrospective capture and frictionless workflow. Owner wants ordinary DAW capabilities and independent outside research to identify blind spots.
+- Added [musical worlds](MUSICAL_WORLDS.md) and [DAW baseline](DAW_BASELINE.md), with an initial documentary scan of official Ableton, Logic, REAPER, Bitwig and Cubase resources. Updated vision and creative direction. No hands-on DAW comparison, outside user feedback, code or tests in this increment. Feature inventory is not exhaustive and all new UI and implementation choices remain open.
