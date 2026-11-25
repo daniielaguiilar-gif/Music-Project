@@ -1,0 +1,82 @@
+import struct
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from bridge import Prepared, float_wav, ws, cs
+from placement import attach, origin
+from slice import encode
+
+LIB = Path(sys.argv.pop(1)).resolve()
+
+
+class Checks(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        self.store = ws.ar.Store(Path(folder.name)/'store')
+        self.empty = ws.new(self.store)
+        self.track = ws.reopen(self.store, self.empty)['tracks'][0]['id']
+        self.key = ws.change(self.store, self.empty, 'import', track_id=self.track,
+                             data=encode([1000, 2000, 3000, 4000]))
+
+    def prepared(self, key=None, capacity=8):
+        p = Prepared(self.store, key or self.key, LIB, capacity); self.addCleanup(p.close); return p
+
+    def test_transport_pinned_workspace(self):
+        p = self.prepared()
+        edited = ws.change(self.store, self.key, 'track_controls', self.track, volume=.5, pan=1)
+        p.command('play'); ok,l,r=p.process(2)
+        self.assertTrue(ok); self.assertEqual(l,r); self.assertEqual(l,[1000/32768,2000/32768])
+        p.command('pause'); self.assertEqual(p.process(2)[1],[0,0]); self.assertEqual(p.status()['position'],2)
+        p.command('seek',1); p.command('play'); self.assertEqual(p.process(4)[1],[2000/32768,3000/32768,4000/32768,0])
+        q = self.prepared(edited); q.command('play'); _,l,r=q.process(2)
+        self.assertEqual(l,[0,0]); self.assertEqual(r,[500/32768,1000/32768])
+
+    def test_record_save_attach_and_replay(self):
+        p = self.prepared(self.empty); p.command('record')
+        _,l,r = p.process(4,[.1234567,-.2345678,.5,-1]); self.assertEqual(l+r,[0]*8)
+        with self.assertRaises(ValueError): p.save_take()
+        p.command('finish'); p.process(1); take = p.save_take(); self.assertEqual(take,p.save_take())
+        state = cs.reopen(self.store,take)
+        self.assertEqual(state['context'],self.empty)
+        self.assertEqual(self.store.get('capture-originals',state['original'])[56:],struct.pack('<4f',.1234567,-.2345678,.5,-1))
+        key,cid = attach(self.store,self.key,take,self.track,4)
+        s = ws.reopen(self.store,key); a=ws.validate(self.store,s); clip=a['clips'][-1]
+        self.assertEqual((clip['id'],clip['take'],clip['position']),(cid,take,4))
+        self.assertEqual(origin(self.store,clip),state); self.assertEqual(s['parent'],self.key)
+        q = self.prepared(key); q.command('seek',4); q.command('play')
+        self.assertEqual(q.process(4)[1],[4045/32768,-7686/32768,.5,-1])
+        self.assertEqual(len(ws.validate(self.store,ws.reopen(self.store,self.key))['clips']),1)
+
+    def test_interrupted_take_and_reuse(self):
+        p=self.prepared(); p.command('record'); p.command('play'); p.process(2,[.25,-.25])
+        self.assertFalse(p.process(2,connected=False)[0]); self.assertEqual(p.status()['take'],'interrupted')
+        take=p.save_take(); self.assertEqual(cs.reopen(self.store,take)['frames'],2)
+        other=ws.new(self.store); tid=ws.reopen(self.store,other)['tracks'][0]['id']
+        key,cid=attach(self.store,other,take,tid,0)
+        key=ws.change(self.store,key,'split',cid,cut=1)
+        key=ws.change(self.store,key,'duplicate',cid,position=2)
+        for c in ws.validate(self.store,ws.reopen(self.store,key))['clips']:
+            self.assertEqual(c['take'],take); self.assertEqual(origin(self.store,c)['context'],self.key)
+
+    def test_queue_capacity_and_lifecycle(self):
+        p=self.prepared()
+        for _ in range(32):p.command('pause')
+        with self.assertRaises(RuntimeError):p.command('play')
+        p.process(1); p.command('record'); p.process(8,[.25]*8)
+        self.assertEqual(p.status()['take'],'full'); self.assertEqual(cs.reopen(self.store,p.save_take())['frames'],8)
+        p.close()
+        with self.assertRaises(RuntimeError):p.status()
+
+    def test_invalid_placement_and_missing_origin(self):
+        take=cs.save(self.store,float_wav([.5]),self.empty,0,'finished')
+        before=set((self.store.root/ws.KIND).iterdir())
+        with self.assertRaises(ValueError):attach(self.store,self.key,take,'missing',0)
+        with self.assertRaises(ValueError):attach(self.store,self.key,take,self.track,ws.ar.LIMIT)
+        self.assertEqual(before,set((self.store.root/ws.KIND).iterdir()))
+        key,_=attach(self.store,self.key,take,self.track,0)
+        (self.store.root/'takes'/take).unlink()
+        with self.assertRaises(FileNotFoundError):self.prepared(key)
+
+
+if __name__ == '__main__': unittest.main()
