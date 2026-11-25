@@ -89,3 +89,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-25 — Offline transport, pitched sample and stack evaluation
 
 - Extended [session slice](../experiments/session-slice/README.md) with block transport and stable action-ID invocation, note-number-triggered linear rate resampling, pinned snapshot mix, separate-process reopen and injected pre-rename failure. Ran `python -m unittest -v checks transport_checks` on Linux; 15/15 passed (8 regression + 7 new, 0.868 s); tested blob hashes match fetched commits. Not real-time playback, actual hardware, registry bridge, production sampler or crash/power-loss recovery. Added [stack evaluation](STACK_EVALUATION.md) using official framework documentation and cumulative subjective delivery gates; no licence selected or native build performed. Existing PR #4 remains open. Next prioritize actual interactive audition/native framework proof and transport-to-device integration.
+
+## 2026-11-25 — Driver-first validation
+
+- Added [audio device gate](AUDIO_DEVICE_GATE.md), MP-038 and [native boundary probe](../experiments/audio-boundary/probe.cpp). Eight check groups passed in optimized C++17 and UBSan builds (same groups). Exact tested blob 8f169fb371f96bfdfd2776fddec799a93f210859 verified. No physical sound device, ASIO/Core Audio, actual callback, concurrency or latency tests. Next native diagnostic build and physical device proof; no SDK/license or production stack selected.
