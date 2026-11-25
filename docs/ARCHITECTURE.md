@@ -30,3 +30,7 @@ For the first vertical slice, test importing an original, creating a derivative,
 | Audio and interchange | Evaluate timing, formats, device access, plugin boundaries, and DAW exchange against concrete workflows when those modules enter scope. |
 
 Record outcomes in [Decisions](DECISIONS.md) and track investigation in the [Backlog](BACKLOG.md).
+
+## Discovery evidence
+
+[Creative workflows](CREATIVE_WORKFLOWS.md), [platform matrix](PLATFORMS.md), and [acceptance scenarios](ACCEPTANCE.md) refine requirements. The [creative graph spike](../experiments/creative-graph/README.md) exercises separate asset identities, revision DAG relationships, pinned placements and branch heads. This is an in-memory experiment, not a production persistence or runtime selection. Multiple-parent derivations are important for blending sounds and patch layers; retain inputs and rendered outputs when reproducibility is uncertain.
