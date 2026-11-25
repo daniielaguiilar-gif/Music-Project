@@ -63,3 +63,17 @@ See [flagship devices](FLAGSHIP_DEVICES.md). Independent design and reversible D
 | MP-030 | Ready for discovery | External workflow audit and realistic scenario walk-through | MP-020 | Evidence-backed gaps and owner preferences recorded without treating candidates as commitments. |
 
 See [system blueprint](SYSTEM_BLUEPRINT.md). IDs MP-001–019 remain unchanged. No new task is marked implemented.
+
+## Recovered concepts and integrated workflows (v0.2)
+
+| ID | Status | Task | Dependencies | Done when |
+| --- | --- | --- | --- | --- |
+| MP-031 | Specified; planned | Minimal session capture and hands-free actions | MP-021, MP-022 | Projectless captures survive reopen with session context; mapped input controls verified, failure visible. |
+| MP-032 | Planned | Focused audio splicer and compatible extraction routes | MP-009, MP-014, MP-019 | Region/band extracts pin source and selection; approximate separation explicitly distinguished; originals unchanged. |
+| MP-033 | Planned | Contextual creative drift and constrained variation | MP-013, MP-028 | Preview and branch compatible recipe; locked state preserved; output replayable or captured. |
+| MP-034 | Planned | Expressive touch instrument and mobile precision navigation | MP-023, MP-029 | Free/snap pitch and held-note release, gestures/haptics/precision controls tested on device; accessible alternative navigation. |
+| MP-035 | Ready for design | Custom collections, generated views and tray archive | MP-025 | Multiple memberships without duplicated media; saved queries and curated refs distinct; clear/archive doesn't delete originals. |
+| MP-036 | Ready for design | Resume creative room with pinned context and references | MP-008, MP-025, MP-026 | Restore supported context and tools, report missing dependencies, fork without overwriting current work. |
+| MP-037 | Planned | First-principles musicianship and engineering learning | MP-028, MP-026 | Distinct learning paths, real-device exercises, optional guidance, saved results and subjective/technical assessment distinction. |
+
+[Integrated workflows](INTEGRATED_WORKFLOWS.md) W01–W08 are design walkthroughs. MP-030 remains open for independent research and gap analysis. Owner approved recovered concepts; precise UI and feasibility remain provisional. All tasks remain unimplemented unless existing evidence explicitly covers a subset.
