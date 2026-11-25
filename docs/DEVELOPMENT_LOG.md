@@ -25,3 +25,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 
 - Owner expressed preference for native adaptable flagship synths, EQ, compressors, samplers and related tools, and versions across musical objects. Added [flagship devices](FLAGSHIP_DEVICES.md), proposed ADR-005, workstreams MP-013–017 and acceptance scenarios A26–A31.
 - Mode composition, layer locking, EQ attribute distinctions and pinned preset/kit dependencies are proposed design details; no DSP, UI or runtime tests executed in this increment. Production framework and algorithms remain open. Previous branches retained.
+
+## 2026-11-25 — Routable frequency components
+
+- Added [signal decomposition](SIGNAL_DECOMPOSITION.md) specification and a dependency-free [offline FIR experiment](../experiments/band-split/README.md). Six sandbox check groups passed: delayed unity reconstruction (maximum error 1.11e-16), source unchanged, impulse reconstruction, intended tone selectivity, independent high-band gain, invalid crossovers rejected. At 48 kHz, 257 taps introduce 128 samples group delay. No real-time, audio device, stereo, compression, file storage or listening tests. Added MP-018–019 and A32–35. Production DSP choice remains open; extended PR #4 without merging.
