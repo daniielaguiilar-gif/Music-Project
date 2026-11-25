@@ -83,3 +83,11 @@ See [system blueprint](SYSTEM_BLUEPRINT.md). IDs MP-001–019 remain unchanged. 
 - MP-004/007/008/009/031: [offline session slice](../experiments/session-slice/README.md), eight real-file Linux unittest cases passed; exact committed code verified by blob hashes. Mono PCM16 offline render, digest store, projectless snapshot, raw sampler and fork. No real-time playback, recording, process restart, crash durability, hardware or full schema validation. MP-006 remains planned; MP-021 actual action integration and MP-005 stack comparison outstanding.
 
 - MP-005: [stack evaluation](STACK_EVALUATION.md) compares JUCE, Tracktion Engine, iPlug2 and Web Audio; documentary only; native stack and licence undecided. MP-004/007/008/009/021: session slice extension tested 15/15 Linux unittest cases including 7 new. Separate-process reopen, injected rename error, offline transport/action IDs, pinned mix and note-number rate-change sampling. Existing JS registry is not bridged to actual hardware or native callbacks. No full crash durability, recording or native builds.
+
+## Driver-first validation
+
+| ID | Status | Task | Dependencies | Done when |
+| --- | --- | --- | --- | --- |
+| MP-038 | Synthetic experiment passed; native adapter pending | Audio-device diagnostic and Model 12 driver proof | MP-005, MP-007 | Physical Windows ASIO/macOS Core Audio enumeration, duplex channel mapping, latency and interruption tests documented. |
+
+MP-038 is an early gate for physical MP-006 acceptance; offline work can continue. See [audio device gate](AUDIO_DEVICE_GATE.md).
