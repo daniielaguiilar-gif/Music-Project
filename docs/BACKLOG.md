@@ -51,7 +51,7 @@ See [flagship devices](FLAGSHIP_DEVICES.md). Independent design and reversible D
 | ID | Status | Task | Dependencies | Done when |
 | --- | --- | --- | --- | --- |
 | MP-020 | Specified; review pending | Consolidate product systems, requirement authority and dependency map | MP-001, MP-002 | Blueprint links current specifications and realistic workflows; conflicting earlier proposals reconciled; review recorded. |
-| MP-021 | Ready for experiment | Stable action registry, context-aware Logic-style shortcuts, mapping conflicts | MP-020 | Same action dispatches from menu/keyboard/hardware adapter; text-entry focus and conflicts tested; no unintended mutation. |
+| MP-021 | Experiment underway | Stable action registry, context-aware Logic-style shortcuts, mapping conflicts | MP-020 | Same action dispatches from menu/keyboard/hardware adapter; text-entry focus and conflicts tested; no unintended mutation. |
 | MP-022 | Planned | Loop recording, comping and retrospective capture | MP-007, MP-008, MP-012 | Captured raw takes and original timing retained; selected comp and bounded retrospective capture recoverable. |
 | MP-023 | Planned | Pattern sequencer, pad sampler and event operators | MP-010, MP-013 | Grid and piano roll reflect compatible events; capture/resample, pattern/kit independence and raw/transformed event replay verified. |
 | MP-024 | Planned | Reversible harmony, timing, pitch and groove assistance | MP-023, MP-014 | Raw versus assisted events/audio accessible; optional scope, manual overrides, latency and limitations tested. |
@@ -77,3 +77,5 @@ See [system blueprint](SYSTEM_BLUEPRINT.md). IDs MP-001–019 remain unchanged. 
 | MP-037 | Planned | First-principles musicianship and engineering learning | MP-028, MP-026 | Distinct learning paths, real-device exercises, optional guidance, saved results and subjective/technical assessment distinction. |
 
 [Integrated workflows](INTEGRATED_WORKFLOWS.md) W01–W08 are design walkthroughs. MP-030 remains open for independent research and gap analysis. Owner approved recovered concepts; precise UI and feasibility remain provisional. All tasks remain unimplemented unless existing evidence explicitly covers a subset.
+
+- MP-021: [command registry experiment](../experiments/command-registry/README.md) passed six synthetic dispatch check groups; OS, device, real commands, persistence and undo remain untested.
