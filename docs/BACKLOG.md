@@ -26,3 +26,15 @@ Keep IDs stable. Update status as work progresses and link relevant experiments,
 - MP-005: compare UI/core/audio architecture candidates with the same fixtures; select CI and test harness only after evidence.
 
 - DAW-first direction: [DAW context](DAW_CONTEXT.md). MP-007–009 and MP-012 are independent candidate workstreams; do not postpone audio until the entire vault is built.
+
+## Flagship device workstreams
+
+| ID | Status | Task | Dependencies | Done when |
+| --- | --- | --- | --- | --- |
+| MP-013 | Ready for design | Define common versioned device-state contract and mode switch/lock semantics | MP-008, MP-009 | Independent settings, source pins, automation target validation and restoration are tested in a reversible experiment. |
+| MP-014 | Ready for experiments | Prototype native DSP primitives and reference renders | MP-007 | Numerical, stability, CPU and latency tests distinguish experiment from production quality. |
+| MP-015 | Planned | Prototype adaptable layered flagship synth and sampler | MP-013, MP-014 | Actual sound, mode switching, layer isolation, source reuse and state reopen verified. |
+| MP-016 | Ready for design | Specify preset, drum-kit and rack revision/dependency semantics | MP-008, MP-013 | Pinned kit/preset history and missing dependencies tested. |
+| MP-017 | Planned | Prototype adaptive EQ and dynamics processor modes | MP-013, MP-014 | Independent band/layout/detector/phase choices evaluated; response and latency tested. |
+
+See [flagship devices](FLAGSHIP_DEVICES.md). Independent design and reversible DSP experiments can proceed concurrently with the first DAW slice.
