@@ -57,3 +57,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-25 — Studio hardware and native vocoder
 
 - Owner requires mapping for Tascam Model 12, KeyLab Essential 49 and MiniNova, with prospective Roland P-6 support, and a native vocoder. Added [hardware and vocoder](HARDWARE_VOCODER.md), linked flagship devices and DAW baseline. Manufacturer documentation informs capability constraints; exact KeyLab generation, firmware, hardware modes, mapping behavior and DSP remain untested. No code or hardware tests in this increment.
+
+## 2026-11-25 — Mobile companion and expanded workflow gathering
+
+- Owner clarified substantially lighter mobile DAW centered on creative-file access. Added [workflow discovery](WORKFLOW_DISCOVERY.md) and linked platform/creative direction. Gathered candidate composition, groove, recording, clip editing, spectral repair and album listening workflows using official Ableton, Logic, Cubase, REAPER and PreSonus references. Documentary discovery only; mobile subset and new features proposed, no device tests or application implementation.
