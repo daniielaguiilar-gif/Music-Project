@@ -93,3 +93,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-25 — Driver-first validation
 
 - Added [audio device gate](AUDIO_DEVICE_GATE.md), MP-038 and [native boundary probe](../experiments/audio-boundary/probe.cpp). Eight check groups passed in optimized C++17 and UBSan builds (same groups). Exact tested blob 8f169fb371f96bfdfd2776fddec799a93f210859 verified. No physical sound device, ASIO/Core Audio, actual callback, concurrency or latency tests. Next native diagnostic build and physical device proof; no SDK/license or production stack selected.
+
+## 2026-11-25 — Device diagnostic first increment
+
+- Added [device diagnostic](../experiments/device-diagnostic/README.md): seven synthetic native check groups passed optimized/UBSan, Release CMake/CTest 1/1 target passed (same groups), actual PortAudio read-only host scan returned ALSA/OSS and zero devices. Verified core/checks/scan source blobs against locally tested hashes; CMake configuration/build without JUCE succeeded. Native opt-in JUCE configure failed find_package; dependency unavailable and network DNS blocked. Native adapter source uncompiled; no physical audio, latency, ASIO/Core Audio, callback concurrency, sustained stability or capture export proof. Repaired previous architecture/acceptance documentation where possible. MP-038 remains gate. No licence or production stack selected.
