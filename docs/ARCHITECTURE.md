@@ -74,3 +74,7 @@ Owner requires computer-keyboard MIDI. [Musical typing experiment](../experiment
 ## Session playback/capture boundary
 
 [Session I/O](../experiments/session-io/README.md) demonstrates a prepared device-independent engine, bounded SPSC command handoff, explicitly started input capture separate from playback, latched fault behavior and post-quiescence take handoff. Off-callback persistence experiment stores exact float WAV and separate PCM16 derivative plus independent take metadata. This is not a final production schema or real-time implementation guarantee; device notification, command/status integration, timeline alignment and durable streaming are open.
+
+## Prepared workspace bridge and take placement
+
+[Session I/O bridge](../experiments/session-io/README.md#prepared-workspace-and-take-placement-increment) tests a temporary C ABI with a serialized Python harness, replacing per-transport subprocess rendering for generated test blocks only. Preparation resolves pinned workspace and effective mixer off callback and copies into the native Core. A finalized take records creation workspace digest; clip placement retains take digest independently of deduplicated PCM16 media; origin resolution verifies take and workspace dependencies. Earlier workspaces remain immutable. This is not the final schema/ABI or a real-time callback path; concurrent lifecycle/status, priority stop, complete dependency validation and durable capture remain open.
