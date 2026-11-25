@@ -60,5 +60,24 @@ jobs:
           exe="$(find build -type f -name music_device_diagnostic -perm -111 -print -quit)"
           test -n "$exe"
           "$exe" help
-      # No stream opens or binary distribution in CI. Actual hardware and
-      # distribution/licensing review remain distinct acceptance gates.
+      - name: Prepare private evaluation archive
+        if: github.event.repository.private == true && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
+        shell: pwsh
+        run: |
+          $revision = (git rev-parse HEAD).Trim()
+          if ($IsWindows) {
+            python experiments/device-diagnostic/package_probe.py --root . --juce .ci/juce --build build --output dist/diagnostic-windows.zip --platform windows --revision $revision
+          } else {
+            python3 experiments/device-diagnostic/package_probe.py --root . --juce .ci/juce --build build --output dist/diagnostic-macos.zip --platform macos --revision $revision
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Retain private diagnostic archive
+        if: github.event.repository.private == true && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: diagnostic-${{ matrix.os }}
+          path: dist/diagnostic-*.zip
+          if-no-files-found: error
+          retention-days: 7
+      # Internal private evaluation only. No release, driver install, stream
+      # opens, or external binary distribution. Licence and hardware gates remain.
