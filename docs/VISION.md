@@ -1,9 +1,11 @@
 # Vision
 
-Music-Project is a personal environment for creating, organizing, and storing music. It preserves the creative footsteps behind a piece and makes material easy to discover and use in a different context.
+Music-Project is a personal digital audio workstation for recording, arranging, sequencing, mixing, sampling, synthesis and sound design. Its defining feature is freedom to recontextualize musical material while retaining the context in which it was created. Production comes first; storage and history support it.
 
-A musician can revisit a first take, follow how it became a processed sound, and reuse either version in another session or project. Each branch keeps its own history and references, so exploring an alternative leaves earlier work available. An asset holds its own identity independently of the project that first used it.
+A recording, sample, MIDI phrase, preset, instrument state or processed sound should be accessible inside the DAW and reusable with compatible tools: audio editor, sampler, pads, granular synthesizer, or original instrument chain. A sound can lead back to its archived original project, including the track, effects, routing and other available state at the time of creation. Earlier states can be inspected or forked without overwriting current work.
 
-The core workflow works offline on local storage. The application is intended to support Windows, macOS, and mobile devices. Future synchronization should carry creative history across devices while preserving originals and divergent work.
+The DAW should capture meaningful creative footsteps without demanding constant manual organization. Preserve original material, independent asset identities, alternate creative paths, and pinned references. Distinguish reconstructible project state from rendered audio and crash recovery from independent backup.
 
-The architecture should accommodate recording, synthesis, sampling, audio processing, and DAW interchange through modules introduced as workflows justify them. Development advances through small experiments, automated checks, and durable records of what was tried and what was decided.
+Core production and retrieval work offline. Windows, macOS and mobile remain targets; mobile is a creation surface, not merely a viewer. Future synchronization should preserve divergent work and provenance. Full device parity is not required.
+
+[DAW context](DAW_CONTEXT.md) specifies the clarified product direction, Open with behavior and restoration requirements. Prior storage and graph experiments remain relevant supporting infrastructure, not the final product. Develop integrated audio workflows and the history system together in reviewable increments; preserve experimental findings, verify behavior, and keep implementation choices evidence-based.
