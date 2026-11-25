@@ -66,3 +66,7 @@ Owner requires computer-keyboard MIDI. [Musical typing experiment](../experiment
 ## Integrated offline session application
 
 [Integrated session](../experiments/integrated-session/README.md) tests a replaceable Python orchestration/content-addressed storage boundary and C++ worker combining audio arrangement and scheduled sampled notes. Import pins source clip and origin snapshot; phrase and session revisions remain immutable. CLI is an offline integration path, not a production stack or real-time process boundary. Future UI should invoke shared typed actions and prepared engine state without subprocess or file I/O on audio thread.
+
+## Desktop arrangement integration
+
+[Track workspace experiment](../experiments/arrangement-ui/README.md) adds separate immutable workspace snapshots over arrangement snapshots, track membership and mixer settings. Native offline renderer consumes derived gains; no UI dependency in engine. Tkinter is a temporary interface for validating workflows, not a production stack commitment. Live audio, responsive data handoff and durable session heads remain open.
