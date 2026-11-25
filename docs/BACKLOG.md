@@ -9,7 +9,13 @@ Keep IDs stable. Update status as work progresses and link relevant experiments,
 | MP-003 | Specified; review pending | Design platform-neutral acceptance scenarios and generated fixture requirements. | None | Scenarios specify expected original bytes, stable references, branch isolation, and recovery outcomes independently of a test runner. |
 | MP-004 | In progress | Compare identity, persistence, and history designs in isolated experiments. | MP-001, MP-003 | Results cover restart, interrupted writes, reference integrity, and backup portability, with a decision proposal linked. |
 | MP-005 | Ready for investigation | Compare implementation stacks and select a test harness and CI baseline. | MP-001, MP-002 | A recorded proposal compares viable candidates against the platform and workflow criteria. |
-| MP-006 | Planned | Build and verify the local vertical slice. | MP-004, MP-005 and their resulting decisions | Automated acceptance scenarios pass and the storage layout and recovery behavior are documented. |
+| MP-006 | Planned | Build and verify the integrated DAW vertical slice. | MP-004, MP-005, MP-007, MP-008, MP-009 | Actual playback and sampler reuse, pinned origin restoration, offline restart and recovery are demonstrated. |
+| MP-007 | Ready | Prototype transport, audio graph, simple track/clip playback and gain with generated WAV. | MP-001, MP-002 | Audible or offline-rendered output verified; real-time boundaries and device test limitations documented. |
+| MP-008 | Ready | Prototype versioned project snapshots and origin links with dependency closure and fallback. | MP-001, MP-003 | Old context resolves after later changes; missing media/device reported, fork isolates current state. |
+| MP-009 | Ready | Design typed Open with adapters and test sampler input reuse. | MP-001, MP-003 | Raw vs processed source distinguished; new device has pinned input and independent state. |
+| MP-010 | Planned | Native recording, sequencing, pads and granular device expansion. | MP-006 | End-to-end production workflows preserve origin and editable parameters. |
+| MP-011 | Planned | Mixer, automation, routing, plugin state capture and restoration tests. | MP-006 | Versioned graph restores supported state, missing dependencies shown with render fallback. |
+| MP-012 | Ready for design | Footstep journal, autosave, portable archive and independent backup policies. | MP-003 | Crash recovery, creative history and independent backup distinguished; retention and real-time safety tested before adoption. |
 
 ## Discovery evidence
 
@@ -18,3 +24,5 @@ Keep IDs stable. Update status as work progresses and link relevant experiments,
 - MP-003: [Acceptance scenarios](ACCEPTANCE.md).
 - MP-004: [Creative graph experiment](../experiments/creative-graph/README.md) — in-memory catalog semantics and snapshot round trip only; durable byte store, crash recovery, concurrent writes and portability remain untested.
 - MP-005: compare UI/core/audio architecture candidates with the same fixtures; select CI and test harness only after evidence.
+
+- DAW-first direction: [DAW context](DAW_CONTEXT.md). MP-007–009 and MP-012 are independent candidate workstreams; do not postpone audio until the entire vault is built.
