@@ -44,3 +44,7 @@ The proposed Versions action offers original/earlier states, branches, changes, 
 5. UX experiments with mode-specific controls, basic/advanced views, comparison, routing, mobile touch layout, and low-friction audition.
 
 No promise of full suite parity or timeline; implement and verify one end-to-end slice while evolving other modules independently. No third-party DSP code or plug-in binaries copied. Production framework, licensing, supported mode combinations, algorithms, performance and retention policy remain open.
+
+## Shared frequency decomposition
+
+Frequency bands should be independently routable across the native suite and available as sampling and synthesis sources, not confined to dedicated multiband effects. Sample-based, wavetable extraction, granular and spectral resynthesis are candidate synth interpretations; keep pinned input and derived-data provenance. See [signal decomposition](SIGNAL_DECOMPOSITION.md).
