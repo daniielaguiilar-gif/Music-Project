@@ -81,3 +81,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-25 — Command dispatch experiment
 
 - Added [command registry](../experiments/command-registry/README.md) to test shared interaction contract. Six synthetic check groups passed in JS sandbox: cross-input dispatch, scoped precedence, focus/repeat protection, unavailable actions, conflicts and unknown inputs. Exact tested functions committed. No Node/CI, physical controls, recording, UI or persistence tests. MP-021 experiment underway, A36 partial synthetic evidence only.
+
+## 2026-11-25 — Session-first direction and offline audio slice
+
+- Owner confirmed sessions alongside projects to enter creative mindset without detailed production obligation. Updated integrated workflows and blueprint. Added [offline session slice](../experiments/session-slice/README.md) using standard-library Python. Eight tests passed on real temporary files in Linux (`python checks.py -v`, 0.050 s); exact tested Git blob hashes match committed source and checks. Covers numeric render/seek, original byte preservation/deduplication, projectless reopen via new Store, independent raw sampler settings, fork isolation, missing and corrupt media, invalid range/type. No real-time audio, actual recording, separate-process restart, crash injection, hardware, full schema/identity integration or command bridge. Python is experimental only. MP-004/007/008/009/031 partial evidence, MP-006 and stack selection remain open; PR #4 unmerged.
