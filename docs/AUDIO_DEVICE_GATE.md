@@ -25,3 +25,7 @@ Sources: https://www.tascam.eu/en/downloads/model12 ; https://docs.juce.com/mast
 ## Owner deferral
 
 Physical device testing deferred for now at owner request, not waived. Native compilation passed on Windows and macOS in [CI run 45658174703](https://github.com/daniielaguiilar-gif/Music-Project/actions/runs/45658174703); no device streams opened. Continue native transport, storage, musical events and recording-path development on generated fixtures. Do not represent the DAW as hardware-verified until physical tests occur.
+
+## Session I/O increment
+
+[Session I/O](../experiments/session-io/README.md) extends the existing native session renderer with generated-input capture, queue and fault-state checks (eight groups optimized/UBSan; four take persistence cases). Disconnect/rate mismatch/invalid input simulations preserve completed prefix and mute output. No device opened, new Windows/macOS build or latency measurements. Must verify callback cessation notification, channel mapping, priority stop and status handoff before physical acceptance; owner deferral remains in effect.
