@@ -80,3 +80,7 @@ The owner endorses the earlier brainstorming ideas (creative palettes, compariso
 ## Performance assistance and automation (owner direction)
 
 Owner prefers repeated-loop take capture and selective comping in the style of Logic; record-time quantization with raw performance preserved; accessible quantize/humanize shortcuts; optional closest-pitch correction for quick sketches with original audio retained; chord/scale and tempo-aware material adaptation; draggable MIDI chord progressions; and smoother controller-free automation alongside hardware support. See [performance assistance](PERFORMANCE_ASSISTANCE.md) for working requirements and proposed interactions. Separate MIDI timing, audio warping, monophonic correction and polyphonic adaptation. No algorithm or UI finalized.
+
+## Portable creation and further workflow discovery
+
+Owner clarified a deliberately lighter mobile companion centered on creative-file access and reduced DAW functionality. See [workflow discovery](WORKFLOW_DISCOVERY.md) for proposed platform boundaries and additional composition, recording, audio editing, mixing and album listening ideas informed by official external references. These new features are candidates for discussion, not settled requirements.
