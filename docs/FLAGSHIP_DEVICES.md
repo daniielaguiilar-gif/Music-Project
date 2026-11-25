@@ -48,3 +48,7 @@ No promise of full suite parity or timeline; implement and verify one end-to-end
 ## Shared frequency decomposition
 
 Frequency bands should be independently routable across the native suite and available as sampling and synthesis sources, not confined to dedicated multiband effects. Sample-based, wavetable extraction, granular and spectral resynthesis are candidate synth interpretations; keep pinned input and derived-data provenance. See [signal decomposition](SIGNAL_DECOMPOSITION.md).
+
+## Native vocoder (owner requirement)
+
+A native vocoder is required, with quick playable internal carrier and flexible compatible carrier/modulator routing. See [hardware and vocoder](HARDWARE_VOCODER.md). Vocoding is distinct from pitch correction; independent device state, original recordings, MIDI, and rendered outputs must remain recoverable.
