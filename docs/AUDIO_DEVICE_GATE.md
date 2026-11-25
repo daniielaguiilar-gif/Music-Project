@@ -17,3 +17,7 @@ Sources: https://www.tascam.eu/en/downloads/model12 ; https://docs.juce.com/mast
 
 ## Evidence
 [Native boundary experiment](../experiments/audio-boundary/probe.cpp): g++ C++17 -O2 -Wall -Wextra -Werror and separate UBSan build passed same eight synthetic check groups. Exact committed blob 8f169fb371f96bfdfd2776fddec799a93f210859. Explicit 12-in/10-out mapping, disconnect mute, prepared block mismatch, channel mismatch, invalid settings, nonfinite input, explicit reprepare/clamp and in-place alias. Single-threaded, preallocated scratch; valid buffer contract required; no physical driver, audio callback, concurrency, latency, audio output or native platform builds tested. Clamp is probe safety only, not DAW DSP. Next build actual native diagnostic adapter with compatible dependencies. MP-006 physical acceptance remains gated on device evidence.
+
+## Diagnostic increment
+
+[Device diagnostic](../experiments/device-diagnostic/README.md) adds opt-in JUCE console source and build recipe, seven passing synthetic C++ groups and real read-only PortAudio enumeration (ALSA/OSS, zero devices). Native JUCE configuration failed due missing dependency and network DNS restriction. No native executable, ASIO/Core Audio proof or physical audio yet. Prioritize successful native build and device validation next.
