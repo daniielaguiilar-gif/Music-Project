@@ -29,3 +29,7 @@ Physical device testing deferred for now at owner request, not waived. Native co
 ## Session I/O increment
 
 [Session I/O](../experiments/session-io/README.md) extends the existing native session renderer with generated-input capture, queue and fault-state checks (eight groups optimized/UBSan; four take persistence cases). Disconnect/rate mismatch/invalid input simulations preserve completed prefix and mute output. No device opened, new Windows/macOS build or latency measurements. Must verify callback cessation notification, channel mapping, priority stop and status handoff before physical acceptance; owner deferral remains in effect.
+
+## Priority stop/status increment
+
+[Controlled wrapper](../experiments/session-io/README.md#priority-transport-and-concurrent-status-increment) tests queue-independent Stop, coherent status and explicit quiesced disconnect, using synthetic blocks only. Stop is acknowledged at an observed block boundary; the adapter must quiesce processing and notify on device cessation without relying on a future callback. Physical routing, callback lifecycle, real-time timing, platform verification and hardware acceptance remain open.
