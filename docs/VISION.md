@@ -13,3 +13,7 @@ Core production and retrieval work offline. Windows, macOS and mobile remain tar
 ## Native flagship devices
 
 The DAW should provide adaptable native instruments and processors for core production rather than require numerous external plug-ins. Version history applies to recordings, presets, kits, racks and other musical objects. See [flagship devices](FLAGSHIP_DEVICES.md) for the proposed mode, layering and state model. External plug-in compatibility remains desirable.
+
+## Creative workspace direction
+
+[Creative direction](CREATIVE_DIRECTION.md) records the proposed workspace structure and independent device control clarification. Production remains primary; organization and history should not interrupt creative flow. UI and engineering decisions remain open.
