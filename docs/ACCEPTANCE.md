@@ -75,3 +75,16 @@ A prototype may cover only catalog semantics (A02, A04–A08 in part). Do not ma
 | A43 | Route two sources to vocoder, capture output | Independent sources and settings preserved; actual envelope transfer verified; no claim of physical hardware recall without tests. |
 | A44 | Complete projectless playground exercise and reuse result | Editable result and prompt context retained without song required; original unaffected. |
 | A45 | Open unsupported desktop processing chain on mobile and edit compatible material offline | Unsupported state preserved; fallback clearly labeled; exchange retains divergence without destructive replacement. |
+
+## Recovered-concept scenarios (specified, not executed)
+
+| ID | Given / action | Expected outcome |
+| --- | --- | --- |
+| A46 | Start/stop a projectless session using a supported mapped control | Source, take, session context retained; no mandatory project/name; failed recording flagged; physical hardware test required. |
+| A47 | Extract region or band in splicer and open compatible tool | Source revision, selection, transform and independent result preserved; approximate source separation distinguished. |
+| A48 | Preview a randomized variation with locked layer | Locked parameters/state unchanged; original and pinned uses unaffected; branch explicit and realized result recoverable. |
+| A49 | Play snapped/free pitch and lock notes on touch surface; interrupt app | Independent voices and clear release/panic; no stuck notes; alternative accessible controls; physical device test. |
+| A50 | Add file to multiple curated and generated views; clear/archive tray | Reference operations do not duplicate or delete media; saved query membership computed from metadata; archival context remains accessible. |
+| A51 | Reopen earlier room while newer project edits exist | Correct pinned musical context, compatible view/reference restoration, explicit missing dependencies, unsaved work protected. |
+| A52 | Use edge navigation or precision controls on mobile | Intentional gestures, no accidental destructive action, OS conflict/permission handled, accessible alternative. |
+| A53 | Complete a first-principles exercise using actual device | Optional guidance, accurate measurement where used, no mandatory artistic score; original and editable result preserved. |
