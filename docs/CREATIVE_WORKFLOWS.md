@@ -34,3 +34,7 @@ Status: discovery specification, not a commitment to a final schema. The product
 Capture should be possible without categorization; default to a recoverable inbox. Do not require a branch name for every experiment. Automatic footprints and explicit meaningful checkpoints may coexist; establish retention and visibility rules before enabling automatic high-frequency capture. Avoid flattening a blend into its output alone. Avoid implying that more saved history means a better song. Original bytes are not edited in place; explicit deletion/retention policies are still open. No personal recordings in the repository. For first implementation, prioritize a small end-to-end flow over a feature-complete DAW.
 
 See [acceptance scenarios](ACCEPTANCE.md), [platform matrix](PLATFORMS.md), and [architecture](ARCHITECTURE.md).
+
+## DAW-first extension
+
+The previous capture/explore/reuse examples occur within a DAW, not a separate organization tool. A producer opens a recorded clip into a sampler, pad or granular synth without losing the source; later opens the exact captured project context to inspect tracks, routing and devices. Origin links point to a pinned project snapshot and locator, not the latest project. Archive browsing and independent audio backup are distinct. See [DAW context](DAW_CONTEXT.md) for the expanded workflow and proposed snapshot semantics.

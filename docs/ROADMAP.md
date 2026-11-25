@@ -1,12 +1,14 @@
 # Roadmap
 
-Stages describe dependencies and exit criteria. Sequence within a stage can change as experiments produce evidence.
+DAW-first direction, clarified 2026-11-25. Stages express dependency gates, not mandatory serial work. Independent audio, interface and persistence experiments can proceed together.
 
 | Stage | Modules and outcomes | Exit criteria |
 | --- | --- | --- |
-| Foundation | Establish development rules, architecture questions, backlog, and decision and development records. | The documents are reviewed and ready to guide implementation. |
-| Discovery | Specify asset, session, project, and revision behavior. Compare platform and persistence candidates through small spikes. | Core workflows have testable acceptance criteria and initial implementation choices have recorded evidence. |
-| Local vertical slice | Implement catalog, media storage, session and project references, and branching history behind a minimal interface. | An automated workflow imports, derives, branches, reuses, and reopens a workspace offline while preserving original bytes and provenance. |
-| Platform support and durability | Validate supported desktop and mobile workflows, packaging, migration, backup and restore, and interrupted-write recovery. | The selected platform matrix has smoke coverage and recovery checks pass. |
-| Audio and interchange modules | Add recording, processing, sampling, synthesis, and DAW exchange in workflow-driven increments. | Each shipped module demonstrates its workflow and retains provenance in the catalog. |
-| Synchronization | Prototype device-to-device changes and media transfer once local identity and persistence contracts stabilize. | Tests cover interrupted transfers, divergent edits, and offline work across devices without losing either path. |
+| Foundation and discovery | Existing identity experiments, DAW context contracts, platform evaluation, real-time audio and persistence spikes | Testable workflows and evidence-backed stack/storage/audio proposals |
+| Integrated DAW slice | Track and clip, transport playback/seek, gain, basic sampler, project save/open, vault and origin-snapshot navigation | Audio is actually played, source can be opened in sampler, old project state restored and forked, source bytes unchanged; offline restart and recovery tested |
+| DAW editing and instruments | Recording, audio and MIDI editing, sequencing, pads, granular synthesis, native filters/effects, layered instruments | Native tools accept compatible assets and retain lineage, parameters and editable snapshots |
+| Arrangement and mixing | Multitrack arrangement, buses, sends, automation, routing, mixer and render/export | Archived project captures and restores timeline and graph; tested renders and missing-dependency handling |
+| Platform and plugin expansion | Desktop/mobile packaging and audio tests, plugin hosting and interchange, portable archives and backup | Physical device smoke tests, third-party state/version tests, dependency reports and restore verification; no promise of full cross-platform plugin compatibility |
+| Synchronization and durability | Device-to-device media/state transfer, divergence, recovery, user-controlled retention and backup | Offline changes and conflicts preserved; independent restore verified |
+
+See [DAW context](DAW_CONTEXT.md) and [backlog](BACKLOG.md). The archive is an in-app capability, not a prerequisite separate product.

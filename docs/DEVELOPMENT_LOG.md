@@ -14,3 +14,9 @@ Append dated entries in chronological order. Record the outcome, verification, o
 - Added workflow vocabulary, mobile and desktop evaluation matrix, and 14 platform-neutral acceptance scenarios in [Creative workflows](CREATIVE_WORKFLOWS.md), [Platforms](PLATFORMS.md), and [Acceptance](ACCEPTANCE.md).
 - Implemented a reversible [creative graph experiment](../experiments/creative-graph/README.md) with five check groups executed successfully against the same class and test functions in a JavaScript sandbox. No claim of Node CI, device or file-system testing.
 - Preserved existing foundation branch and opened a separate discovery branch based on it. No production framework selected. Next investigate actual media byte integrity, atomic save/recovery, portable export, and candidate stacks in parallel.
+
+## 2026-11-25 — Owner clarifies DAW-first direction
+
+- The primary product is a DAW; integrated asset storage, Open with tools and original-project restoration are differentiating support capabilities.
+- Added [DAW context](DAW_CONTEXT.md), revised vision and roadmap, appended ADR-004, extended acceptance scenarios A15–A25 and added MP-007–012. Prior creative graph work retained as evidence for supporting infrastructure.
+- Proposed versioned project snapshots, typed adapters, explicit origin locators, meaningful event journal, rendered fallback, and independent backup. No production framework or snapshot format selected. No application or audio tests executed in this documentation increment; next implement/test independent audio, snapshot and adapter experiments.

@@ -24,3 +24,19 @@ Status: initial test specification. Use generated fixtures, never the owner's pr
 Generate mono PCM WAV with known sample rate/length and deterministic values (e.g. silence, impulse, two distinguishable tones); include exact duplicate bytes under separate import names, deterministic crop and gain outputs, invalid/truncated files, metadata with Unicode, and a manifest of expected digests. Keep fixture generation reproducible without external audio. Add synthetic patch and MIDI fixtures later. Test repeated imports, multiple inputs, offline reopening, version migration, interrupted commits and portability.
 
 A prototype may cover only catalog semantics (A02, A04–A08 in part). Do not mark byte-level, file durability, renderer, mobile or hardware scenarios passing until exercised in appropriate environments.
+
+## DAW-first context scenarios (not yet executed)
+
+| ID | Given / action | Expected outcome |
+| --- | --- | --- |
+| A15 | Import clip, set gain and transport, play/seek/stop | Generated fixture audio matches expected output and playback state; source bytes unchanged. |
+| A16 | Open raw recording in sampler and processed render in pads or granular tool | Compatible adapter references chosen pinned revision, independent device state, source relationship preserved; unsupported types are explained. |
+| A17 | Save project with clip, device chain and automation, then alter current project | Original asset's Open with project restores captured snapshot, not latest head, highlights origin and leaves current state intact. |
+| A18 | Fork archived project and change filter/device | New project/branch changes only its own state; old snapshot remains resolvable. |
+| A19 | Restore snapshot containing missing plugin or version mismatch | Missing dependency explicitly reported; supported state and saved render available; no claim of exact editable restore. |
+| A20 | Restore project with buses, sends and sidechain | Captured routing and device state restored when supported; isolated wet render not mislabeled as entire contextual mix. |
+| A21 | Save asset from unsaved project and restart after subsequent changes | Creation event links to committed recoverable origin snapshot; latest and original are distinct. |
+| A22 | Interrupted state capture or missing media | No false successful origin link; recovery flags unresolved dependencies; previous committed snapshots remain intact. |
+| A23 | Export archived context to another location | Manifest and available media/state closure validate; missing external dependency listed. Independent backup restoration tested separately. |
+| A24 | Continuous parameter gesture during playback | History coalesces edits without blocking audio thread; measure underruns and persistence latency; no per-sample full snapshots. |
+| A25 | Open asset originally captured without a project | Compatible audio tools available; no fabricated original project; later uses navigable. |
