@@ -40,3 +40,14 @@ A prototype may cover only catalog semantics (A02, A04–A08 in part). Do not ma
 | A23 | Export archived context to another location | Manifest and available media/state closure validate; missing external dependency listed. Independent backup restoration tested separately. |
 | A24 | Continuous parameter gesture during playback | History coalesces edits without blocking audio thread; measure underruns and persistence latency; no per-sample full snapshots. |
 | A25 | Open asset originally captured without a project | Compatible audio tools available; no fabricated original project; later uses navigable. |
+
+## Flagship device scenarios (proposed; not executed)
+
+| ID | Given / action | Expected outcome |
+| --- | --- | --- |
+| A26 | Switch synth layer B from subtractive to granular and back | Mode-specific state restored; locked layer A unchanged; incompatible modulation shown explicitly. |
+| A27 | Save kit revision 1, replace pad sample, save revision 2 | Older kit and projects pin earlier sample mapping, pad processing and settings; no silent update. |
+| A28 | Open earlier preset with missing sample or engine | Exact editable restoration status reflects dependency availability; render fallback labeled accurately. |
+| A29 | Configure graphic band layout and dynamic band or linear-phase mode where supported | Interface distinguishes independent attributes; response and latency measured; unsupported combinations surfaced. |
+| A30 | Change device mode during playback | No unintended mutation of saved state; safe handoff and latency/automation behavior verified with audio tests. |
+| A31 | Browse versions of recording, preset, kit and rack | Correct object-specific history, dependencies, source/project context and non-destructive restore or reuse options. |
