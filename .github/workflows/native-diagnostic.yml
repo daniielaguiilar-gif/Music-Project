@@ -1,0 +1,64 @@
+name: Native diagnostic compile check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'experiments/device-diagnostic/**'
+      - '.github/workflows/native-diagnostic.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            asio: 'ON'
+          - os: macos-15
+            asio: 'OFF'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - name: Check out project
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check out evaluation dependency (JUCE 8.0.17-security)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: juce-framework/JUCE
+          ref: dabd5ad13cd869cba41046947fffc8e5ce5cd662
+          path: .ci/juce
+          persist-credentials: false
+      - name: Configure
+        run: cmake -S experiments/device-diagnostic -B build -DMP_BUILD_NATIVE=ON -DMP_ENABLE_ASIO=${{ matrix.asio }} "-DMP_JUCE_SOURCE=${{ github.workspace }}/.ci/juce" -DCMAKE_BUILD_TYPE=Release
+      - name: Compile
+        run: cmake --build build --config Release --parallel 2
+      - name: Synthetic core tests
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: CLI help smoke test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem build -Recurse -Filter music_device_diagnostic.exe | Select-Object -First 1
+          if (-not $exe) { throw "Diagnostic executable not found" }
+          & $exe.FullName help
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: CLI help smoke test (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          exe="$(find build -type f -name music_device_diagnostic -perm -111 -print -quit)"
+          test -n "$exe"
+          "$exe" help
+      # No stream opens or binary distribution in CI. Actual hardware and
+      # distribution/licensing review remain distinct acceptance gates.
