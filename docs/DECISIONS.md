@@ -26,3 +26,11 @@ Use stable decision IDs and record status, date, context, decision, and conseque
 - **Proposal** Independent asset/revision IDs; content-derived media keys for physical deduplication; immutable revision DAG, mutable named branch heads, pinned placements by default. Keep action metadata and renderer availability explicit.
 - **Evidence** [Creative graph experiment](../experiments/creative-graph/README.md) passed five check groups with synthetic blob tokens. No actual byte integrity, durability, storage or platform results yet.
 - **Open** Compare embedded database and portable manifest approaches, test recovery, and decide ID generation, blob hashing, schema evolution, and backup before adopting the storage contract.
+
+## ADR-004 DAW-first, contextual storage second
+
+- **Status** Accepted product direction; implementation proposals remain open.
+- **Date** 2026-11-25.
+- **Context** Owner clarified that the application is primarily a DAW and wants Open with sampler/pad/granular synth or original project, with archived creative state and running footsteps.
+- **Decision** Integrate creative provenance and restoration into production workflows. Preserve creation-time context and independent asset identity; capture sufficient project/device state for restoration and clearly expose unavailable dependencies. Reorder first slice around a working audio workflow, not an isolated vault.
+- **Consequences** Existing graph experiment remains supporting evidence. Audio engine, project-state contract and compatible device adapters are now first-class workstreams. [DAW context](DAW_CONTEXT.md) defines candidate implementation contract. Snapshot cadence, retention, file format, plugin hosting and production stack remain open.
