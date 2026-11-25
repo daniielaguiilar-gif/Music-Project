@@ -1,6 +1,7 @@
 // Device-independent C ABI for preparing a pinned arrangement and processing test blocks.
-// All calls except command queue use are serialized; no hardware backend.
-#include "core.hpp"
+// Command producer and processing owner may run separately; copy/destroy require quiescence.
+// No hardware backend.
+#include "control.hpp"
 #include <cstring>
 #if defined(_WIN32)
 #define MP_EXPORT extern "C" __declspec(dllexport)
@@ -9,7 +10,8 @@
 #endif
 struct Source { const char* revision; const float* samples; std::uint32_t length; };
 struct Placement { std::uint32_t media; std::int64_t source,length,position; float left,right; };
-using mp::io::Core;
+using Core = mp::io::Controlled;
+struct NativeStatus { std::int64_t position; std::uint64_t captured; std::uint32_t rejected,discarded; std::int32_t take,playing,failed; };
 using mp::io::Action;
 MP_EXPORT Core* mp_prepare(const char* context,const Source* sources,std::uint32_t ns,
                            const Placement* clips,std::uint32_t nc,std::uint32_t capacity) noexcept {
@@ -31,17 +33,24 @@ MP_EXPORT Core* mp_prepare(const char* context,const Source* sources,std::uint32
 MP_EXPORT void mp_destroy(Core* c) noexcept {delete c;}
 MP_EXPORT int mp_command(Core* c,int action,std::int64_t value) noexcept {
     if(!c||action<0||action>5)return 0;
-    return c->commands.push({static_cast<Action>(action),value})?1:0;
+    return c->submit({static_cast<Action>(action),value})?1:0;
 }
 MP_EXPORT int mp_process(Core* c,const float* input,float* l,float* r,std::uint32_t n,int connected) noexcept {
     if(!c||!l||!r||l==r||n>4096)return 0;
     const float* channels[]{input};
     c->process(channels,input?1:0,l,r,n,48000,connected!=0);
-    return c->failed()?0:1;
+    mp::io::Status s;return c->read(s)&&!s.failed?1:0;
 }
-MP_EXPORT std::int64_t mp_position(Core* c) noexcept {return c?c->position():-1;}
-MP_EXPORT int mp_take_state(Core* c) noexcept {return c?static_cast<int>(c->state()):-1;}
-MP_EXPORT unsigned mp_rejected(Core* c) noexcept {return c?c->rejectedCommands():0;}
+MP_EXPORT int mp_read_status(Core* c,NativeStatus* out) noexcept {
+    mp::io::Status s;
+    if(!c||!out||!c->read(s))return 0;
+    *out={s.position,static_cast<std::uint64_t>(s.captured),s.rejected,s.discarded,static_cast<std::int32_t>(s.take),s.playing?1:0,s.failed?1:0};return 1;
+}
+MP_EXPORT std::int64_t mp_position(Core* c) noexcept {NativeStatus s{};return mp_read_status(c,&s)?s.position:-1;}
+MP_EXPORT int mp_take_state(Core* c) noexcept {NativeStatus s{};return mp_read_status(c,&s)?s.take:-1;}
+MP_EXPORT unsigned mp_rejected(Core* c) noexcept {NativeStatus s{};return mp_read_status(c,&s)?s.rejected:0;}
+MP_EXPORT int mp_stop_pending(Core* c) noexcept {return c&&c->stopPending()?1:0;}
+MP_EXPORT void mp_disconnect_quiesced(Core* c) noexcept {if(c)c->disconnectAfterQuiescence();}
 // Off processing thread, after finalization only. Query size with output=nullptr.
 MP_EXPORT std::int64_t mp_copy_take(Core* c,float* output,std::uint32_t capacity) noexcept {
     try {
