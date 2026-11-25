@@ -17,3 +17,12 @@ Use stable decision IDs and record status, date, context, decision, and conseque
 - **Context** Creation and retrieval must remain available offline across the intended platforms, with synchronization added later.
 - **Decision** Design core workflows around local storage and keep future synchronization separate from the ability to use a local workspace.
 - **Consequences** Validate local reopen and recovery first. Database, file format, and conflict-resolution choices remain open.
+
+## ADR-003 Separate creative identity from media identity
+
+- **Status** Proposed; candidate validated for in-memory catalog semantics only.
+- **Date** 2026-11-25.
+- **Context** Identical bytes may have different artistic meanings, and blends may have several source revisions.
+- **Proposal** Independent asset/revision IDs; content-derived media keys for physical deduplication; immutable revision DAG, mutable named branch heads, pinned placements by default. Keep action metadata and renderer availability explicit.
+- **Evidence** [Creative graph experiment](../experiments/creative-graph/README.md) passed five check groups with synthetic blob tokens. No actual byte integrity, durability, storage or platform results yet.
+- **Open** Compare embedded database and portable manifest approaches, test recovery, and decide ID generation, blob hashing, schema evolution, and backup before adopting the storage contract.
