@@ -1,6 +1,6 @@
-# Application blueprint v0.1
+# Application blueprint v0.2
 
-Status: first consolidation, 2026-11-25. Product-level system boundaries and candidate interaction contracts, not final code architecture, screen map, schedule or feature-completeness claim. Continue discovery in parallel.
+Status: second consolidation, 2026-11-25. Product-level system boundaries and candidate interaction contracts, not final code architecture, screen map, schedule or feature-completeness claim. Continue discovery in parallel.
 
 ## Authority and priorities
 
@@ -45,4 +45,8 @@ First integrated slice (unchanged): generated audio clip playback/seek/gain, pro
 
 ## Retrospective discovery
 
-[Prior chat audit](PRIOR_CHAT_AUDIT.md) records earlier user ideas and working-style evidence, including session/pedal capture, splicing, contextual creative drift, expressive touch input, generated collection views, room resume and rigorous learning. Historical preferences are candidates for review; current requirements take precedence. No production contract changed by this audit.
+[Prior chat audit](PRIOR_CHAT_AUDIT.md) records earlier user ideas and working-style evidence, including session/pedal capture, splicing, contextual creative drift, expressive touch input, generated collection views, room resume and rigorous learning. Owner subsequently approved incorporating every recovered concept into intended scope. Current DAW-first, reduced-mobile, local-first and AI-deferred requirements take precedence over conflicting historical implementation details. Specific interfaces, algorithms and feasibility remain open.
+
+## v0.2: Session, room and workflow design
+
+[Integrated creative workflows](INTEGRATED_WORKFLOWS.md) expands the existing eight systems without adding new compulsory screens. Include minimal session/footswitch capture, splicer, constrained creative drift, expressive touch/free-pitch input, pad capture, reference collections and generated views, room restoration and first-principles learning. Include historical touch navigation and precision gestures as intended features subject to accessibility/OS verification. Session is independent of project; room is a resumable context, not another media owner. Use the working-style decision criteria from PRIOR_CHAT_AUDIT and INTEGRATED_WORKFLOWS for future architecture and interaction tradeoffs. W01–W08 specify integrated design walkthroughs. No change to first integrated audio slice; no new runtime behavior claimed.
