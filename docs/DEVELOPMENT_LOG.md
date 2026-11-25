@@ -34,3 +34,8 @@ Append dated entries in chronological order. Record the outcome, verification, o
 
 - Owner prefers a dual arrangement/loop-based idea generation interface, with the second view functioning as the project's scratchpad rather than prioritizing live performance. Owner also requested automatic visibility of which projects use a sound or preset so earlier uses can inspire new work.
 - Updated [creative direction](CREATIVE_DIRECTION.md) with proposed Idea/Arrangement views, contextual panels, reversible cross-view workflows, automatic bidirectional usage discovery, exact versus derived/historical relationship distinctions and open design questions. Documentation only; no implementation or tests. Labels and interactions are proposals.
+
+## 2026-11-25 — Scratchpad and creative playground clarified
+
+- Owner corrected the visual direction: the scratchpad is an accessible drop area/browser destination for loops and other material across screens, not a full-screen loop grid. Owner wants a separate prompt-driven, game-like environment for smaller creative exercises such as "Make this sound more yellow," using sound design and practice without creating a full project.
+- Updated [creative direction](CREATIVE_DIRECTION.md) with an explicit superseding section, candidate tray scopes, prompt families, optional hints and comparison, preservation of exercise outputs, and nonjudgmental subjective exploration. Relationship to the optional clip/loop production view remains open. Documentation only; no implementation or tests.
