@@ -76,3 +76,7 @@ Provide two scratchpads: a project-scoped tray for material kept close during pr
 ## Owner-endorsed expansion
 
 The owner endorses the earlier brainstorming ideas (creative palettes, comparison, retrospective capture, contextual audition, reusable assemblies, sound dissection, references, rediscovery, alternatives, workspace layouts) for exploration. Albums/worlds, accurate pre/post signal visualization, separate customizable aesthetic listening visualizer and retrospective capture are specifically emphasized. See [musical worlds](MUSICAL_WORLDS.md). Maintain a [conventional DAW coverage inventory](DAW_BASELINE.md) informed by external research; owner workflow remains primary. Specific interaction choices are still proposals.
+
+## Performance assistance and automation (owner direction)
+
+Owner prefers repeated-loop take capture and selective comping in the style of Logic; record-time quantization with raw performance preserved; accessible quantize/humanize shortcuts; optional closest-pitch correction for quick sketches with original audio retained; chord/scale and tempo-aware material adaptation; draggable MIDI chord progressions; and smoother controller-free automation alongside hardware support. See [performance assistance](PERFORMANCE_ASSISTANCE.md) for working requirements and proposed interactions. Separate MIDI timing, audio warping, monophonic correction and polyphonic adaptation. No algorithm or UI finalized.
