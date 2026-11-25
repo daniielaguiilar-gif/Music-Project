@@ -100,7 +100,7 @@ MP-038 is an early gate for physical MP-006 acceptance; offline work can continu
 
 | ID | Status | Task | Dependencies | Done when |
 | --- | --- | --- | --- | --- |
-| MP-039 | Native synthetic experiment passed | Computer-keyboard MIDI and shared musical input | MP-021, MP-023 | GUI keyboard routing and customizable mapping, note release/focus/panic, chords, velocity/octave, recorded raw events and instrument playback tested; hardware and touch use compatible event contract. |
+| MP-039 | Deferred by owner; experiment retained | Computer-keyboard MIDI and shared musical input | MP-021, MP-023 | GUI keyboard routing and customizable mapping, note release/focus/panic, chords, velocity/octave, recorded raw events and instrument playback tested; hardware and touch use compatible event contract. |
 
 Eight new check groups in [musical typing](../experiments/musical-typing/README.md); no physical device or OS keyboard test. MP-038 hardware gate remains deferred.
 
@@ -109,3 +109,5 @@ Eight new check groups in [musical typing](../experiments/musical-typing/README.
 - MP-004/008/023/024/039: [phrase document experiment](../experiments/phrase-document/README.md) eight new Linux C++ groups passed; raw vs edited notes, fixed-tempo span, independent instrument and revision tokens, real separate-process reopen and render equivalence. All 13 preceding musical-events checks independently rerun. Production storage, original capture-stop timestamp independent of edited span, kit resolution and atomic saves remain open.
 
 - MP-006 partial integration: [integrated offline session](../experiments/integrated-session/README.md) joins existing C++ session/typing/events/phrase/sampler and Python SHA-256 Store through a single CLI. Five real-file/separate-process scenarios passed across invocations. Live playback, recording, GUI, native command bridge, full project schema, hardware and dependency closure remain open.
+
+- Owner deferral: MP-039 computer-keyboard MIDI integration paused; retain existing source and requirements for later consideration. MP-038 physical tests remain deferred. Continue audio-only work independently. [Audio arrangement](../experiments/audio-arrangement/README.md): eight new offline integration tests passed, using immutable source-backed clip edits and native stereo render. MP-006 still partial; UI, live audio, recording, track/bus structure and production storage remain open.
