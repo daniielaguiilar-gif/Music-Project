@@ -76,14 +76,20 @@ class Editor:
                 if self.state['membership'][p['id']] != t['id']: continue
                 x=left+p['position']*scale; w=max(5,p['length']*scale); tag='clip_'+p['id']
                 c.create_rectangle(x,y+3,x+w,y+60,fill='#436e75',outline='#f0cc80' if self.selected==p['id'] else '#7da9a9',tags=tag)
-                peaks=ws.waveform(self.store,p,min(96,max(1,int(w))))
+                peaks=self.peaks(p,min(96,max(1,int(w))))
                 for j,(lo,hi) in enumerate(peaks):
                     xx=x+(j+.5)*w/len(peaks); c.create_line(xx,y+32-hi*25,xx,y+32-lo*25,fill='#d8e7e4',tags=tag)
-                c.tag_bind(tag,'<Button-1>',lambda _,cid=p['id']:self.select(cid))
+                self.bind_clip(tag,p,scale)
         for i in range(6):
             x=left+(width-left-12)*i/5
             c.create_text(x,12,text=f'{end*i/5/ar.RATE:.2f}s',fill='#d8e7e4')
         c.configure(scrollregion=(0,0,width,32+68*len(self.state['tracks'])))
+
+    def peaks(self, clip, bins):
+        return ws.waveform(self.store,clip,bins)
+
+    def bind_clip(self, tag, clip, scale):
+        self.canvas.tag_bind(tag,'<Button-1>',lambda _,cid=clip['id']:self.select(cid))
 
     def select(self, cid):
         self.selected=cid; self.status.config(text='Selected clip '+cid[:8]); self.draw()
