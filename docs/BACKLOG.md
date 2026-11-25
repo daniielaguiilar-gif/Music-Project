@@ -88,8 +88,10 @@ See [system blueprint](SYSTEM_BLUEPRINT.md). IDs MP-001–019 remain unchanged. 
 
 | ID | Status | Task | Dependencies | Done when |
 | --- | --- | --- | --- | --- |
-| MP-038 | Diagnostic source; native build blocked | Audio-device diagnostic and Model 12 driver proof | MP-005, MP-007 | Physical Windows ASIO/macOS Core Audio enumeration, duplex channel mapping, latency and interruption tests documented. |
+| MP-038 | Native compile passed; physical testing deferred | Audio-device diagnostic and Model 12 driver proof | MP-005, MP-007 | Physical Windows ASIO/macOS Core Audio enumeration, duplex channel mapping, latency and interruption tests documented. |
 
 MP-038 is an early gate for physical MP-006 acceptance; offline work can continue. See [audio device gate](AUDIO_DEVICE_GATE.md).
 
 - MP-038: [Device diagnostic increment](../experiments/device-diagnostic/README.md): native source and CMake recipe committed; seven synthetic groups passed (Release and UBSan), actual PortAudio host scan found ALSA/OSS but zero devices. JUCE native build blocked by unavailable dependency/network. Physical device gate remains open.
+
+- MP-007/009/021/031: [native session block renderer](../experiments/native-session/README.md) passed ten synthetic groups in optimized and UBSan Linux C++ builds and Release CTest. Block mix, loops, transport action IDs, sampler reuse; no physical audio or concurrent callback. MP-038 physical testing deferred at owner request; native compile succeeded earlier, macOS packaging verified, Windows package pending at observation. Continue independent implementation.
