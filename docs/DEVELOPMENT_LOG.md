@@ -65,3 +65,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-25 — Creative journal and process capture
 
 - Owner endorsed the workflow discovery ideas, emphasizing connected listening notes, video diaries explaining creative decisions and a quick recording shortcut. Added [creative journal](CREATIVE_JOURNAL.md) and linked creative direction. Proposed contextual attachments, optional screen/camera capture, mobile annotations, explicit permissions, and bounded media storage. Documentation only; no capture, sync or device tests.
+
+## 2026-11-25 — Extended discovery and consolidation preparation
+
+- Reviewed official FL Studio, Elektron, Renoise, Bitwig, Koala, Ableton Learning and REAPER resources. Added [extended discovery](EXTENDED_DISCOVERY.md) with expressive events, reusable phrases, quick resampling, optional learning/assistance and universal command candidates. Proposed first requirements consolidation and realistic workflow audits. All new features are research-derived proposals; no runtime tests or implementation, no community feedback survey. Existing stacked pull request remains open.
