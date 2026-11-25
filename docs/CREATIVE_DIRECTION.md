@@ -52,3 +52,19 @@ Proposed discovery affordances: compact project-use count or chips while browsin
 ## Next discussion
 
 The exact grid orientation, clips/scenes/combination semantics, cross-view behavior and default launch state remain open. Explore how individual ideas should relate to one another within a project and how to collect reusable groups (e.g. guitar phrase plus instrument chain or a groove of several clips), before settling UI or storage contracts.
+
+## Correction: scratchpad tray and creative playground (owner direction, 2026-11-25)
+
+This section supersedes the earlier treatment of Idea View as the project scratchpad. The owner distinguishes temporary/retrievable material from a dedicated idea-generation experience.
+
+### Scratchpad as a browser destination
+
+A lightweight drop area or browser collection, adjacent to Library/Project Files, accessible from multiple screens. Drag a loop, recording, sample, preset, device chain or compatible idea into the tray and retrieve it elsewhere without exporting, naming a project or interrupting work. Preserve the relevant source revision and context when capturing it. Removing a tray entry should not delete its underlying material. Project-scoped and cross-project personal trays are candidate options, not settled requirements. Do not require a full-screen clip grid, arranging, categorization or naming just to retain something.
+
+### Creative playground (working name)
+
+A distinct screen for small-scale, prompt-driven creative practice and idea generation, rather than performance or full-song production. The user can enter with no project, choose or receive an open-ended prompt such as "Make this sound more yellow," then manipulate an initial sound with the actual native DAW tools. This is a creative exercise, not a substitute for the production environment. Provide a source from generated material or the user's chosen library/scratchpad; optionally start empty. Candidate flow: choose/refresh prompt, audition source, experiment with tools, compare original and variants, optionally reflect, save an independent sound/preset/chain or drop it into scratchpad, and exit. Retain prompt, meaningful steps, editable state and origin links as creative context when saving; do not require a song project.
+
+Candidate prompt families: subjective translation (color, texture, scene, feeling), technical technique practice, constraint-based exploration, recontextualization of old material, and sound matching or analysis. Difficulty, duration, guided hints and constraints should be opt-in. Subjective prompts do not have an objectively correct answer; avoid assigning numerical creativity scores or judging a user's interpretation. Technical exercises can optionally verify explicitly measurable targets without equating correctness with artistry. Hints should encourage experimentation before giving a recipe. The playground can suggest possibilities without automatically doing the sound design. Avoid gamification that imposes completion, streaks or mandatory progression. An unrestricted exploratory session can continue beyond the prompt.
+
+The DAW's production interface remains central. Retain the desire for quick switching and loop-based composition, but whether a separate clip/loop production view is still needed, and how the playground relates to that view, are open. Do not force the scratchpad into the primary navigation or conflate a prompt exercise with a project. No UI, DSP, prompt-generation or storage implementation selected.
