@@ -17,3 +17,7 @@ The DAW should provide adaptable native instruments and processors for core prod
 ## Creative workspace direction
 
 [Creative direction](CREATIVE_DIRECTION.md) records the proposed workspace structure and independent device control clarification. Production remains primary; organization and history should not interrupt creative flow. UI and engineering decisions remain open.
+
+## Musical worlds and conventional coverage
+
+Owner prioritizes personal workflow, cohesive album audioscapes and flow while expecting conventional DAW capabilities and independent research to surface omissions. See [musical worlds](MUSICAL_WORLDS.md) and [DAW baseline register](DAW_BASELINE.md). Neither creative differentiation nor conventional breadth should eclipse the other; phase implementation according to workflow value, evidence and feasibility.
