@@ -1,0 +1,53 @@
+// Device-independent C ABI for preparing a pinned arrangement and processing test blocks.
+// All calls except command queue use are serialized; no hardware backend.
+#include "core.hpp"
+#include <cstring>
+#if defined(_WIN32)
+#define MP_EXPORT extern "C" __declspec(dllexport)
+#else
+#define MP_EXPORT extern "C" __attribute__((visibility("default")))
+#endif
+struct Source { const char* revision; const float* samples; std::uint32_t length; };
+struct Placement { std::uint32_t media; std::int64_t source,length,position; float left,right; };
+using mp::io::Core;
+using mp::io::Action;
+MP_EXPORT Core* mp_prepare(const char* context,const Source* sources,std::uint32_t ns,
+                           const Placement* clips,std::uint32_t nc,std::uint32_t capacity) noexcept {
+    try {
+        constexpr std::uint32_t limit=48000*30;
+        if(!context||std::strlen(context)!=64||ns>16||nc>64||(ns&&!sources)||(nc&&!clips)||!capacity||capacity>limit)return nullptr;
+        mp::Session s{48000,context,{}, {}};
+        for(std::uint32_t i=0;i<ns;++i){const auto& m=sources[i];
+            if(!m.revision||std::strlen(m.revision)!=64||!m.samples||!m.length||m.length>limit)return nullptr;
+            s.media.push_back({m.revision,{m.samples,m.samples+m.length}});
+        }
+        for(std::uint32_t i=0;i<nc;++i){const auto& c=clips[i];
+            if(c.length<=0||c.length>limit||c.position<0||c.position>limit-c.length)return nullptr;
+            s.clips.push_back({c.media,c.source,c.length,c.position,c.left,c.right});
+        }
+        return new Core(std::move(s),0,capacity,4096);
+    }catch(...){return nullptr;}
+}
+MP_EXPORT void mp_destroy(Core* c) noexcept {delete c;}
+MP_EXPORT int mp_command(Core* c,int action,std::int64_t value) noexcept {
+    if(!c||action<0||action>5)return 0;
+    return c->commands.push({static_cast<Action>(action),value})?1:0;
+}
+MP_EXPORT int mp_process(Core* c,const float* input,float* l,float* r,std::uint32_t n,int connected) noexcept {
+    if(!c||!l||!r||l==r||n>4096)return 0;
+    const float* channels[]{input};
+    c->process(channels,input?1:0,l,r,n,48000,connected!=0);
+    return c->failed()?0:1;
+}
+MP_EXPORT std::int64_t mp_position(Core* c) noexcept {return c?c->position():-1;}
+MP_EXPORT int mp_take_state(Core* c) noexcept {return c?static_cast<int>(c->state()):-1;}
+MP_EXPORT unsigned mp_rejected(Core* c) noexcept {return c?c->rejectedCommands():0;}
+// Off processing thread, after finalization only. Query size with output=nullptr.
+MP_EXPORT std::int64_t mp_copy_take(Core* c,float* output,std::uint32_t capacity) noexcept {
+    try {
+        if(!c)return -1;
+        auto take=c->takeAfterStop();
+        if(output){if(capacity<take.size())return -1;std::copy(take.begin(),take.end(),output);}
+        return static_cast<std::int64_t>(take.size());
+    }catch(...){return -1;}
+}
