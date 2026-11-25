@@ -77,3 +77,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-25 — Owner approves recovered concepts; blueprint v0.2
 
 - Owner requested all recovered concepts be incorporated and prior working preferences guide architecture. Added [integrated workflows](INTEGRATED_WORKFLOWS.md), updated blueprint v0.2, architecture and AGENTS.md, added MP-031–037 and A46–53. Eight design walkthroughs cover projectless capture, sound translation, groove, album, room restore, mobile, learning and hardware. Earlier concepts in intended scope; exact gestures, algorithms, schema and stack remain open. No runtime tests or application code in this increment. First integrated slice unchanged. PR #4 remains open.
+
+## 2026-11-25 — Command dispatch experiment
+
+- Added [command registry](../experiments/command-registry/README.md) to test shared interaction contract. Six synthetic check groups passed in JS sandbox: cross-input dispatch, scoped precedence, focus/repeat protection, unavailable actions, conflicts and unknown inputs. Exact tested functions committed. No Node/CI, physical controls, recording, UI or persistence tests. MP-021 experiment underway, A36 partial synthetic evidence only.
