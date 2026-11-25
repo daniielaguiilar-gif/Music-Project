@@ -35,3 +35,7 @@ This is an initial documentary scan, not hands-on testing, a systematic market s
 ## Owner-specific coverage refinements
 
 See [performance assistance](PERFORMANCE_ASSISTANCE.md) for prioritized loop comping, raw and assisted recording, quantize/humanize shortcuts, pitch and tempo adaptation, MIDI chord progression browser, pointer/touch automation and hardware integration. Keep these in the conventional DAW coverage inventory with personal interaction requirements; implementation and testing remain outstanding.
+
+## Initial hardware acceptance targets
+
+Prioritize Model 12, KeyLab Essential 49, MiniNova, and prospective P-6 integration; native vocoder is required. See [hardware and vocoder](HARDWARE_VOCODER.md) for documented capabilities, proposed mappings and limitations. Hardware compatibility remains unverified in runtime.
