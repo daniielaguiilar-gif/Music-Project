@@ -73,3 +73,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-25 — System blueprint v0.1
 
 - Owner endorsed Koala sampling, FL sequencing, musical operators, Logic command familiarity and deferring assistive AI. Added [system blueprint](SYSTEM_BLUEPRINT.md), mapped eight systems to shared object/action contracts, added MP-020–030 and A36–45, linked architecture. Apple US-default command references reviewed; Windows equivalents and new action bindings proposed. Documentation and planning only; no new code or runtime tests. Existing PR #4 remains open.
+
+## 2026-11-25 — Owner approves recovered concepts; blueprint v0.2
+
+- Owner requested all recovered concepts be incorporated and prior working preferences guide architecture. Added [integrated workflows](INTEGRATED_WORKFLOWS.md), updated blueprint v0.2, architecture and AGENTS.md, added MP-031–037 and A46–53. Eight design walkthroughs cover projectless capture, sound translation, groove, album, room restore, mobile, learning and hardware. Earlier concepts in intended scope; exact gestures, algorithms, schema and stack remain open. No runtime tests or application code in this increment. First integrated slice unchanged. PR #4 remains open.
