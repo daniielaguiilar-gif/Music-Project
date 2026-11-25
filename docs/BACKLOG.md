@@ -10,9 +10,9 @@ Keep IDs stable. Update status as work progresses and link relevant experiments,
 | MP-004 | In progress | Compare identity, persistence, and history designs in isolated experiments. | MP-001, MP-003 | Results cover restart, interrupted writes, reference integrity, and backup portability, with a decision proposal linked. |
 | MP-005 | Ready for investigation | Compare implementation stacks and select a test harness and CI baseline. | MP-001, MP-002 | A recorded proposal compares viable candidates against the platform and workflow criteria. |
 | MP-006 | Planned | Build and verify the integrated DAW vertical slice. | MP-004, MP-005, MP-007, MP-008, MP-009 | Actual playback and sampler reuse, pinned origin restoration, offline restart and recovery are demonstrated. |
-| MP-007 | Ready | Prototype transport, audio graph, simple track/clip playback and gain with generated WAV. | MP-001, MP-002 | Audible or offline-rendered output verified; real-time boundaries and device test limitations documented. |
-| MP-008 | Ready | Prototype versioned project snapshots and origin links with dependency closure and fallback. | MP-001, MP-003 | Old context resolves after later changes; missing media/device reported, fork isolates current state. |
-| MP-009 | Ready | Design typed Open with adapters and test sampler input reuse. | MP-001, MP-003 | Raw vs processed source distinguished; new device has pinned input and independent state. |
+| MP-007 | Experiment underway | Prototype transport, audio graph, simple track/clip playback and gain with generated WAV. | MP-001, MP-002 | Audible or offline-rendered output verified; real-time boundaries and device test limitations documented. |
+| MP-008 | Experiment underway | Prototype versioned project snapshots and origin links with dependency closure and fallback. | MP-001, MP-003 | Old context resolves after later changes; missing media/device reported, fork isolates current state. |
+| MP-009 | Experiment underway | Design typed Open with adapters and test sampler input reuse. | MP-001, MP-003 | Raw vs processed source distinguished; new device has pinned input and independent state. |
 | MP-010 | Planned | Native recording, sequencing, pads and granular device expansion. | MP-006 | End-to-end production workflows preserve origin and editable parameters. |
 | MP-011 | Planned | Mixer, automation, routing, plugin state capture and restoration tests. | MP-006 | Versioned graph restores supported state, missing dependencies shown with render fallback. |
 | MP-012 | Ready for design | Footstep journal, autosave, portable archive and independent backup policies. | MP-003 | Crash recovery, creative history and independent backup distinguished; retention and real-time safety tested before adoption. |
@@ -68,7 +68,7 @@ See [system blueprint](SYSTEM_BLUEPRINT.md). IDs MP-001–019 remain unchanged. 
 
 | ID | Status | Task | Dependencies | Done when |
 | --- | --- | --- | --- | --- |
-| MP-031 | Specified; planned | Minimal session capture and hands-free actions | MP-021, MP-022 | Projectless captures survive reopen with session context; mapped input controls verified, failure visible. |
+| MP-031 | Preliminary experiment; capture planned | Minimal session capture and hands-free actions | MP-021, MP-022 | Projectless captures survive reopen with session context; mapped input controls verified, failure visible. |
 | MP-032 | Planned | Focused audio splicer and compatible extraction routes | MP-009, MP-014, MP-019 | Region/band extracts pin source and selection; approximate separation explicitly distinguished; originals unchanged. |
 | MP-033 | Planned | Contextual creative drift and constrained variation | MP-013, MP-028 | Preview and branch compatible recipe; locked state preserved; output replayable or captured. |
 | MP-034 | Planned | Expressive touch instrument and mobile precision navigation | MP-023, MP-029 | Free/snap pitch and held-note release, gestures/haptics/precision controls tested on device; accessible alternative navigation. |
@@ -79,3 +79,5 @@ See [system blueprint](SYSTEM_BLUEPRINT.md). IDs MP-001–019 remain unchanged. 
 [Integrated workflows](INTEGRATED_WORKFLOWS.md) W01–W08 are design walkthroughs. MP-030 remains open for independent research and gap analysis. Owner approved recovered concepts; precise UI and feasibility remain provisional. All tasks remain unimplemented unless existing evidence explicitly covers a subset.
 
 - MP-021: [command registry experiment](../experiments/command-registry/README.md) passed six synthetic dispatch check groups; OS, device, real commands, persistence and undo remain untested.
+
+- MP-004/007/008/009/031: [offline session slice](../experiments/session-slice/README.md), eight real-file Linux unittest cases passed; exact committed code verified by blob hashes. Mono PCM16 offline render, digest store, projectless snapshot, raw sampler and fork. No real-time playback, recording, process restart, crash durability, hardware or full schema validation. MP-006 remains planned; MP-021 actual action integration and MP-005 stack comparison outstanding.
