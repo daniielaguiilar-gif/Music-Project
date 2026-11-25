@@ -41,3 +41,7 @@ Review interaction friction (actions before recording, mandatory names, context 
 ## Owner clarification: sessions as a first-class entry point
 
 Owner affirmed sessions are important for entering a musical mindset without committing to detailed production. Session creation must be as legitimate as opening a project; quick capture, exploration, and reflection need no song or arrangement. A minimal entry surface and optional later promotion into a composition are proposed. Sessions are not simply recording takes or temporary project files. Preserve context after closing. See [offline session slice](../experiments/session-slice/README.md) for preliminary file and render evidence; no real-time session recording yet.
+
+## Owner clarification: computer-keyboard MIDI
+
+Musical Typing is first-class optional input alongside physical MIDI and touch. Use in projectless sessions as well as arrangements and workshops. See [musical typing](../experiments/musical-typing/README.md) for provisional mapping, focus/release semantics, raw performance retention, command precedence and tested native note generation. No OS or live audio integration yet.
