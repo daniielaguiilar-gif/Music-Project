@@ -1,0 +1,5 @@
+# Command registry experiment (MP-021)
+
+Tests a small platform-neutral action registry. A direct/menu invocation, keyboard, touch and simulated hardware control dispatch the same action. Explicit ordered scopes select bindings, text-entry and musical-keyboard modes suppress shortcuts, repeated keydown ignored, unavailable actions don't run, duplicate scope bindings and unknown targets rejected.
+
+Six check groups passed in the JavaScript sandbox using the exact exported function and test function committed here. Local Node command for future verification: `node experiments/command-registry/checks.mjs`. Node itself and CI were not run. Synthetic callbacks only; no real recording, keyboard events, MIDI, OS shortcuts, persistence, undo, physical footswitch, latency or UI tested. Scope priority is a caller-provided candidate contract, not final command precedence. Key normalization, modifiers, continuous controls, explicit repeatable actions, feedback, transactions, undo and accessibility remain open. No runtime framework chosen.
