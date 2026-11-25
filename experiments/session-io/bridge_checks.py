@@ -68,6 +68,29 @@ class Checks(unittest.TestCase):
         p.close()
         with self.assertRaises(RuntimeError):p.status()
 
+    def test_priority_stop_and_status(self):
+        p = self.prepared(capacity=16)
+        p.command('play'); p.command('record'); p.process(2,[.25,-.25])
+        before = p.status()
+        self.assertEqual((before['position'],before['captured'],before['playing']),(2,2,True))
+        for _ in range(32): p.command('play')
+        p.command('stop'); self.assertTrue(p.status()['stop_pending'])
+        with self.assertRaises(RuntimeError): p.command('play')
+        ok,l,r = p.process(2,[.5,.5]); self.assertTrue(ok); self.assertEqual(l+r,[0]*4)
+        s = p.status()
+        self.assertEqual((s['position'],s['captured'],s['take'],s['discarded']), (0,2,'finished',32))
+        self.assertFalse(s['playing']); self.assertFalse(s['stop_pending'])
+        self.assertEqual(cs.reopen(self.store,p.save_take())['frames'],2)
+        p.command('play'); self.assertEqual(p.process(2)[1],[1000/32768,2000/32768])
+
+    def test_quiesced_disconnect(self):
+        p = self.prepared(); p.command('record'); p.process(2,[.25,-.25])
+        p.disconnect_after_quiescence()
+        s = p.status()
+        self.assertEqual((s['take'],s['captured'],s['failed']),('interrupted',2,True))
+        with self.assertRaises(RuntimeError): p.command('play')
+        self.assertEqual(cs.reopen(self.store,p.save_take())['status'],'interrupted')
+
     def test_invalid_placement_and_missing_origin(self):
         take=cs.save(self.store,float_wav([.5]),self.empty,0,'finished')
         before=set((self.store.root/ws.KIND).iterdir())
