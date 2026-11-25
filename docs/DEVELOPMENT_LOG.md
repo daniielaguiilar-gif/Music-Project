@@ -125,3 +125,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-25 — First desktop arrangement interface
 
 - Added [desktop arrangement editor](../experiments/arrangement-ui/README.md) using prior native audio renderer and content-addressed store. Six tests passed under Linux Xvfb/Tk 8.6 (0.371 s); exact committed source blobs verified. Actual window, pointer selection, controls, history, waveform extrema, track membership, mixer export and invalid control checks. No real audio playback/recording, live mixer, new Windows/macOS build, drag editing or production stack choice. Tk temporary UI; synchronous render/redraw and digest-based reopen require improvement. MP-006 partial, MP-038/039 deferred. PR #4 remains open.
+
+## 2026-11-25 — Arrangement workflow refinement
+
+- Added [workflow editor](../experiments/arrangement-ui/workflow.py): session/branch-tip browser, bounded waveform cache, horizontal mouse drag with single immutable commit on release, pinned background WAV export. All six prior UI regressions and four new workflow checks passed on Linux Xvfb; exact tested blobs verified. Prior source and renderer dependencies unchanged. Edits/new session blocked during active export; history navigation permitted; no live device, recording or keyboard MIDI. Catalog scan, session naming, drag visual/edge resizing, async import and waveform generation, atomic export and Windows/macOS builds remain open. MP-006 partial, MP-038/039 deferred; PR #4 open.
