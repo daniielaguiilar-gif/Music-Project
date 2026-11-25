@@ -48,3 +48,8 @@ Append dated entries in chronological order. Record the outcome, verification, o
 
 - Owner endorsed the preceding brainstorm, emphasizing cohesive album audioscapes/palettes, pre/post analysis, customizable atmospheric visualizers, retrospective capture and frictionless workflow. Owner wants ordinary DAW capabilities and independent outside research to identify blind spots.
 - Added [musical worlds](MUSICAL_WORLDS.md) and [DAW baseline](DAW_BASELINE.md), with an initial documentary scan of official Ableton, Logic, REAPER, Bitwig and Cubase resources. Updated vision and creative direction. No hands-on DAW comparison, outside user feedback, code or tests in this increment. Feature inventory is not exhaustive and all new UI and implementation choices remain open.
+
+## 2026-11-25 — Reversible performance assistance
+
+- Owner clarified loop-take comping, record-time quantization with original retention, keyboard quantize/humanize, optional scratch pitch correction, scale/chord/tempo assistance, draggable MIDI progressions and controller-free automation alongside hardware control.
+- Added [performance assistance](PERFORMANCE_ASSISTANCE.md), linked creative direction and baseline. Proposed original/assisted comparisons, distinct timing/pitch operations, optional harmony following, automation passes and audition. No DSP/UI implementation or tests; algorithms and interaction details open.
