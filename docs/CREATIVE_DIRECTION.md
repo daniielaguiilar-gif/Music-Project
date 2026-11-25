@@ -84,3 +84,7 @@ Owner prefers repeated-loop take capture and selective comping in the style of L
 ## Portable creation and further workflow discovery
 
 Owner clarified a deliberately lighter mobile companion centered on creative-file access and reduced DAW functionality. See [workflow discovery](WORKFLOW_DISCOVERY.md) for proposed platform boundaries and additional composition, recording, audio editing, mixing and album listening ideas informed by official external references. These new features are candidates for discussion, not settled requirements.
+
+## Creative journal (owner direction)
+
+Owner endorsed further workflow ideas, especially the connected listening notebook, and requested vlog-style video documentation of creative decisions and a fast recording shortcut. See [creative journal](CREATIVE_JOURNAL.md) for proposed contextual text/voice/video/screen capture, retrieval and mobile listening workflows. Capture is optional, explicit and separate from song audio. Exact modes, bindings and UI remain open.
