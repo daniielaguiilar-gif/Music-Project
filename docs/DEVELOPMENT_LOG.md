@@ -53,3 +53,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 
 - Owner clarified loop-take comping, record-time quantization with original retention, keyboard quantize/humanize, optional scratch pitch correction, scale/chord/tempo assistance, draggable MIDI progressions and controller-free automation alongside hardware control.
 - Added [performance assistance](PERFORMANCE_ASSISTANCE.md), linked creative direction and baseline. Proposed original/assisted comparisons, distinct timing/pitch operations, optional harmony following, automation passes and audition. No DSP/UI implementation or tests; algorithms and interaction details open.
+
+## 2026-11-25 — Studio hardware and native vocoder
+
+- Owner requires mapping for Tascam Model 12, KeyLab Essential 49 and MiniNova, with prospective Roland P-6 support, and a native vocoder. Added [hardware and vocoder](HARDWARE_VOCODER.md), linked flagship devices and DAW baseline. Manufacturer documentation informs capability constraints; exact KeyLab generation, firmware, hardware modes, mapping behavior and DSP remain untested. No code or hardware tests in this increment.
