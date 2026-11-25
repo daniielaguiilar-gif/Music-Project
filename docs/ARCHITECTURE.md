@@ -42,3 +42,7 @@ The primary workspace is an audio workstation. Proposed boundaries: transport/ti
 ## Product system consolidation
 
 [System blueprint v0.1](SYSTEM_BLUEPRINT.md) defines eight conceptual responsibilities and shared candidate contracts. It does not select a language, database, framework, scheduler or final module layout. Earlier DAW-first vertical slice remains the first integrated implementation target. Logic-style actions, Koala-inspired capture, FL-inspired sequencing, musical operators and deferred assistive AI are owner preferences.
+
+## v0.2: Context and interaction boundaries
+
+See [integrated workflows](INTEGRATED_WORKFLOWS.md). Distinguish activity session, composition project, world and resumable room; none exclusively owns source media. Separate musical snapshots from UI workspace configuration. Shared typed commands and capture/transform operations support desktop, mobile, hardware and accessible alternatives. Collections and trays use references; generated views are queries. No production schema, audio engine or stack chosen; recovered features must influence interface contracts without blocking initial MP-006 slice.
