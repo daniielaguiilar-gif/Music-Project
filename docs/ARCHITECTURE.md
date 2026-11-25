@@ -54,3 +54,7 @@ Owner prioritizes drivers. See [audio device gate](AUDIO_DEVICE_GATE.md) for pla
 ## Shared musical input boundary
 
 Owner requires computer-keyboard MIDI. [Musical typing experiment](../experiments/musical-typing/README.md) separates keyboard adapter from instrument note events. Candidate common input stream for typing, MIDI, sequencer and touch; retain raw timing and source/destination, queue safely, release held notes on context changes. Existing command registry requires integration refinement so unconsumed shortcut keys remain usable in typing mode. No live event bridge yet.
+
+## Musical event scheduling experiment
+
+[Musical events](../experiments/musical-events/README.md) connects keyboard input, captured raw events and independent editable notes, step-grid conversion and a fixed-capacity sample voice scheduler. Candidate integer musical clock (960 PPQ) converts to absolute sample frames; preserve accepted raw events and separately generated assisted notes. Grid and eventual piano roll share underlying notes; kit/device reference is independent. No persistent schema, source-rate or tempo-map contract adopted; no realtime integration.
