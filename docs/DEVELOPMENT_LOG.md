@@ -29,3 +29,8 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-25 — Routable frequency components
 
 - Added [signal decomposition](SIGNAL_DECOMPOSITION.md) specification and a dependency-free [offline FIR experiment](../experiments/band-split/README.md). Six sandbox check groups passed: delayed unity reconstruction (maximum error 1.11e-16), source unchanged, impulse reconstruction, intended tone selectivity, independent high-band gain, invalid crossovers rejected. At 48 kHz, 257 taps introduce 128 samples group delay. No real-time, audio device, stereo, compression, file storage or listening tests. Added MP-018–019 and A32–35. Production DSP choice remains open; extended PR #4 without merging.
+
+## 2026-11-25 — Dual DAW views and implicit contextual discovery
+
+- Owner prefers a dual arrangement/loop-based idea generation interface, with the second view functioning as the project's scratchpad rather than prioritizing live performance. Owner also requested automatic visibility of which projects use a sound or preset so earlier uses can inspire new work.
+- Updated [creative direction](CREATIVE_DIRECTION.md) with proposed Idea/Arrangement views, contextual panels, reversible cross-view workflows, automatic bidirectional usage discovery, exact versus derived/historical relationship distinctions and open design questions. Documentation only; no implementation or tests. Labels and interactions are proposals.
