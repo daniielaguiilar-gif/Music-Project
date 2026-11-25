@@ -39,3 +39,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 
 - Owner corrected the visual direction: the scratchpad is an accessible drop area/browser destination for loops and other material across screens, not a full-screen loop grid. Owner wants a separate prompt-driven, game-like environment for smaller creative exercises such as "Make this sound more yellow," using sound design and practice without creating a full project.
 - Updated [creative direction](CREATIVE_DIRECTION.md) with an explicit superseding section, candidate tray scopes, prompt families, optional hints and comparison, preservation of exercise outputs, and nonjudgmental subjective exploration. Relationship to the optional clip/loop production view remains open. Documentation only; no implementation or tests.
+
+## 2026-11-25 — Global WIP scratchpad
+
+- Owner clarified a second persistent scratchpad for actively developing ideas across projects. Updated [creative direction](CREATIVE_DIRECTION.md) to distinguish project tray, global WIP workbench and full library; proposed resume/editable context and non-destructive tray removal. Documentation only; no implementation or tests.
