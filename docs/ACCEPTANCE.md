@@ -88,3 +88,12 @@ A prototype may cover only catalog semantics (A02, A04–A08 in part). Do not ma
 | A51 | Reopen earlier room while newer project edits exist | Correct pinned musical context, compatible view/reference restoration, explicit missing dependencies, unsaved work protected. |
 | A52 | Use edge navigation or precision controls on mobile | Intentional gestures, no accidental destructive action, OS conflict/permission handled, accessible alternative. |
 | A53 | Complete a first-principles exercise using actual device | Optional guidance, accurate measurement where used, no mandatory artistic score; original and editable result preserved. |
+
+## Audio device gate (hardware tests pending)
+
+| ID | Given / action | Expected outcome |
+| --- | --- | --- |
+| A54 | Open Model 12 over ASIO or Core Audio | Actual negotiated channel map, rate and buffer verified; duplex capture/playback tested. |
+| A55 | Sustain audio and measure loopback | Measured round-trip latency, xruns and stable settings recorded. |
+| A56 | Disconnect/change format during recording | Safe stop/mute, preserve interrupted take, no silent rerouting, explicit validated restart. |
+| A57 | Exercise callback and overload | Bounded queues and visible discontinuity; no blocking or allocations in owned callback; synthetic boundary partial evidence only. |
