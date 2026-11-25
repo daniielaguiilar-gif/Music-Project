@@ -81,6 +81,8 @@ public:
     }
     Take state() const noexcept {return take;}
     bool failed() const noexcept {return fault;}
+    bool playing() const noexcept {return engine.isPlaying();}
+    std::size_t capturedFrames() const noexcept {return used;}
     Frame position() const noexcept {return engine.position();}
     unsigned rejectedCommands() const noexcept {return rejected;}
     std::vector<float> takeAfterStop() const {
