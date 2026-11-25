@@ -51,3 +51,12 @@ A prototype may cover only catalog semantics (A02, A04–A08 in part). Do not ma
 | A29 | Configure graphic band layout and dynamic band or linear-phase mode where supported | Interface distinguishes independent attributes; response and latency measured; unsupported combinations surfaced. |
 | A30 | Change device mode during playback | No unintended mutation of saved state; safe handoff and latency/automation behavior verified with audio tests. |
 | A31 | Browse versions of recording, preset, kit and rack | Correct object-specific history, dependencies, source/project context and non-destructive restore or reuse options. |
+
+## Frequency decomposition scenarios
+
+| ID | Given / action | Expected outcome |
+| --- | --- | --- |
+| A32 | Split and sum unchanged bands | Reconstruction and latency meet documented tolerance; test impulse, tones, noise and stereo. Offline mono FIR subset passed in [experiment](../experiments/band-split/README.md); other checks pending. |
+| A33 | Compress only high band and leave other bands dry | Other branches unmodified before recombination; compensation aligns paths; actual compressor and streaming checks pending. |
+| A34 | Render a low band and open with sampler or synth | Pinned source, crossover, capture point, settings and project snapshot recoverable; original unchanged. |
+| A35 | Change crossover points or route a band during playback | Safe graph transitions, no unintended feedback, no blocking audio callback; measure performance and artifacts. |
