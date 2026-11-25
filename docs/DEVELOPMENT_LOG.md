@@ -69,3 +69,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-25 — Extended discovery and consolidation preparation
 
 - Reviewed official FL Studio, Elektron, Renoise, Bitwig, Koala, Ableton Learning and REAPER resources. Added [extended discovery](EXTENDED_DISCOVERY.md) with expressive events, reusable phrases, quick resampling, optional learning/assistance and universal command candidates. Proposed first requirements consolidation and realistic workflow audits. All new features are research-derived proposals; no runtime tests or implementation, no community feedback survey. Existing stacked pull request remains open.
+
+## 2026-11-25 — System blueprint v0.1
+
+- Owner endorsed Koala sampling, FL sequencing, musical operators, Logic command familiarity and deferring assistive AI. Added [system blueprint](SYSTEM_BLUEPRINT.md), mapped eight systems to shared object/action contracts, added MP-020–030 and A36–45, linked architecture. Apple US-default command references reviewed; Windows equivalents and new action bindings proposed. Documentation and planning only; no new code or runtime tests. Existing PR #4 remains open.
