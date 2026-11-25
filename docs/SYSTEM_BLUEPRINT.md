@@ -50,3 +50,7 @@ First integrated slice (unchanged): generated audio clip playback/seek/gain, pro
 ## v0.2: Session, room and workflow design
 
 [Integrated creative workflows](INTEGRATED_WORKFLOWS.md) expands the existing eight systems without adding new compulsory screens. Include minimal session/footswitch capture, splicer, constrained creative drift, expressive touch/free-pitch input, pad capture, reference collections and generated views, room restoration and first-principles learning. Include historical touch navigation and precision gestures as intended features subject to accessibility/OS verification. Session is independent of project; room is a resumable context, not another media owner. Use the working-style decision criteria from PRIOR_CHAT_AUDIT and INTEGRATED_WORKFLOWS for future architecture and interaction tradeoffs. W01–W08 specify integrated design walkthroughs. No change to first integrated audio slice; no new runtime behavior claimed.
+
+## Session-first entry and first offline implementation evidence
+
+Owner confirmed sessions alongside projects as a way to enter the music mindset without detailed production obligations. Keep projectless creation first-class across S01/S04/S05/S08; world is an optional broader context. See INTEGRATED_WORKFLOWS and the [offline session slice](../experiments/session-slice/README.md). Experimental Python code demonstrates offline PCM rendering, actual byte preservation, pinned sampler source and snapshot fork; not a production engine or selected stack.
