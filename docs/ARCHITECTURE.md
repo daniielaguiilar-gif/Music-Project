@@ -58,3 +58,7 @@ Owner requires computer-keyboard MIDI. [Musical typing experiment](../experiment
 ## Musical event scheduling experiment
 
 [Musical events](../experiments/musical-events/README.md) connects keyboard input, captured raw events and independent editable notes, step-grid conversion and a fixed-capacity sample voice scheduler. Candidate integer musical clock (960 PPQ) converts to absolute sample frames; preserve accepted raw events and separately generated assisted notes. Grid and eventual piano roll share underlying notes; kit/device reference is independent. No persistent schema, source-rate or tempo-map contract adopted; no realtime integration.
+
+## Phrase persistence experiment
+
+[Phrase document](../experiments/phrase-document/README.md) tests a versioned, bounded exchange record with separate identity/revision and optional instrument binding, phrase span, raw events and edited notes. Native reader/writer and sample render round trip tested. Candidate only: no permanent schema, kit resolution or durable transaction; original capture-stop timestamp must be independent of edited phrase length before adoption.
