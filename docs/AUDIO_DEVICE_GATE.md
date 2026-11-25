@@ -21,3 +21,7 @@ Sources: https://www.tascam.eu/en/downloads/model12 ; https://docs.juce.com/mast
 ## Diagnostic increment
 
 [Device diagnostic](../experiments/device-diagnostic/README.md) adds opt-in JUCE console source and build recipe, seven passing synthetic C++ groups and real read-only PortAudio enumeration (ALSA/OSS, zero devices). Native JUCE configuration failed due missing dependency and network DNS restriction. No native executable, ASIO/Core Audio proof or physical audio yet. Prioritize successful native build and device validation next.
+
+## Owner deferral
+
+Physical device testing deferred for now at owner request, not waived. Native compilation passed on Windows and macOS in [CI run 45658174703](https://github.com/daniielaguiilar-gif/Music-Project/actions/runs/45658174703); no device streams opened. Continue native transport, storage, musical events and recording-path development on generated fixtures. Do not represent the DAW as hardware-verified until physical tests occur.
