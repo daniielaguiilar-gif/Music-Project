@@ -31,3 +31,7 @@ Treat core functions as expected product coverage, not all required in first bui
 - Cubase: [audio alignment](https://www.steinberg.help/r/cubase-pro/16.0/en/cubase_nuendo/topics/parts_events/parts_and_events_tempo_matching_audio_alignment_c.html), [VariAudio](https://www.steinberg.help/r/cubase-pro/16.0/en/cubase_nuendo/topics/sample_editor_variaudio/sample_editor_variaudio_section_r.html). Reference for timing/pitch editing and harmonic workflow.
 
 This is an initial documentary scan, not hands-on testing, a systematic market survey or direct user feedback. Future audits should include actual workflow demonstrations where available, community pain points with source attribution, other production paradigms (FL Studio, Studio One, Renoise, Pro Tools, hardware workflows, mobile tools), and owner evaluations. Adopt proven ideas where helpful; do not copy proprietary UI/assets/code. Record what is missing, not just what is interesting. No recurring research task activated here.
+
+## Owner-specific coverage refinements
+
+See [performance assistance](PERFORMANCE_ASSISTANCE.md) for prioritized loop comping, raw and assisted recording, quantize/humanize shortcuts, pitch and tempo adaptation, MIDI chord progression browser, pointer/touch automation and hardware integration. Keep these in the conventional DAW coverage inventory with personal interaction requirements; implementation and testing remain outstanding.
