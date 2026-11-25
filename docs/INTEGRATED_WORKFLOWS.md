@@ -37,3 +37,7 @@ Keep MP-006 first integrated slice deliberately small: generated WAV, actual pla
 ## Design gate
 
 Review interaction friction (actions before recording, mandatory names, context switches, restoration ambiguity), original preservation, dependency closure, performance and platform limits in each walkthrough. Convert unresolved issues into backlog tasks. User scope changes are retained in the audit and blueprint; don't silently narrow them during implementation. Maintain traceable tests and keep feature discovery open. No runtime verification performed by these walkthroughs.
+
+## Owner clarification: sessions as a first-class entry point
+
+Owner affirmed sessions are important for entering a musical mindset without committing to detailed production. Session creation must be as legitimate as opening a project; quick capture, exploration, and reflection need no song or arrangement. A minimal entry surface and optional later promotion into a composition are proposed. Sessions are not simply recording takes or temporary project files. Preserve context after closing. See [offline session slice](../experiments/session-slice/README.md) for preliminary file and render evidence; no real-time session recording yet.
