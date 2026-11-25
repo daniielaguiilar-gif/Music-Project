@@ -20,3 +20,8 @@ Append dated entries in chronological order. Record the outcome, verification, o
 - The primary product is a DAW; integrated asset storage, Open with tools and original-project restoration are differentiating support capabilities.
 - Added [DAW context](DAW_CONTEXT.md), revised vision and roadmap, appended ADR-004, extended acceptance scenarios A15–A25 and added MP-007–012. Prior creative graph work retained as evidence for supporting infrastructure.
 - Proposed versioned project snapshots, typed adapters, explicit origin locators, meaningful event journal, rendered fallback, and independent backup. No production framework or snapshot format selected. No application or audio tests executed in this documentation increment; next implement/test independent audio, snapshot and adapter experiments.
+
+## 2026-11-25 — Flagship devices and version access
+
+- Owner expressed preference for native adaptable flagship synths, EQ, compressors, samplers and related tools, and versions across musical objects. Added [flagship devices](FLAGSHIP_DEVICES.md), proposed ADR-005, workstreams MP-013–017 and acceptance scenarios A26–A31.
+- Mode composition, layer locking, EQ attribute distinctions and pinned preset/kit dependencies are proposed design details; no DSP, UI or runtime tests executed in this increment. Production framework and algorithms remain open. Previous branches retained.
