@@ -70,3 +70,7 @@ Owner requires computer-keyboard MIDI. [Musical typing experiment](../experiment
 ## Desktop arrangement integration
 
 [Track workspace experiment](../experiments/arrangement-ui/README.md) adds separate immutable workspace snapshots over arrangement snapshots, track membership and mixer settings. Native offline renderer consumes derived gains; no UI dependency in engine. Tkinter is a temporary interface for validating workflows, not a production stack commitment. Live audio, responsive data handoff and durable session heads remain open.
+
+## Session playback/capture boundary
+
+[Session I/O](../experiments/session-io/README.md) demonstrates a prepared device-independent engine, bounded SPSC command handoff, explicitly started input capture separate from playback, latched fault behavior and post-quiescence take handoff. Off-callback persistence experiment stores exact float WAV and separate PCM16 derivative plus independent take metadata. This is not a final production schema or real-time implementation guarantee; device notification, command/status integration, timeline alignment and durable streaming are open.
