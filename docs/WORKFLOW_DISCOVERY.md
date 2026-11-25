@@ -33,3 +33,7 @@ Reference: [Ableton Note manual](https://www.ableton.com/en/note/manual/) demons
 ## Remaining discovery
 
 Continue independent review of FL Studio, Renoise, hardware samplers, mobile production apps, plugin design, and musician workflow pain points; investigate education/playground and optional intelligent assistance later. Current sources are official documentary examples, not hands-on tests or community consensus. All new creative features remain candidate proposals except owner-directed mobile scope. No code or tests in this round.
+
+## Extended discovery
+
+See [extended discovery](EXTENDED_DISCOVERY.md) for additional researched sequencing, sampling, learning and interaction candidates and proposed consolidation gate. This is a first documentary pass, not a closed feature inventory.
