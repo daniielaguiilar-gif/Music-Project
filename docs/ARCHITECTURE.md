@@ -78,3 +78,7 @@ Owner requires computer-keyboard MIDI. [Musical typing experiment](../experiment
 ## Prepared workspace bridge and take placement
 
 [Session I/O bridge](../experiments/session-io/README.md#prepared-workspace-and-take-placement-increment) tests a temporary C ABI with a serialized Python harness, replacing per-transport subprocess rendering for generated test blocks only. Preparation resolves pinned workspace and effective mixer off callback and copies into the native Core. A finalized take records creation workspace digest; clip placement retains take digest independently of deduplicated PCM16 media; origin resolution verifies take and workspace dependencies. Earlier workspaces remain immutable. This is not the final schema/ABI or a real-time callback path; concurrent lifecycle/status, priority stop, complete dependency validation and durable capture remain open.
+
+## Priority transport control and published status
+
+[Controlled wrapper](../experiments/session-io/README.md#priority-transport-and-concurrent-status-increment) separates priority Stop from ordinary bounded requests, publishes generation-checked atomics for consistent readout and provides an explicit post-quiescence disconnect transition. Adopt as an experimental adapter contract only; one producer/one processing owner, bounded retries, copy/destroy require quiescence. Stop is observed at block boundaries, not guaranteed physical mute timing. Device callback ownership, status polling UI, streaming capture and native integration remain open.
