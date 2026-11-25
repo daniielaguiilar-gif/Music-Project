@@ -61,3 +61,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-25 — Mobile companion and expanded workflow gathering
 
 - Owner clarified substantially lighter mobile DAW centered on creative-file access. Added [workflow discovery](WORKFLOW_DISCOVERY.md) and linked platform/creative direction. Gathered candidate composition, groove, recording, clip editing, spectral repair and album listening workflows using official Ableton, Logic, Cubase, REAPER and PreSonus references. Documentary discovery only; mobile subset and new features proposed, no device tests or application implementation.
+
+## 2026-11-25 — Creative journal and process capture
+
+- Owner endorsed the workflow discovery ideas, emphasizing connected listening notes, video diaries explaining creative decisions and a quick recording shortcut. Added [creative journal](CREATIVE_JOURNAL.md) and linked creative direction. Proposed contextual attachments, optional screen/camera capture, mobile annotations, explicit permissions, and bounded media storage. Documentation only; no capture, sync or device tests.
