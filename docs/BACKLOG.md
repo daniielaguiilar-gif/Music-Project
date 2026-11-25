@@ -105,3 +105,5 @@ MP-038 is an early gate for physical MP-006 acceptance; offline work can continu
 Eight new check groups in [musical typing](../experiments/musical-typing/README.md); no physical device or OS keyboard test. MP-038 hardware gate remains deferred.
 
 - MP-023/024/039: [Musical events experiment](../experiments/musical-events/README.md) passed 13 Linux C++ check groups: simulated keyboard capture, raw and quantized phrase, common step-grid adapter, sample-offset polyphonic render and independent sample choices. Initial implementation evidence; GUI, timing handoff, durable identity, kit mapping, tempo maps, loop scheduler and hardware remain open.
+
+- MP-004/008/023/024/039: [phrase document experiment](../experiments/phrase-document/README.md) eight new Linux C++ groups passed; raw vs edited notes, fixed-tempo span, independent instrument and revision tokens, real separate-process reopen and render equivalence. All 13 preceding musical-events checks independently rerun. Production storage, original capture-stop timestamp independent of edited span, kit resolution and atomic saves remain open.
