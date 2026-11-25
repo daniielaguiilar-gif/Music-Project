@@ -62,3 +62,7 @@ Owner requires computer-keyboard MIDI. [Musical typing experiment](../experiment
 ## Phrase persistence experiment
 
 [Phrase document](../experiments/phrase-document/README.md) tests a versioned, bounded exchange record with separate identity/revision and optional instrument binding, phrase span, raw events and edited notes. Native reader/writer and sample render round trip tested. Candidate only: no permanent schema, kit resolution or durable transaction; original capture-stop timestamp must be independent of edited phrase length before adoption.
+
+## Integrated offline session application
+
+[Integrated session](../experiments/integrated-session/README.md) tests a replaceable Python orchestration/content-addressed storage boundary and C++ worker combining audio arrangement and scheduled sampled notes. Import pins source clip and origin snapshot; phrase and session revisions remain immutable. CLI is an offline integration path, not a production stack or real-time process boundary. Future UI should invoke shared typed actions and prepared engine state without subprocess or file I/O on audio thread.
