@@ -4,7 +4,13 @@ from tkinter import ttk
 
 from devices import CATALOG
 
-TOOLS = ('Library', 'Instruments', 'Sequencer', 'Compare', 'Capture', 'Notes', 'Scratchpad')
+SHELL = '#202824'
+CARD = '#303b34'
+OPEN_CARD = '#39463d'
+TEXT = '#eff4ee'
+MUTED = '#c0cec4'
+ACCENT = '#a7cfb4'
+STYLE = 'CreativeDock'
 
 
 class CreativeDock:
@@ -16,7 +22,8 @@ class CreativeDock:
         self.open = False
         self.window = None
         self.panel = None
-        self.tool = 'Library'
+        self.expanded = {'Library'}
+        self.scroll_top = 0
         self.steps = set()
         self.pins = {'Project': [], 'Playground': []}
         self.clipboard = {'Project': [], 'Playground': []}
@@ -37,19 +44,20 @@ class CreativeDock:
     def close(self):
         self.open = False
         if self.panel is not None:
-            self.remember_tab()
-            self.panel.destroy()
-            self.panel = None
+            self.unmount()
         if self.window is not None:
             self.window.destroy()
             self.window = None
 
-    def remember_tab(self):
-        self.tool = TOOLS[self.tabs.index('current')]
+    def unmount(self):
+        self.scroll_top = max(0, self.viewport.canvasy(0))
+        for sequence, binding in self.wheel_bindings.items():
+            self.panel.master.unbind(sequence, binding)
+        self.panel.destroy()
+        self.panel = None
 
     def detach(self):
-        self.remember_tab()
-        self.panel.destroy()
+        self.unmount()
         if self.window is None:
             self.window = tk.Toplevel(self.root)
             self.window.title('Music Project | Creative Dock')
@@ -63,7 +71,18 @@ class CreativeDock:
             self.mount(self.root)
 
     def mount(self, host):
-        self.panel = ttk.Frame(host, padding=(8, 4))
+        style = ttk.Style(self.root)
+        style.configure(f'{STYLE}.TFrame', background=CARD)
+        style.configure(f'{STYLE}.TLabel', background=CARD, foreground=TEXT)
+        style.configure(f'{STYLE}.TRadiobutton', background=CARD, foreground=TEXT)
+        style.configure(f'{STYLE}.TCheckbutton', background=CARD, foreground=TEXT)
+        style.configure(f'{STYLE}.TLabelframe', background=CARD)
+        style.configure(f'{STYLE}.TLabelframe.Label', background=CARD, foreground=TEXT)
+        style.configure(f'{STYLE}.Treeview', background=SHELL, fieldbackground=SHELL, foreground=TEXT)
+        style.configure(f'{STYLE}.Treeview.Heading', background=OPEN_CARD, foreground=TEXT)
+        style.map(f'{STYLE}.Treeview', background=[('selected', ACCENT)],
+                  foreground=[('selected', SHELL)])
+        self.panel = tk.Frame(host, bg=SHELL, padx=8, pady=6)
         if host is self.root:
             self.panel.configure(height=260)
             self.panel.pack(fill='x', before=self.editor.status, padx=8, pady=(4, 0))
@@ -71,24 +90,117 @@ class CreativeDock:
         else:
             self.panel.pack(fill='both', expand=True)
 
-        header = ttk.Frame(self.panel)
-        header.pack(fill='x', pady=(0, 4))
-        ttk.Label(header, text='Creative Dock', font=('Segoe UI', 11, 'bold')).pack(side='left', padx=(0, 12))
+        header = tk.Frame(self.panel, bg=SHELL)
+        header.pack(fill='x', pady=(0, 6))
+        tk.Label(header, text='Creative Dock', bg=SHELL, fg=TEXT,
+                 font=('Segoe UI', 11, 'bold')).pack(side='left', padx=(0, 12))
         for name in ('Project', 'Playground'):
             ttk.Radiobutton(header, text=name, value=name, variable=self.context,
-                            command=self.change_context).pack(side='left', padx=(0, 8))
+                            style=f'{STYLE}.TRadiobutton', command=self.change_context).pack(
+                                side='left', padx=(0, 6))
         ttk.Button(header, text='Hide dock', command=self.close).pack(side='right')
         ttk.Button(header, text='Reattach' if self.window else 'Detach',
                    command=self.detach).pack(side='right', padx=4)
-        self.tabs = ttk.Notebook(self.panel)
-        self.tabs.pack(fill='both', expand=True)
-        for name, builder in zip(TOOLS, (self.library, self.instruments, self.sequencer,
-                                        self.compare, self.capture, self.notes, self.scratchpad)):
-            page = ttk.Frame(self.tabs, padding=7)
-            self.tabs.add(page, text=name)
-            builder(page)
-        self.tabs.select(TOOLS.index(self.tool))
+
+        self.viewport = tk.Canvas(self.panel, bg=SHELL, highlightthickness=0, yscrollincrement=1)
+        scrollbar = ttk.Scrollbar(self.panel, orient='vertical', command=self.viewport.yview)
+        self.viewport.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side='right', fill='y')
+        self.viewport.pack(side='left', fill='both', expand=True)
+        content = tk.Frame(self.viewport, bg=SHELL)
+        window = self.viewport.create_window(0, 0, window=content, anchor='nw')
+        content.bind('<Configure>', lambda _: self.viewport.configure(scrollregion=self.viewport.bbox(window)))
+        self.viewport.bind('<Configure>', lambda event: self.viewport.itemconfigure(window, width=event.width))
+        self.wheel_bindings = {sequence: host.bind(sequence, self.scroll, add='+')
+                               for sequence in ('<MouseWheel>', '<Button-4>', '<Button-5>')}
+
+        self.sections = {}
+        for name, builder in (
+            ('Library', self.library), ('Instruments', self.instruments),
+            ('Sequencer', self.sequencer), ('Compare', self.compare),
+            ('Capture', self.capture), ('Notes', self.notes), ('Scratchpad', self.scratchpad),
+        ):
+            card = tk.Frame(content, bg=CARD)
+            card.pack(fill='x', pady=(0, 5))
+            row = tk.Frame(card, bg=CARD)
+            row.pack(fill='x')
+            chevron = tk.Canvas(row, bg=CARD, width=22, height=20, highlightthickness=0, cursor='hand2')
+            chevron.pack(side='right', padx=(1, 4))
+            chevron.bind('<Button-1>', lambda _, section=name: self.toggle_section(section))
+            summary = tk.Label(row, bg=CARD, fg=MUTED, padx=4, cursor='hand2')
+            summary.pack(side='right', fill='y')
+            summary.bind('<Button-1>', lambda _, section=name: self.toggle_section(section))
+            button = tk.Button(row, bg=CARD, fg=TEXT, activebackground=OPEN_CARD,
+                               activeforeground=TEXT, anchor='w', relief='flat', bd=0,
+                               padx=9, pady=5, cursor='hand2',
+                               highlightbackground=CARD, highlightcolor=ACCENT,
+                               command=lambda section=name: self.toggle_section(section))
+            button.pack(side='left', fill='x', expand=True)
+            button.bind('<Return>', lambda event: event.widget.invoke())
+            body = ttk.Frame(card, padding=(10, 5, 10, 10), style=f'{STYLE}.TFrame')
+            self.sections[name] = button, summary, body, chevron
+            builder(body)
+            self.update_section(name)
         self.refresh()
+        self.panel.update_idletasks()
+        self.viewport.yview_moveto(self.scroll_top / max(1, content.winfo_height()))
+
+    def scroll(self, event):
+        # Handle wheel input over the dock without taking over Arrangement scrolling.
+        if self.panel is None:
+            return
+        target = self.panel.winfo_containing(event.x_root, event.y_root)
+        if target is None or (target != self.viewport and not str(target).startswith(f'{self.viewport}.')):
+            return
+        if isinstance(target, ttk.Treeview) and target.yview() != (0.0, 1.0):
+            return
+        if event.num in (4, 5):
+            pixels = -45 if event.num == 4 else 45
+        elif event.delta:
+            pixels = int(-45 * event.delta / 120)
+        else:
+            return
+        self.viewport.yview_scroll(pixels, 'units')
+        return 'break'
+
+    def toggle_section(self, name):
+        if name in self.expanded:
+            self.expanded.remove(name)
+        else:
+            self.expanded.add(name)
+        self.update_section(name)
+
+    def update_section(self, name):
+        button, summary, body, chevron = self.sections[name]
+        opened = name in self.expanded
+        color = OPEN_CARD if opened else CARD
+        button.configure(text=name, bg=color, highlightbackground=color)
+        summary.configure(bg=color)
+        chevron.configure(bg=color)
+        chevron.delete('all')
+        edge, center = (12, 8) if opened else (8, 12)
+        chevron.create_line(6, edge, 11, center, 16, edge, fill=MUTED, width=1.5)
+        if opened:
+            body.pack(fill='x')
+        else:
+            body.pack_forget()
+
+    def update_summary(self, name):
+        context = self.context.get()
+        summaries = {
+            'Library': f'{len(self.rows)} items' if self.rows else 'No items',
+            'Instruments': self.instrument.get(),
+            'Sequencer': f'{len(self.steps)} active steps' if context == 'Playground' else '16 steps',
+            'Compare': f'State {self.compare_mode.get()}',
+            'Capture': 'Record From' if context == 'Project' else 'Project only',
+            'Notes': 'Rooms & energy map' if context == 'Project' else 'Energy map preview',
+            'Scratchpad': f'{len(self.pins[context])} pinned · {len(self.clipboard[context])} copied',
+        }
+        self.sections[name][1].configure(text=summaries[name])
+
+    def update_summaries(self):
+        for name in self.sections:
+            self.update_summary(name)
 
     def change_context(self):
         self.selection = None
@@ -123,15 +235,16 @@ class CreativeDock:
             self.assets.selection_set(self.selection)
         self.show_preview(self.selection)
         self.update_scratchpad()
+        self.update_summaries()
 
     def library(self, page):
-        toolbar = ttk.Frame(page)
+        toolbar = ttk.Frame(page, style=f'{STYLE}.TFrame')
         toolbar.pack(fill='x', pady=(0, 4))
         ttk.Button(toolbar, text='Pin reference', command=lambda: self.remember('pins')).pack(side='left')
         ttk.Button(toolbar, text='Copy reference', command=lambda: self.remember('clipboard')).pack(side='left', padx=5)
         self.open_devices = ttk.Button(toolbar, text='Open devices', command=lambda: self.editor.open_mix(1))
         self.open_devices.pack(side='right')
-        self.assets = ttk.Treeview(page, columns=('track',), show='tree headings', height=4)
+        self.assets = ttk.Treeview(page, style=f'{STYLE}.Treeview', columns=('track',), show='tree headings', height=4)
         self.assets.heading('#0', text='Arrangement item')
         self.assets.heading('track', text='Track')
         self.assets.column('#0', width=205)
@@ -140,12 +253,12 @@ class CreativeDock:
         self.assets.bind('<<TreeviewSelect>>', self.choose_asset)
         self.assets.bind('<Motion>', self.hover_asset)
         self.assets.bind('<Leave>', lambda _: self.hover_asset(None))
-        detail = ttk.Frame(page, width=280, padding=(8, 0))
+        detail = ttk.Frame(page, style=f'{STYLE}.TFrame', width=280, padding=(8, 0))
         detail.pack(side='right', fill='both', padx=(5, 0))
         detail.pack_propagate(False)
-        self.detail = ttk.Label(detail, wraplength=255)
+        self.detail = ttk.Label(detail, style=f'{STYLE}.TLabel', wraplength=255)
         self.detail.pack(fill='x')
-        self.preview = tk.Canvas(detail, height=60, bg='#212c39', highlightthickness=0)
+        self.preview = tk.Canvas(detail, height=60, bg=SHELL, highlightthickness=0)
         self.preview.pack(fill='both', expand=True, pady=(4, 0))
         self.preview.bind('<Configure>', lambda _: self.show_preview(self.active_hover or self.selection))
 
@@ -199,16 +312,21 @@ class CreativeDock:
                 refs.remove(reference)
             refs.insert(0, reference)
             self.update_scratchpad()
+            self.update_summary('Scratchpad')
 
     def instruments(self, page):
-        bar = ttk.Frame(page)
+        bar = ttk.Frame(page, style=f'{STYLE}.TFrame')
         bar.pack(fill='x')
         for name in ('Sampler', 'Synth', 'Pads'):
-            ttk.Radiobutton(bar, text=name, value=name, variable=self.instrument,
-                            command=self.draw_instrument).pack(side='left', padx=(0, 8))
-        self.instrument_body = ttk.Frame(page)
+            ttk.Radiobutton(bar, style=f'{STYLE}.TRadiobutton', text=name, value=name, variable=self.instrument,
+                            command=self.change_instrument).pack(side='left', padx=(0, 8))
+        self.instrument_body = ttk.Frame(page, style=f'{STYLE}.TFrame')
         self.instrument_body.pack(fill='both', expand=True, pady=(7, 0))
         self.draw_instrument()
+
+    def change_instrument(self):
+        self.draw_instrument()
+        self.update_summary('Instruments')
 
     def draw_instrument(self):
         for child in self.instrument_body.winfo_children():
@@ -220,15 +338,15 @@ class CreativeDock:
             'Pads': tuple(f'Pad {i+1}' for i in range(8)),
         }[instrument]
         for i, title in enumerate(labels):
-            card = ttk.LabelFrame(self.instrument_body, text=title, padding=5)
+            card = ttk.LabelFrame(self.instrument_body, style=f'{STYLE}.TLabelframe', text=title, padding=5)
             card.grid(row=i//4, column=i%4, sticky='nsew', padx=3, pady=2)
             self.instrument_body.columnconfigure(i%4, weight=1)
-            ttk.Label(card, text='Instrument slot' if instrument == 'Pads' else 'Source slot').pack(anchor='w')
-        ttk.Label(self.instrument_body, text='Instrument layout preview').grid(
+            ttk.Label(card, style=f'{STYLE}.TLabel', text='Instrument slot' if instrument == 'Pads' else 'Source slot').pack(anchor='w')
+        ttk.Label(self.instrument_body, style=f'{STYLE}.TLabel', text='Instrument layout preview').grid(
             row=2, column=0, columnspan=4, sticky='w', pady=(4, 0))
 
     def sequencer(self, page):
-        self.sequence = ttk.Frame(page)
+        self.sequence = ttk.Frame(page, style=f'{STYLE}.TFrame')
         self.sequence.pack(fill='both', expand=True)
         self.draw_sequence()
 
@@ -236,10 +354,10 @@ class CreativeDock:
         for child in self.sequence.winfo_children():
             child.destroy()
         sandbox = self.context.get() == 'Playground'
-        ttk.Label(self.sequence, text='Playground step sketch · silent' if sandbox else
+        ttk.Label(self.sequence, style=f'{STYLE}.TLabel', text='Playground step sketch · silent' if sandbox else
                   'Project step editor · layout preview').grid(row=0, column=0, columnspan=17, sticky='w')
         for row, label in enumerate(('Sample', 'Notes', 'Chord'), 1):
-            ttk.Label(self.sequence, text=label, width=9).grid(row=row, column=0, sticky='w')
+            ttk.Label(self.sequence, style=f'{STYLE}.TLabel', text=label, width=9).grid(row=row, column=0, sticky='w')
             for col in range(1, 17):
                 on = (row, col) in self.steps if sandbox else False
                 button = ttk.Button(self.sequence, text='●' if on else '·', width=2,
@@ -256,23 +374,28 @@ class CreativeDock:
         else:
             self.steps.add(step)
         self.draw_sequence()
+        self.update_summary('Sequencer')
 
     def compare(self, page):
-        bar = ttk.Frame(page)
+        bar = ttk.Frame(page, style=f'{STYLE}.TFrame')
         bar.pack(fill='x')
         for label in ('A', 'B'):
-            ttk.Radiobutton(bar, text=label, variable=self.compare_mode, value=label,
-                            command=self.update_compare).pack(side='left', padx=4)
-        ttk.Checkbutton(bar, text='Match loudness',
+            ttk.Radiobutton(bar, style=f'{STYLE}.TRadiobutton', text=label, variable=self.compare_mode, value=label,
+                            command=self.change_comparison).pack(side='left', padx=4)
+        ttk.Checkbutton(bar, style=f'{STYLE}.TCheckbutton', text='Match loudness',
                         state='disabled').pack(side='left', padx=10)
         for label in ('Save as alternative', 'Discard candidate'):
             ttk.Button(bar, text=label, state='disabled').pack(side='right', padx=3)
-        self.comparison = ttk.Label(page, padding=(4, 10))
+        self.comparison = ttk.Label(page, style=f'{STYLE}.TLabel', padding=(4, 10))
         self.comparison.pack(fill='x')
-        self.comparison_graph = tk.Canvas(page, height=56, bg='#212c39', highlightthickness=0)
+        self.comparison_graph = tk.Canvas(page, height=56, bg=SHELL, highlightthickness=0)
         self.comparison_graph.pack(fill='both', expand=True)
         self.comparison_graph.bind('<Configure>', lambda _: self.update_compare())
         self.update_compare()
+
+    def change_comparison(self):
+        self.update_compare()
+        self.update_summary('Compare')
 
     def update_compare(self):
         name = 'Saved state' if self.compare_mode.get() == 'A' else 'Audition candidate'
@@ -286,8 +409,8 @@ class CreativeDock:
 
     def capture(self, page):
         self.capture_actions.clear()
-        ttk.Label(page, text='Record From').pack(anchor='w')
-        actions = ttk.Frame(page)
+        ttk.Label(page, style=f'{STYLE}.TLabel', text='Record From').pack(anchor='w')
+        actions = ttk.Frame(page, style=f'{STYLE}.TFrame')
         actions.pack(fill='x', pady=(4, 8))
         for label, action in (
             ('Interface input 1', lambda: self.editor.midi_transport('Record')),
@@ -298,9 +421,9 @@ class CreativeDock:
             button.pack(side='left', padx=(0, 4))
             self.capture_actions.append(button)
         ttk.Button(actions, text='Internal source', state='disabled').pack(side='left')
-        history = ttk.LabelFrame(page, text='Retrospective capture', padding=6)
+        history = ttk.LabelFrame(page, style=f'{STYLE}.TLabelframe', text='Retrospective capture', padding=6)
         history.pack(fill='x')
-        ttk.Label(history, text='Recent source timeline · buffering pending').pack(side='left')
+        ttk.Label(history, style=f'{STYLE}.TLabel', text='Recent source timeline · buffering pending').pack(side='left')
         self.update_capture_context()
 
     def update_capture_context(self):
@@ -310,10 +433,10 @@ class CreativeDock:
     def notes(self, page):
         self.notes_button = ttk.Button(page, text='Open Notes rooms', command=self.editor.open_notes)
         self.notes_button.pack(anchor='w')
-        energy = ttk.LabelFrame(page, text='Energy map', padding=8)
+        energy = ttk.LabelFrame(page, style=f'{STYLE}.TLabelframe', text='Energy map', padding=8)
         energy.pack(fill='x', pady=(7, 0))
-        ttk.Label(energy, text='Timeline annotations · shape, intensity and section notes').pack(anchor='w')
-        graph = tk.Canvas(energy, height=42, bg='#212c39', highlightthickness=0)
+        ttk.Label(energy, style=f'{STYLE}.TLabel', text='Timeline annotations · shape, intensity and section notes').pack(anchor='w')
+        graph = tk.Canvas(energy, height=42, bg=SHELL, highlightthickness=0)
         graph.pack(fill='x', pady=(4, 0))
 
         def draw(_event):
@@ -324,7 +447,7 @@ class CreativeDock:
                 graph.create_rectangle(first, 0, last, 42, outline='#566a80')
                 graph.create_text((first+last)/2, 20, text=title, fill='#b4c7db')
         graph.bind('<Configure>', draw)
-        ttk.Label(energy, text='Example sections · layout preview').pack(anchor='w')
+        ttk.Label(energy, style=f'{STYLE}.TLabel', text='Example sections · layout preview').pack(anchor='w')
         self.update_notes_context()
 
     def update_notes_context(self):
@@ -334,9 +457,9 @@ class CreativeDock:
     def scratchpad(self, page):
         self.references = {}
         for title, key in (('Pinned references', 'pins'), ('Clipboard history', 'clipboard')):
-            box = ttk.LabelFrame(page, text=title, padding=4)
+            box = ttk.LabelFrame(page, style=f'{STYLE}.TLabelframe', text=title, padding=4)
             box.pack(side='left', fill='both', expand=True, padx=(0, 4))
-            tree = ttk.Treeview(box, show='tree', height=4)
+            tree = ttk.Treeview(box, style=f'{STYLE}.Treeview', show='tree', height=4)
             tree.column('#0', width=180)
             tree.pack(fill='both', expand=True)
             self.references[key] = tree

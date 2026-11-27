@@ -1016,23 +1016,39 @@ def main():
             dock = editor.creative_dock
             dock.toggle()
             root.update()
-            dock.tabs.select(0)
-            dock.refresh()
             if clip not in dock.rows:
                 raise RuntimeError('Creative Dock did not expose the current audio region')
+            library = dock.sections['Library']
+            compare = dock.sections['Compare']
+            compare[0].invoke()
+            if library[2].winfo_manager() != 'pack' or compare[2].winfo_manager() != 'pack':
+                raise RuntimeError('Creative Dock cannot expand tools independently')
+            library[0].invoke()
+            if library[2].winfo_manager() or compare[2].winfo_manager() != 'pack':
+                raise RuntimeError('Closing Library changed the Compare section')
+            library[0].invoke()
+            dock.compare_mode.set('B')
+            dock.change_comparison()
             dock.remember('clipboard')
             dock.context.set('Playground')
             dock.change_context()
             dock.toggle_step(1, 1)
             if dock.rows or any(not button.instate(['disabled']) for button in dock.capture_actions):
                 raise RuntimeError('Playground exposed Project recording or items')
-            dock.tabs.select(2)
-            dock.detach()
+            dock.sections['Sequencer'][0].invoke()
             root.update()
-            if dock.window is None or dock.context.get() != 'Playground' or (1, 1) not in dock.steps:
-                raise RuntimeError('Detaching the dock lost its context or step sketch')
-            dock.detach()
-            root.update()
+            if dock.viewport.yview()[1] >= 1.0:
+                raise RuntimeError('Expanded dock sections did not create a scrolling area')
+            expected_sections = {'Library', 'Compare', 'Sequencer'}
+            for detached in (True, False):
+                dock.detach()
+                root.update()
+                visible = {name for name, (_, _, body, _) in dock.sections.items()
+                           if body.winfo_manager() == 'pack'}
+                if ((dock.window is not None) != detached or visible != expected_sections
+                        or dock.context.get() != 'Playground' or dock.compare_mode.get() != 'B'
+                        or (1, 1) not in dock.steps):
+                    raise RuntimeError('Moving the dock lost its expanded sections or context')
             dock.close()
             if editor.key != key or dock.window is not None:
                 raise RuntimeError('Dock changed the saved arrangement or did not close')

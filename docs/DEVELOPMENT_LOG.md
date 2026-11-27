@@ -209,3 +209,7 @@ Added offline rendering through the native playback graph for Windows Arrangemen
 ### Creative Dock visual scaffold
 
 Added a detachable Creative Dock, Project/Playground context switching, Arrangement item previews, temporary pins and clipboard history, instrument layouts, step sketching, A/B and capture layouts, Notes with an energy-map preview, and search over existing menu commands. The packaged smoke includes the dock, context isolation and reattachment. Added the standing development handoff rule to AGENTS.md.
+
+### Creative Dock expandable toolbelt
+
+Replaced the dock's tabbed navigation with a single scrollable stack of independently expandable cards. The visual reference was the shared design conversation's dark toolbelt with compact section summaries and trailing chevrons. Open sections, scroll position and tool state survive moving the dock between windows. The local GUI smoke verified independent expansion, scrolling and Project/Playground state through detach and reattach. Compare remains a layout preview for the upcoming saved-EQ workflow.
