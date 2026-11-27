@@ -15,7 +15,9 @@
 namespace {
 class DeviceOutput final : public juce::AudioIODeviceCallback {
 public:
-    DeviceOutput(mp::io::Controlled& session, int block) : callback(session), block(block) {
+    DeviceOutput(mp::io::Controlled& session, int block, bool capture)
+        : callback(session, capture), block(block) {
+        if (capture) inputs.setBit(0);
         channels.setRange(0, 2, true);
     }
 
@@ -26,15 +28,18 @@ public:
             type->scanForDevices();
             if (!type->getDeviceNames(false).contains(deviceName))
                 throw std::runtime_error("Named output device is unavailable");
-            device.reset(type->createDevice(deviceName, {}));
+            if (!inputs.isZero() && !type->getDeviceNames(true).contains(deviceName))
+                throw std::runtime_error("The selected output must also expose its named input");
+            device.reset(type->createDevice(deviceName, inputs.isZero() ? juce::String{} : deviceName));
             break;
         }
         if (!device) throw std::runtime_error("Could not open the named audio API and device");
-        if (device->getOutputChannelNames().size() < 2 ||
+        if ((!inputs.isZero() && device->getInputChannelNames().isEmpty()) ||
+            device->getOutputChannelNames().size() < 2 ||
             !device->getAvailableSampleRates().contains(double(mp::io::OutputCallback::rate)) ||
             !device->getAvailableBufferSizes().contains(block))
             throw std::runtime_error("Output must advertise stereo, 48 kHz and the requested buffer size");
-        const auto error = device->open({}, channels, mp::io::OutputCallback::rate, block);
+        const auto error = device->open(inputs, channels, mp::io::OutputCallback::rate, block);
         if (error.isNotEmpty()) throw std::runtime_error(error.toStdString());
         if (!matches(*device)) throw std::runtime_error("Device negotiated a different output configuration");
         device->start(this);
@@ -55,10 +60,10 @@ public:
         callback.start(next && matches(*next));
     }
 
-    void audioDeviceIOCallbackWithContext(const float* const*, int, float* const* outputs,
+    void audioDeviceIOCallbackWithContext(const float* const* in, int inputCount, float* const* outputs,
                                           int count, int frames,
                                           const juce::AudioIODeviceCallbackContext&) override {
-        callback.render(outputs, count, frames);
+        callback.render(outputs, count, frames, in, inputCount);
     }
 
     void audioDeviceStopped() override { callback.fault(); }
@@ -68,26 +73,26 @@ private:
     bool matches(juce::AudioIODevice& running) const {
         return running.getCurrentSampleRate() == mp::io::OutputCallback::rate &&
                running.getCurrentBufferSizeSamples() == block &&
-               running.getActiveInputChannels().isZero() && running.getActiveOutputChannels() == channels;
+               running.getActiveInputChannels() == inputs && running.getActiveOutputChannels() == channels;
     }
 
     juce::ScopedJuceInitialiser_GUI initialise;
     juce::AudioDeviceManager manager;
     mp::io::OutputCallback callback;
     int block;
-    juce::BigInteger channels;
+    juce::BigInteger channels, inputs;
     std::unique_ptr<juce::AudioIODevice> device;
 };
 }
 
-MP_EXPORT DeviceOutput* mp_open_output(mp::io::Controlled* session, const char* api, const char* name,
-                                       int block, char* error, int errorSize) noexcept {
+static DeviceOutput* openDevice(mp::io::Controlled* session, const char* api, const char* name,
+                                       int block, bool capture, char* error, int errorSize) noexcept {
     const char* fallback = "Native output initialization failed";
     try {
         if (!session || !api || !*api || !name || !*name || block < 1 ||
             block > mp::io::OutputCallback::maxBlock)
             throw std::invalid_argument("Invalid output configuration");
-        auto output = std::make_unique<DeviceOutput>(*session, block);
+        auto output = std::make_unique<DeviceOutput>(*session, block, capture);
         output->open(api, name);
         return output.release();
     } catch (const std::exception& e) {
@@ -99,8 +104,23 @@ MP_EXPORT DeviceOutput* mp_open_output(mp::io::Controlled* session, const char* 
     }
 }
 
+MP_EXPORT DeviceOutput* mp_open_output(mp::io::Controlled* session, const char* api, const char* name,
+                                       int block, char* error, int errorSize) noexcept {
+    return openDevice(session, api, name, block, false, error, errorSize);
+}
+
+MP_EXPORT DeviceOutput* mp_open_duplex(mp::io::Controlled* session, const char* api, const char* name,
+                                       int block, char* error, int errorSize) noexcept {
+    return openDevice(session, api, name, block, true, error, errorSize);
+}
+
 MP_EXPORT int mp_output_active(DeviceOutput* output) noexcept {
     try { return output && output->active(); }
+    catch (...) { return 0; }
+}
+
+MP_EXPORT int mp_dispatch_output_events() noexcept {
+    try { return juce::MessageManager::getInstance()->runDispatchLoopUntil(20); }
     catch (...) { return 0; }
 }
 

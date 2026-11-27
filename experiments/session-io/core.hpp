@@ -85,6 +85,10 @@ public:
     std::size_t capturedFrames() const noexcept {return used;}
     Frame position() const noexcept {return engine.position();}
     unsigned rejectedCommands() const noexcept {return rejected;}
+    // The caller has acquired the published frame count. Written samples are immutable.
+    void copyCaptured(float* out, std::size_t offset, std::size_t count) const noexcept {
+        std::copy_n(captured.data() + offset, count, out);
+    }
     std::vector<float> takeAfterStop() const {
         if(take==Take::recording||take==Take::idle)throw std::logic_error("take not finalized");
         return {captured.begin(),captured.begin()+used};

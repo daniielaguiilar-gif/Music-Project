@@ -8,7 +8,8 @@ public:
     static constexpr int rate = 48000;
     static constexpr int maxBlock = 4096;
 
-    explicit OutputCallback(Controlled& session) : session(session) {}
+    explicit OutputCallback(Controlled& session, bool capture = false)
+        : session(session), capture(capture) {}
 
     void start(bool formatMatches) noexcept {
         if (started.exchange(true) || !formatMatches) fault();
@@ -17,9 +18,11 @@ public:
     void fault() noexcept { failed.store(true); }
     bool active() const noexcept { return started.load() && !failed.load(); }
 
-    void render(float* const* outputs, int channels, int frames) noexcept {
+    void render(float* const* outputs, int channels, int frames,
+                const float* const* inputs = nullptr, int inputCount = 0) noexcept {
         if (channels != 2 || !outputs || !outputs[0] || !outputs[1] ||
-            outputs[0] == outputs[1] || frames <= 0 || frames > maxBlock)
+            outputs[0] == outputs[1] || frames <= 0 || frames > maxBlock ||
+            (capture && (inputCount != 1 || !inputs || !inputs[0])))
             fault();
         if (!active()) {
             if (outputs && frames > 0)
@@ -27,7 +30,7 @@ public:
                     if (outputs[channel]) std::fill_n(outputs[channel], frames, 0.0f);
             return;
         }
-        session.process(nullptr, 0, outputs[0], outputs[1], frames, rate);
+        session.process(capture ? inputs : nullptr, capture ? 1 : 0, outputs[0], outputs[1], frames, rate);
     }
 
     void disconnectAfterQuiescence() noexcept {
@@ -37,6 +40,7 @@ public:
 
 private:
     Controlled& session;
+    const bool capture;
     std::atomic<bool> started{false};
     std::atomic<bool> failed{false};
 };

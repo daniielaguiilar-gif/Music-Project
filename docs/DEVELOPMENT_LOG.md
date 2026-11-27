@@ -149,3 +149,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-27 — Optional native output adapter
 
 - Added [JUCE output adapter](../experiments/arrangement-ui/README.md#native-output-adapter) to the session bridge with exact device selection, output-only 48 kHz stereo, callback-owned playback and explicit reopen after reported device loss. Linux generated-output C++ checks passed in optimized and UBSan builds. Five headless editor checks and seven bridge regressions passed. JUCE and CMake were unavailable locally. The Windows/macOS compile workflow covers the optional backend without opening a stream. Graphical smoke, audible playback and physical disconnect validation remain open.
+
+## 2026-11-27 — Recoverable recording and duplex input
+
+- Added [disk-backed recording](../experiments/session-io/README.md#disk-backed-recording-and-recovery), opt-in JUCE duplex input 1 and CLI capture/recover/place. A recorder reads the published immutable sample prefix and syncs checksummed blocks while capture proceeds. Linux checks exercise generated native input, silent monitoring, abrupt subprocess exit, torn-tail recovery, corruption rejection, idempotent promotion and placed audio replay. Added the generated recording round trip to CTest. Physical input and Model 12 recording confirmation remain open.

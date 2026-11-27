@@ -90,3 +90,7 @@ The [arrangement workflow editor](../experiments/arrangement-ui/README.md#simula
 ## Native session output
 
 The optional JUCE output adapter opens the explicitly named API and device, validates the negotiated stereo configuration and owns callback processing. The UI remains the sole command producer, polls published status and closes the device before releasing the prepared session. Callback faults latch and mute output. The next UI poll quiesces the device and marks the session disconnected. Reopening requires a fresh prepared session. See the [editor run instructions](../experiments/arrangement-ui/README.md#native-output-adapter).
+
+## Disk-backed mono takes
+
+The callback writes the preallocated take buffer and publishes the captured frame count. A recorder thread reads only samples below that published count, which the callback never rewrites. Journal writes and synchronization stay outside the callback. Recovery promotes the complete, checksummed prefix to the existing immutable take store with a pinned workspace and a separate PCM16 placement derivative. The first duplex adapter selects one physical input from the same explicitly named output device. See [session I/O](../experiments/session-io/README.md#disk-backed-recording-and-recovery).

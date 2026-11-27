@@ -49,3 +49,23 @@ g++ -std=c++17 -O1 -Wall -Wextra -Werror -pthread -fsanitize=undefined -fno-sani
 Both builds passed five new native groups: stop with full queue while recording, explicit resume, disconnect after quiescence, fault precedence, concurrent coherent status during 12,000 generated blocks. Rebuilt the existing shared-library bridge with optimized and UBSan commands from the preceding section: all seven bridge tests passed (0.074 s and 0.072 s), including five existing regressions and two new tests for priority stop/status and quiesced disconnect. Seven new groups/cases total, not twelve new; sanitizer reruns are not extra tests. Exact tested blobs verified: core.hpp 8618474f84fd3275a82ae2de97e1477b686bab53; control.hpp 84c9bdc43f715d7ca306ffd37dc67809d5ec4cf5; control_checks.cpp 6e5cf665d212b78e7f7781ab87e25596cb6be81d; bridge.cpp 96ea253913ee251d754ab812d57abdb9e1668774; bridge.py c5e14fe41d7f513b05a9a76de57b4b407b1fc0da; bridge_checks.py 568f1a2e45ffc02f19ea56fc01e965e7839c658e. Local prior dependency hashes matched branch at start.
 
 Limits: single producer and single processing owner required; lifecycle/copy/destroy still require quiescence. Stop request during a block takes effect at a subsequent observed boundary, not instant hardware silence. If no callback follows, device owner must first quiesce then notify disconnect. Acknowledgement coalesces repeated stop requests; no per-command sequence acknowledgements. Older legacy getters individually read published snapshots; prefer mp_read_status for consistent fields. Snapshot read may report busy after 16 retries; UI should retain previous status and retry. Lock-free atomic support enforced at compile time, verified only on local Linux architecture. No ThreadSanitizer, deadline/load/allocation instrumentation, native device adapter, actual GUI transport, streaming capture, new platform build or hardware verification. The old Core direct interface remains single-owner. No final ABI or stack decision. Existing bridge still processes generated arrays with allocations off the prospective real-time path; raw pointer and output buffer preconditions unchanged. Next connect an explicitly controlled native adapter and GUI to the new command/status contract, add platform builds. MP-038/039 remain deferred.
+
+## Disk-backed recording and recovery
+
+Build the [optional JUCE bridge](../arrangement-ui/README.md#native-output-adapter).
+Use the [device diagnostic](../device-diagnostic/README.md) to find a named duplex device.
+Open or create a workspace in the editor and copy its snapshot ID. From the repository root:
+
+```sh
+python experiments/session-io/recording.py --store ./local-session-store record --workspace SNAPSHOT --library /path/to/session_bridge --api "API name" --device "Device name" --seconds 10
+python experiments/session-io/recording.py --store ./local-session-store tracks SNAPSHOT
+python experiments/session-io/recording.py --store ./local-session-store place SNAPSHOT TAKE TRACK 0
+```
+
+Open the workspace ID printed by `place` in the arrangement editor. The recorder selects the first input and the first stereo output pair on the same named device at 48 kHz. There is no software input monitoring. The command records for the requested duration of 1–30 seconds. Ctrl+C ends the take early. For process failure, use the journal ID printed at recording start once the original recorder has exited:
+
+```sh
+python experiments/session-io/recording.py --store ./local-session-store recover JOURNAL
+```
+
+The published prefix of the preallocated native buffer is appended in checksummed blocks and synced from the recorder thread outside the callback. Recovery preserves complete blocks, ignores a truncated final block, rejects checksum corruption, and preserves the pinned creation workspace. The float WAV is immutable, with a separate PCM16 derivative used by the timeline. Recovery is repeatable for an unchanged journal. Placement is explicit in frames, and each placement creates a new workspace. Journals remain on disk. Frames still in memory when the process exits can be lost, and power-loss durability has not been tested. The experiment retains the current 30-second native buffer and 48 kHz mono capture limits. The command-line recording path is ready for hardware verification after platform compilation. Physical input, latency and sustained capture are still unverified.

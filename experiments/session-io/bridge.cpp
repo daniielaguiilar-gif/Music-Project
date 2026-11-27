@@ -51,6 +51,10 @@ MP_EXPORT int mp_take_state(Core* c) noexcept {NativeStatus s{};return mp_read_s
 MP_EXPORT unsigned mp_rejected(Core* c) noexcept {NativeStatus s{};return mp_read_status(c,&s)?s.rejected:0;}
 MP_EXPORT int mp_stop_pending(Core* c) noexcept {return c&&c->stopPending()?1:0;}
 MP_EXPORT void mp_disconnect_quiesced(Core* c) noexcept {if(c)c->disconnectAfterQuiescence();}
+MP_EXPORT std::uint32_t mp_copy_published(Core* c, float* out, std::uint32_t offset,
+                                          std::uint32_t limit) noexcept {
+    return c && out ? static_cast<std::uint32_t>(c->copyPublished(out, offset, limit)) : 0;
+}
 // Off processing thread, after finalization only. Query size with output=nullptr.
 MP_EXPORT std::int64_t mp_copy_take(Core* c,float* output,std::uint32_t capacity) noexcept {
     try {

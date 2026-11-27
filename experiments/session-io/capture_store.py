@@ -35,12 +35,12 @@ def metadata(context, channel, status):
         raise ValueError('take not finalized')
 
 
-def save(store, data, context, channel, status):
+def save(store, data, context, channel, status, *, take_id=None):
     metadata(context, channel, status)
     values = samples(data)
     original = store.put('capture-originals', data)
     derivative = store.put('media', encode([v * 32768 for v in values], RATE))
-    take = {'schema': 1, 'id': uuid.uuid4().hex, 'context': context, 'channel': channel,
+    take = {'schema': 1, 'id': take_id or uuid.uuid4().hex, 'context': context, 'channel': channel,
             'status': status, 'rate': RATE, 'frames': len(values), 'original': original,
             'pcm16': derivative}
     return store.put('takes', canonical(take))

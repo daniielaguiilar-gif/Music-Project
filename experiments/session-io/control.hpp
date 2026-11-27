@@ -78,6 +78,13 @@ public:
         }
         return false;
     }
+    std::size_t copyPublished(float* out, std::size_t offset, std::size_t limit) const noexcept {
+        const auto end = captured.load();
+        if (offset >= end || !limit) return 0;
+        const auto count = std::min(end - offset, limit);
+        core.copyCaptured(out, offset, count);
+        return count;
+    }
     std::vector<float> takeAfterStop() const {return core.takeAfterStop();}
 };
 } // namespace mp::io

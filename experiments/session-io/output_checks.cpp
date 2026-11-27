@@ -52,4 +52,23 @@ int main() {
     restarted.start(true);
     restarted.start(true);
     assert(!restarted.active());
+
+    Controlled duplex(makeSession(), 0, 8, OutputCallback::maxBlock);
+    OutputCallback input(duplex, true);
+    input.start(true);
+    const float samples[]{.25f, -.5f};
+    const float* channels[]{samples};
+    assert(duplex.submit({Action::record}));
+    input.render(stereo, 2, 2, channels, 1);
+    assert(left[0] == 0.f && right[1] == 0.f);
+    std::array<float, 4> published{};
+    assert(duplex.copyPublished(published.data(), 0, published.size()) == 2);
+    assert(published[0] == .25f && published[1] == -.5f);
+    assert(duplex.copyPublished(published.data(), 1, 1) == 1 && published[0] == -.5f);
+    assert(duplex.copyPublished(published.data(), 2, 1) == 0);
+    input.render(stereo, 2, 2);
+    assert(!input.active());
+    input.disconnectAfterQuiescence();
+    assert(duplex.read(status) && status.take == Take::interrupted && status.captured == 2);
+
 }

@@ -77,12 +77,12 @@ class Prepared:
     def __enter__(self): return self
     def __exit__(self, *args): self.close()
 
-    def open_output(self, api, name, block):
+    def open_output(self, api, name, block, *, capture=False):
         handle = self.require()
         if self.output:
             raise RuntimeError('output is already open')
         try:
-            open_device = self.lib.mp_open_output
+            open_device = self.lib.mp_open_duplex if capture else self.lib.mp_open_output
             self.lib.mp_output_active.argtypes = [C.c_void_p]
             self.lib.mp_output_active.restype = C.c_int
             self.lib.mp_close_output.argtypes = [C.c_void_p]
@@ -102,10 +102,21 @@ class Prepared:
     def output_active(self):
         return bool(self.output and self.lib.mp_output_active(self.output))
 
-    def close(self):
+    def dispatch_output_events(self):
+        if not self.output:
+            raise RuntimeError('no open device')
+        dispatch = self.lib.mp_dispatch_output_events
+        dispatch.argtypes = []
+        dispatch.restype = C.c_int
+        return bool(dispatch())
+
+    def close_output(self):
         if self.output:
             self.lib.mp_close_output(self.output)
             self.output = None
+
+    def close(self):
+        self.close_output()
         if self.handle:
             self.lib.mp_destroy(self.handle); self.handle = None
 
@@ -139,7 +150,18 @@ class Prepared:
     def disconnect_after_quiescence(self):
         self.lib.mp_disconnect_quiesced(self.require())
 
+    def captured_since(self, offset):
+        offset = ws.ar.integer(offset, 0, ws.ar.LIMIT)
+        buffer = (C.c_float * 4096)()
+        copy = self.lib.mp_copy_published
+        copy.argtypes = [C.c_void_p, C.POINTER(C.c_float), C.c_uint32, C.c_uint32]
+        copy.restype = C.c_uint32
+        count = copy(self.require(), buffer, offset, len(buffer))
+        return struct.pack(f'<{count}f', *buffer[:count])
+
     def save_take(self):
+        if self.output:
+            raise RuntimeError('close the device before copying a finalized take')
         h = self.require()
         if self.saved is None:
             n = self.lib.mp_copy_take(h, None, 0)
