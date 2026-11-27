@@ -6,7 +6,7 @@ ROWS = {
     'Tweak 1–4': KNOBS,
     'FX / Tweak 5–8': ('Tweak 5', 'Tweak 6', 'Tweak 7', 'FX Level (8)'),
     'Filter': ('Resonance', 'Tracking', 'Type', 'Drive'),
-    'Filter envelope': ('Attack', 'Decay', 'Sustain', 'Release'),
+    'Filter envelope': ('Attack', 'Decay', 'Sustain', 'Amount'),
     'Amp envelope': ('Attack', 'Decay', 'Sustain', 'Release'),
     'Oscillator': ('Osc 1 V Sync', 'Osc 1 Density', 'Osc 2 V Sync', 'Osc 2 Density'),
 }

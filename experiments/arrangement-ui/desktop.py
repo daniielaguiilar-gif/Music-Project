@@ -15,12 +15,12 @@ class Editor:
         self.selected = None
         root.title('Music Project | Session experiment')
         root.geometry('1040x640')
-        bar = ttk.Frame(root, padding=8); bar.pack(fill='x')
+        bar = self.session_bar = ttk.Frame(root, padding=8); bar.pack(fill='x')
         for title, callback in [('New session', self.new), ('Open snapshot', self.open), ('Back', self.back), ('Forward', self.next), ('Add track', self.add), ('Import WAV', self.import_audio), ('Export WAV', self.export)]:
             ttk.Button(bar, text=title, command=lambda f=callback: self.safe(f)).pack(side='left', padx=3)
         self.info = ttk.Label(root, padding=8); self.info.pack(fill='x')
         self.snapshot = ttk.Entry(root); self.snapshot.pack(fill='x', padx=8)
-        controls = ttk.Frame(root, padding=8); controls.pack(fill='x')
+        controls = self.track_bar = ttk.Frame(root, padding=8); controls.pack(fill='x')
         self.track = tk.StringVar()
         self.tracks = ttk.Combobox(controls, textvariable=self.track, state='readonly', width=18); self.tracks.pack(side='left')
         self.tracks.bind('<<ComboboxSelected>>', lambda _: self.load_controls())
@@ -31,7 +31,7 @@ class Editor:
         for title, var in [('Mute', self.mute), ('Solo', self.solo)]:
             ttk.Checkbutton(controls, text=title, variable=var).pack(side='left', padx=4)
         ttk.Button(controls, text='Apply track', command=lambda: self.safe(self.apply)).pack(side='left')
-        edits = ttk.Frame(root, padding=8); edits.pack(fill='x')
+        edits = self.edit_bar = ttk.Frame(root, padding=8); edits.pack(fill='x')
         for title, action in [('Move', 'move'), ('Trim', 'trim'), ('Split', 'split'), ('Duplicate', 'duplicate'), ('Remove clip', 'remove'), ('Assign to track', 'assign')]:
             ttk.Button(edits, text=title, command=lambda a=action: self.safe(lambda: self.edit(a))).pack(side='left', padx=3)
         timeline = ttk.Frame(root); timeline.pack(fill='both', expand=True, padx=8)
@@ -49,7 +49,9 @@ class Editor:
     def refresh(self):
         self.state = ws.reopen(self.store, self.key)
         self.arrangement = ws.validate(self.store, self.state)
-        if self.selected not in self.state['membership']: self.selected = None
+        if (self.selected not in self.state['membership']
+                and all(clip['id'] != self.selected for clip in self.state.get('midi_clips', []))):
+            self.selected = None
         self.labels = {f'{i+1}. {t["name"]}': t['id'] for i,t in enumerate(self.state['tracks'])}
         self.tracks['values'] = list(self.labels)
         if self.track.get() not in self.labels: self.track.set(next(iter(self.labels)))

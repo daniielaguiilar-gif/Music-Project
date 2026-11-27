@@ -103,15 +103,15 @@ def mininova():
     put('Type / Genre', 456, 63, 'TYPE / GENRE')
     line(387, 179, 66, 'Patch left', 'Patch right')
     put('Filter', 543, 99, 'FILTER')
-    line(656, 106, 83, 'Tweak 1', 'Tweak 2', 'Tweak 3', 'Tweak 4')
-    put('Perform Row', 1002, 85, 'PERFORM ROW')
-    put('Favorite', 525, 210, 'FAVORITE')
-    put('Animate / Arpeggiate', 525, 252, 'ANIMATE / ARP')
-    put('Hold', 798, 176, 'HOLD')
-    line(604, 237, 58, *(f'Pad {index}' for index in range(1, 9)))
+    line(656, 189, 83, 'Tweak 1', 'Tweak 2', 'Tweak 3', 'Tweak 4')
+    put('Perform Row', 1002, 114, 'PERFORM ROW')
+    put('Favorite', 525, 263, 'FAVORITE')
+    put('Animate / Arpeggiate', 525, 305, 'ANIMATE / ARP')
+    put('Hold', 798, 235, 'HOLD')
+    line(604, 287, 58, *(f'Pad {index}' for index in range(1, 9)))
     areas = ((24, 35, 157, 302, 'Output, arp and wheels'), (173, 35, 492, 302, 'Select / edit'),
-             (506, 35, 1054, 154, 'Perform'), (506, 159, 1054, 302, 'Pads'))
-    return FrontPanel(1080, 325, areas, controls)
+             (506, 35, 1054, 218, 'Perform'), (506, 222, 1054, 335, 'Pads'))
+    return FrontPanel(1080, 351, areas, controls)
 
 
 def keylab():

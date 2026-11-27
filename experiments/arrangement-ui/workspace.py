@@ -9,6 +9,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'audio-arrangeme
 import arrangement as ar
 from devices import edit_chain, process_chain, validate_chain
 
+from midi_regions import length_in_frames
+
+TRACK_COLORS = ('#4a7f9c', '#597cb4', '#846bae', '#ab697d', '#a8774c', '#428677')
+COLOR_NAMES = ('Ocean', 'Blue', 'Violet', 'Rose', 'Amber', 'Jade')
 KIND = 'track-workspaces'
 
 
@@ -29,8 +33,24 @@ def validate(store, s):
     ids = {t['id'] for t in tracks}
     if not 1 <= len(tracks) <= 16 or len(ids) != len(tracks):
         raise ValueError('invalid tracks')
+    tempo = s.get('tempo', 120)
+    if type(tempo) is not int or not 30 <= tempo <= 300:
+        raise ValueError('Tempo must be between 30 and 300 BPM')
+    midi = s.get('midi_clips', [])
+    clip_ids = {clip['id'] for clip in a['clips']}
+    for clip in midi:
+        if (clip['id'] in clip_ids or clip['track_id'] not in ids
+                or not isinstance(clip['name'], str) or not clip['name']
+                or not isinstance(clip['media'], str) or len(clip['media']) != 64
+                or any(char not in '0123456789abcdef' for char in clip['media'])):
+            raise ValueError('Invalid MIDI region')
+        ar.integer(clip['length'], 1, ar.LIMIT)
+        ar.integer(clip['position'], 0, ar.LIMIT - clip['length'])
+        clip_ids.add(clip['id'])
     device_ids = set()
     for t in tracks:
+        if t.get('color', TRACK_COLORS[0]) not in TRACK_COLORS:
+            raise ValueError('Unknown track color')
         found = validate_chain(t.get('devices', []))
         if not device_ids.isdisjoint(found):
             raise ValueError('Duplicate device ID across tracks')
@@ -63,9 +83,32 @@ def change(store, key, action, target=None, **v):
     s['parent'] = key
     if action == 'add_track':
         s['tracks'].append(track(v['name']))
+    elif action == 'tempo':
+        s['tempo'] = v['bpm']
+    elif action == 'import_midi':
+        length = length_in_frames(v['data'], ar.RATE)
+        ar.integer(length, 1, ar.LIMIT)
+        ar.integer(v['position'], 0, ar.LIMIT - length)
+        if v['track_id'] not in {t['id'] for t in s['tracks']}:
+            raise ValueError('Select a track before importing MIDI')
+        s.setdefault('midi_clips', []).append(
+            {'id': uuid.uuid4().hex, 'media': store.put('midi-media', v['data']),
+             'name': v['name'], 'track_id': v['track_id'], 'length': length, 'position': v['position']})
+    elif target and any(clip['id'] == target for clip in s.get('midi_clips', [])):
+        clip = next(clip for clip in s['midi_clips'] if clip['id'] == target)
+        if action == 'move':
+            clip['position'] = v['position']
+        elif action == 'duplicate':
+            s['midi_clips'].append({**clip, 'id': uuid.uuid4().hex, 'position': v['position']})
+        elif action == 'assign':
+            clip['track_id'] = v['track_id']
+        elif action == 'remove':
+            s['midi_clips'].remove(clip)
+        else:
+            raise ValueError('This edit currently applies to audio clips')
     elif action == 'track_controls':
         t = next(t for t in s['tracks'] if t['id'] == target)
-        if not set(v) <= {'volume', 'pan', 'mute', 'solo'}:
+        if not set(v) <= {'volume', 'pan', 'mute', 'solo', 'color'}:
             raise ValueError('unknown track control')
         t.update(v)
     elif action == 'track_devices':

@@ -100,3 +100,9 @@ The callback writes the preallocated take buffer and publishes the captured fram
 A track snapshot can contain an ordered device chain. Each instance has its own stable ID, device type, state version, bypass and typed parameter values. A track from an earlier snapshot with no device field reads as an empty chain. Device edits create new workspace revisions and do not alter source media. IDs survive reorder and parameter changes, so a future control binding can address the same instance after reopening.
 
 The Devices workspace renders the selected track's clip sum through its ordered chain for a pre-fader mono comparison. Processing functions are independent of the editor and shared with the earlier Effects test. The preview pins its workspace revision before rendering. Playback and the arrangement export use the existing mixer until a unified processing graph is integrated. The next graph increment can implement these same instance and parameter contracts in the native callback.
+
+### Arrangement timeline and panel parameter catalog
+
+A workspace snapshot can carry optional track colors, project tempo and MIDI regions. Legacy snapshots open with palette-derived colors, a 120 BPM ruler and no MIDI regions. Both ruler views use the same 48 kHz timeline positions. The Beats grid projects a constant tempo in 4/4. MIDI regions retain content-addressed Standard MIDI File originals and display their source-tempo duration. They are independent of the audio render graph until instrument scheduling is integrated.
+
+The device catalog groups versioned parameter definitions by front-panel family. Model 12 input gain, high-shelf EQ and compressor reference the existing software preview algorithms. Other panel parameter entries retain typed settings independently of a DSP implementation. The KeyLab entries are destinations for instrument control. Hardware audio processing remains a separate signal path.

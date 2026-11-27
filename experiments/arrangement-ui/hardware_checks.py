@@ -86,6 +86,22 @@ class HardwareChecks(unittest.TestCase):
         panel.handle_message(0x5014B0)
         self.assertEqual(panel.apply_visual.call_args.args[0]['target'], 'Test input gain')
         self.assertEqual([len(labels) for labels in ROWS.values()], [4] * 6)
+        self.assertEqual(ROWS['Filter envelope'][-1], 'Amount')
+        self.assertEqual(ROWS['Amp envelope'][-1], 'Release')
+
+    def test_perform_matrix_rows_are_clickable(self):
+        panel = MappingPanel.__new__(MappingPanel)
+        panel.panel = Mock()
+        panel.active_port = 'MiniNova MIDI'
+        panel.active_rows = {panel.active_port: 'Filter envelope'}
+        panel.row_tags = {}
+        panel.perform_row, panel.choose_row = Mock(), Mock()
+        panel.draw_perform_matrix(lambda *points: points, 'font')
+        self.assertEqual(list(panel.row_tags.values()), list(ROWS))
+        panel.panel.gettags.return_value = ('perform-row-3',)
+        panel.click_panel(None)
+        panel.perform_row.set.assert_called_once_with('Filter envelope')
+        panel.choose_row.assert_called_once()
 
     def test_two_mcu_ports_share_transport_and_release_does_not_retrigger(self):
         panel = MappingPanel.__new__(MappingPanel)
@@ -108,7 +124,7 @@ class HardwareChecks(unittest.TestCase):
     def test_shared_transport_pause_seek_and_stop_recording(self):
         editor = Mock()
         editor.recording = None
-        editor.arrangement = {'clips': [{'position': 0, 'length': 480000}]}
+        editor.timeline_end = 480000
         editor.transport.status.return_value = {'playing': True, 'position': 300000}
         WindowsEditor.midi_transport(editor, 'Play / Pause')
         editor.transport.command.assert_called_once_with('pause')

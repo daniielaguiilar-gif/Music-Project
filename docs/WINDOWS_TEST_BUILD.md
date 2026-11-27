@@ -60,12 +60,18 @@ The Arrangement **Transport** menu also offers microphone and computer-output ca
 
 ## Mixer and Devices workspaces
 
-**Mixer** shows track volume, pan, mute, solo and device count. Select a track, change its controls, and click **Apply track**. **Devices** lets you add, reorder, bypass and remove Gain, High-shelf EQ and Compressor. Applied settings belong to the saved arrangement snapshot and reopen with that snapshot.
+**Mixer** shows track volume, pan, mute, solo and device count. Select a track, change its controls, and click **Apply track**. **Devices** lets you add, reorder, bypass and remove device instances. Choose Built-in, Model 12, MiniNova or KeyLab / instrument in the catalog. Gain, high-shelf EQ and compression use the existing preview processors. Settings-only items save typed control values for future processing. Applied settings belong to the saved arrangement snapshot and reopen with that snapshot.
 
 On a track with audio, click **Render comparison** to compare dry and processed peaks. **Save processed WAV** saves a mono pre-fader preview. Device processing currently runs in this preview. Arrangement playback and mix export continue to use the existing mixer.
 
 ## MiniNova Perform Rows
 
-Select **Novation MiniNova** in Control mapping. **MiniNova Perform Row** switches the visible labels and mappings for the four physical Tweak knobs. The six rows are Tweak 1–4, FX / Tweak 5–8, Filter, Filter envelope, Amp envelope, and Oscillator. A knob can target different parameters on different rows. Existing single-row mappings appear under Tweak 1–4.
+Select **Novation MiniNova** in Control mapping. The six-row matrix displays all labels above the four physical Tweak knobs. Click a row or its position on the right-hand selector to highlight that row and switch the knobs to its mappings. The six rows are Tweak 1–4, FX / Tweak 5–8, Filter, Filter envelope, Amp envelope, and Oscillator. A knob can target different parameters on different rows. Existing single-row mappings appear under Tweak 1–4.
 
 If the physical selector reports distinct MIDI messages, choose a row in the app, set the device to another position, click **Learn selector position**, and move only the selector into the desired position. Repeat for the other rows. When a learned message arrives, the app highlights the matching row. If the selector sends no MIDI or sends the same message for multiple positions, choose the row in the app. This build does not assume the MiniNova sends selector messages.
+
+## Arrangement hub
+
+Click **Add track**, then select its header to show its volume, pan, mute and solo controls. **Apply track** saves the controls and **Track color** sets the lane accent and region shade. **Import WAV** uses the existing mono 48 kHz timeline format. **Import MIDI** places a Standard MIDI File at the playhead and keeps its original bytes. MIDI regions support moving, duplicating, reassigning and removing. MIDI playback awaits instrument integration.
+
+Click the ruler to place the playhead. **Time** shows seconds and **Beats** shows bars and beats in 4/4. Set the project BPM with the tempo button. Both views use the same sample positions. Tempo changes re-label the grid without stretching audio or conforming MIDI to the new tempo. MIDI region duration uses the tempo stored in the file. The experimental arrangement remains bounded to 30 seconds.

@@ -4,6 +4,9 @@ from tempfile import TemporaryDirectory
 import unittest
 
 import workspace as ws
+from arrangement_view import ruler_ticks
+from devices import CATALOG, FAMILIES, STAGES
+from midi_regions import length_in_frames
 from slice import encode
 
 
@@ -53,6 +56,38 @@ class DeviceChecks(unittest.TestCase):
         self.assertEqual(len(self.chain(self.edit(bypass, 'remove', device_id=gain['id']))), 1)
         with self.assertRaises(ValueError):
             self.edit(bypass, 'update', device_id=gain['id'], parameters={'gain_db': 50}, bypassed=False)
+
+    def test_panel_catalog_settings_are_persistent_and_skip_preview(self):
+        self.assertEqual(len(FAMILIES), 4)
+        for family in FAMILIES[1:]:
+            kind = next(key for key, spec in CATALOG.items() if spec.family == family and key not in STAGES)
+            added = self.edit(self.key, 'add', kind=kind)
+            self.assertEqual(self.chain(added)[0]['type'], kind)
+            self.assertEqual(*ws.preview_track(self.store, added, self.track))
+
+    def test_ruler_tempo_and_midi_regions_preserve_audio_positions(self):
+        events = bytes.fromhex('00 FF 51 03 09 27 C0 00 90 3C 40 83 60 3C 00 00 FF 2F 00')
+        midi = bytes.fromhex('4D546864 00000006 0000 0001 01E0 4D54726B') + len(events).to_bytes(4, 'big') + events
+        self.assertEqual(length_in_frames(midi, ws.ar.RATE), 28800)
+        with self.assertRaises(ValueError):
+            length_in_frames(midi[:-1], ws.ar.RATE)
+        imported = ws.change(self.store, self.key, 'import_midi', data=midi, name='test.mid',
+                             track_id=self.track, position=24000)
+        state = ws.reopen(self.store, imported)
+        region, = state['midi_clips']
+        self.assertEqual(self.store.get('midi-media', region['media']), midi)
+        moved = ws.change(self.store, imported, 'move', region['id'], position=48000)
+        tempo = ws.change(self.store, moved, 'tempo', bpm=90)
+        color = ws.change(self.store, tempo, 'track_controls', self.track, color=ws.TRACK_COLORS[3])
+        saved = ws.reopen(self.store, color)
+        self.assertEqual(saved['tracks'][0]['color'], ws.TRACK_COLORS[3])
+        self.assertEqual(saved['tempo'], 90)
+        self.assertEqual(saved['midi_clips'][0]['position'], 48000)
+        self.assertEqual(saved['arrangement'], state['arrangement'])
+        self.assertEqual(len(ws.effective(self.store, color)['clips']), 1)
+        self.assertEqual(list(ruler_ticks(96000, 400, 'Beats', 120))[1], (24000, '1.2'))
+        self.assertEqual(list(ruler_ticks(96000, 400, 'Beats', 60))[1], (48000, '1.2'))
+        self.assertEqual(list(ruler_ticks(96000, 400, 'Time', 60))[1], (24000, '0.5s'))
 
 
 if __name__ == '__main__':

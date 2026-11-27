@@ -5,7 +5,7 @@ import tkinter as tk
 from tkinter import filedialog, ttk
 
 import workspace as ws
-from devices import CATALOG
+from devices import CATALOG, FAMILIES, STAGES
 from slice import encode
 
 
@@ -41,7 +41,7 @@ class MixWorkspace:
         self.mix_list.heading('#0', text='Track')
         for column in columns:
             self.mix_list.heading(column, text=column.title())
-            self.mix_list.column(column, width=85, anchor='center')
+            self.mix_list.column(column, width=118, anchor='center')
         self.mix_list.pack(fill='both', expand=True)
         self.mix_list.bind('<<TreeviewSelect>>', lambda _: self.load_mix())
         row = ttk.Frame(self.mixer)
@@ -63,15 +63,19 @@ class MixWorkspace:
         self.track = ttk.Combobox(row, state='readonly', width=23)
         self.track.pack(side='left', padx=5)
         self.track.bind('<<ComboboxSelected>>', lambda _: self.refresh_chain())
-        self.kind = ttk.Combobox(row, state='readonly', values=[spec.name for spec in CATALOG.values()], width=17)
-        self.kind.current(0)
+        self.kind = ttk.Combobox(row, state='readonly', width=24)
         self.kind.pack(side='right', padx=5)
         ttk.Button(row, text='Add device', command=lambda: self.editor.safe(self.add)).pack(side='right')
+        self.family = ttk.Combobox(row, state='readonly', values=FAMILIES, width=16)
+        self.family.pack(side='right', padx=5)
+        self.family.current(0)
+        self.family.bind('<<ComboboxSelected>>', lambda _: self.load_catalog())
+        self.load_catalog()
         self.chain = ttk.Treeview(self.devices, columns=('parameter', 'state'), show='tree headings', height=6, selectmode='browse')
         self.chain.heading('#0', text='Signal order')
         self.chain.heading('parameter', text='Setting')
         self.chain.heading('state', text='State')
-        self.chain.column('state', width=85)
+        self.chain.column('state', width=118)
         self.chain.pack(fill='both', expand=True, pady=8)
         self.chain.bind('<<TreeviewSelect>>', lambda _: self.load_device())
         tools = ttk.Frame(self.devices)
@@ -88,7 +92,7 @@ class MixWorkspace:
             ttk.Button(tools, text=label, command=lambda action=fn: self.editor.safe(action)).pack(side='right', padx=3)
         preview = ttk.LabelFrame(self.devices, text='Offline track preview', padding=8)
         preview.pack(fill='x', pady=(12, 0))
-        ttk.Label(preview, text='Devices in this chain affect this preview. Solo, mix export, and live playback use the current mixer.').pack(anchor='w')
+        ttk.Label(preview, text='Preview-ready devices render here. Settings-only controls save values for future processing.').pack(anchor='w')
         row = ttk.Frame(preview)
         row.pack(fill='x', pady=(6, 0))
         ttk.Button(row, text='Render comparison', command=lambda: self.editor.safe(self.render)).pack(side='left')
@@ -152,8 +156,8 @@ class MixWorkspace:
         for index, node in enumerate(track.get('devices', []), 1):
             spec = CATALOG[node['type']]
             self.chain.insert('', 'end', iid=node['id'], text=f'{index}. {spec.name}',
-                              values=(f'{node["parameters"][spec.parameter]:+.1f} dB',
-                                      'Bypassed' if node['bypassed'] else 'Enabled'))
+                              values=(f'{node["parameters"][spec.parameter]:+.1f} {spec.unit}',
+                                      'Bypassed' if node['bypassed'] else 'Preview ready' if node['type'] in STAGES else 'Settings only'))
         identity = select or (selected[0] if selected else None)
         if identity and self.chain.exists(identity):
             self.chain.selection_set(identity)
@@ -172,7 +176,7 @@ class MixWorkspace:
         self.bypass.set(False)
         if node:
             spec = CATALOG[node['type']]
-            self.parameter_label.config(text=f'{spec.label} (dB)')
+            self.parameter_label.config(text=f'{spec.label} ({spec.unit})' if spec.unit else spec.label)
             self.parameter.insert(0, str(node['parameters'][spec.parameter]))
             self.bypass.set(node['bypassed'])
         else:
@@ -183,8 +187,13 @@ class MixWorkspace:
         self.editor.mutate('track_devices', track, operation=operation, device_id=identity, **fields)
         self.refresh()
 
+    def load_catalog(self):
+        self.kinds = tuple(key for key, spec in CATALOG.items() if spec.family == self.family.get())
+        self.kind['values'] = [CATALOG[key].name for key in self.kinds]
+        self.kind.current(0)
+
     def add(self):
-        self.edit('add', kind=tuple(CATALOG)[self.kind.current()])
+        self.edit('add', kind=self.kinds[self.kind.current()])
         self.refresh_chain(self.chain.get_children()[-1])
 
     def apply_device(self):
@@ -242,7 +251,7 @@ class MixWorkspace:
 
     @staticmethod
     def db(peak):
-        return f'{20 * math.log10(peak):+.1f} dBFS' if peak else 'silence'
+        return f'{20 * math.log10(peak):+.1f} {spec.unit}FS' if peak else 'silence'
 
     def write_preview(self):
         if self.preview_data is None:

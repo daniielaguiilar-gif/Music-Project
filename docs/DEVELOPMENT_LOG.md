@@ -185,3 +185,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-27 — MiniNova Perform Rows
 
 - Added six row-specific Tweak assignments and selector-message learning. Generated MIDI tests verify that the same knob message can address two different targets depending on the active row, and that a learned selector message switches the row. Physical selector signaling remains unverified.
+
+### Arrangement hub and front-panel effects foundations
+
+Added the Windows arrangement transport and playhead, selectable color-coded tracks, MIDI placement and a Time / Beats ruler. Profile-based device settings persist in immutable track workspaces. The MiniNova mapping displays all six Perform rows and highlights the active selector position. The fixed 48 kHz timeline and original-media handling stay available to W01–W08 workflows. Local generated-fixture checks cover palette and tempo persistence, MIDI import and move, the mapping selector and preview behavior. Windows portable build smoke covers drawing and navigation. Physical selector messages and device DSP remain unverified.

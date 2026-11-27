@@ -337,6 +337,7 @@ class MappingPanel(ttk.Frame):
         self.panel.delete('all')
         self.indicators.clear()
         self.control_tags = {}
+        self.row_tags = {}
         self.section_offsets = {}
         self.panel_height = 0
         width = self.panel.winfo_width()
@@ -363,10 +364,13 @@ class MappingPanel(ttk.Frame):
             self.panel.create_text(*box((x1+x2)/2, y1+12, 0, 0)[:2], text=title,
                                    fill='#e2eefb', font=heading)
 
+        if profile == MININOVA:
+            self.draw_perform_matrix(box, label_font)
+
         for index, (label, (kind, local)) in enumerate(self.controls_on_panel().items()):
             x, y, legend = art.controls[label]
-            if profile == MININOVA and label in KNOBS:
-                legend = ROWS[self.active_rows.get(self.active_port, FIRST_ROW)][KNOBS.index(label)]
+            if profile == MININOVA and label == "Perform Row":
+                continue
             x, y = 8 + x*scale, 8 + y*scale
             tag = f'control{index}'
             self.control_tags[tag] = label
@@ -400,11 +404,40 @@ class MappingPanel(ttk.Frame):
             self.panel.create_text(x, y+16*scale, width=70*scale, text=legend,
                                    fill=color, font=label_font, tags=tag)
 
+    def draw_perform_matrix(self, box, font):
+        active = self.active_rows.get(self.active_port, FIRST_ROW)
+        names = ('Tweak', 'FX / Tweak', 'Filter', 'Filter Env', 'Amp Env', 'Oscillator')
+        self.panel.create_rectangle(*box(995, 59, 1010, 166), fill='#111821', outline='#52687e')
+        for i, (row, legends) in enumerate(ROWS.items()):
+            y = 63 + i * 19
+            tag = f'perform-row-{i}'
+            self.row_tags[tag] = row
+            selected = row == active
+            foreground = '#f4fff9' if selected else '#c9d9ec'
+            self.panel.create_rectangle(*box(567, y-9, 946, y+9),
+                                        fill='#335d69' if selected else '#293d54', outline='', tags=tag)
+            self.panel.create_oval(*box(571, y-3, 577, y+3),
+                                   fill='#71e0bf' if selected else '#647a91', outline='', tags=tag)
+            self.panel.create_text(*box(582, y, 0, 0)[:2], text=names[i], anchor='w',
+                                   fill=foreground, font=font, tags=tag)
+            for knob, legend in zip(KNOBS, legends):
+                x = PANELS[MININOVA].controls[knob][0]
+                self.panel.create_text(*box(x+5, y, 0, 0)[:2], text=legend, fill=foreground, font=font, tags=tag)
+            self.panel.create_rectangle(*box(983, y-8, 1021, y+8),
+                                        fill='#71e0bf' if selected else '#2e435b',
+                                        outline='#52687e', tags=tag)
+        self.panel.create_text(*box(1002, 189, 0, 0)[:2], text='Perform row', fill='#e2eefb', font=font)
+
     def pointed_control(self):
         return next((self.control_tags[tag] for tag in self.panel.gettags('current')
                      if tag in self.control_tags), None)
 
     def click_panel(self, _event):
+        for tag in self.panel.gettags('current'):
+            if tag in self.row_tags:
+                self.perform_row.set(self.row_tags[tag])
+                self.choose_row()
+                return
         self.arm_visual(self.pointed_control())
 
     def hover_panel(self, _event):
