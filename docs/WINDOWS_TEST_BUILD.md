@@ -47,3 +47,13 @@ Use **Jump to** to navigate each original front-panel diagram. Click a control t
 Connect each controller separately in **Control mapping**, selecting its profile before connecting its port. Both MIDI connections stay active when you change profiles or close Hardware Settings. The Model 12 DAW port and KeyLab DAW port recognize standard Mackie Control transport notes. If a button sends a different message, click its visual transport control and press the physical button to learn it. Button mappings on one port do not replace mappings on the other.
 
 Both devices and the arrangement's **Transport** menu use the same actions. Play / Pause preserves the playhead, Rewind and Fast-forward move in five-second steps, and Record starts a take or finishes the current take. Stop can finish a take started on the other controller. The app supports MCU transport messages and MIDI Learn; device handshakes, hardware LED feedback and functions such as Loop or Punch remain separate.
+
+## Notes rooms and direct capture
+
+Open **Notes → New room**. Add a main recording, video or document and save. Reopen the room to add general items, or select a saved recording, click its timeline, then click **Comment here**. A comment at that position can include text, directly recorded audio or video, and imported attachments. **Go to comment timestamp** returns from a comment to its source recording on the room timeline. WAV items can display a waveform preview. **Open media** uses the Windows media app.
+
+- **Record audio** selects a Windows recording input. **Record ASIO input 1** uses the current Arrangement audio settings and the verified Model 12 capture path.
+- **Record video** selects a Windows camera and an optional microphone. Wait until the capture passes its opening state, then click Stop.
+- **Record computer output** records the selected Windows playback endpoint using WASAPI loopback. Select the same endpoint the browser or other app plays through. This captures the endpoint mix, including playback routed through the Model 12 when the app uses its Windows playback endpoint. Audio routed exclusively through ASIO and analog signals that never enter Windows playback are outside WASAPI loopback. Route those signals to a recording input to capture them.
+
+The Arrangement **Transport** menu also offers microphone and computer-output capture. An Arrangement capture is limited to 30 seconds and converted to the existing mono timeline format. The multichannel source is saved alongside it. Room recordings allow up to five minutes and preserve the original channels. Room items and their timestamp anchors are copied by shared-folder sync.

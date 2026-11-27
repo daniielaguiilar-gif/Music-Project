@@ -16,6 +16,8 @@ from tkinter import ttk, messagebox
 from workflow import WorkflowEditor, ar
 from hardware import MappingPanel
 from notes_desktop import DesktopNotes
+from capture_dialog import CaptureDialog
+from desktop_capture import timeline_audio
 from panel_layouts import TRANSPORT
 from effect_test import EffectTest
 import updates
@@ -76,6 +78,7 @@ class WindowsEditor(WorkflowEditor):
         self.record_stop_file = None
         self.last_note_audio = None
         self.notes_window = None
+        self.capture_window = None
         self.update_job = None
         self.update_pool = ThreadPoolExecutor(max_workers=1)
         super().__init__(root, store, assets / 'arrangement-worker.exe',
@@ -111,6 +114,9 @@ class WindowsEditor(WorkflowEditor):
         menu = tk.Menu(transport, tearoff=False)
         for action in TRANSPORT:
             menu.add_command(label=action, command=lambda command=action: self.safe(lambda: self.midi_transport(command)))
+        menu.add_separator()
+        menu.add_command(label='Capture microphone…', command=lambda: self.safe(lambda: self.open_arrangement_capture('Record audio')))
+        menu.add_command(label='Capture computer output…', command=lambda: self.safe(lambda: self.open_arrangement_capture('Record computer output')))
         transport.config(menu=menu)
         transport.pack(side='left', padx=4)
         ttk.Button(nav, text='Scan for updates', command=lambda: self.scan_updates(interactive=True)).pack(side='left', padx=4)
@@ -126,6 +132,24 @@ class WindowsEditor(WorkflowEditor):
             self.notes_window.window.lift()
             return
         self.notes_window = DesktopNotes(self)
+
+    def open_arrangement_capture(self, mode):
+        if self.recording or self.job:
+            raise ValueError('Finish the current operation first')
+        if self.capture_window and self.capture_window.window.winfo_exists():
+            self.capture_window.window.lift()
+            return
+        workspace, track = self.key, self.labels[self.track.get()]
+        self.capture_window = CaptureDialog(self, self.root, mode,
+            lambda path, report: self.import_capture(path, report, workspace, track), limit=30)
+
+    def import_capture(self, path, report, workspace, track):
+        if self.key != workspace:
+            raise ValueError('Return to the original arrangement to import this capture')
+        converted = timeline_audio(path)
+        original = self.store.put('source-captures', path.read_bytes())
+        self.mutate('import', track_id=track, data=converted, capture=original)
+        self.status.config(text='Capture added to arrangement · ' + report)
 
     def scan_updates(self, interactive=False):
         if self.update_job or self.recording:
@@ -373,7 +397,7 @@ class WindowsEditor(WorkflowEditor):
             raise ValueError('Scan for audio devices and select ASIO / Model Mixer ASIO')
         return super().prepare_transport()
 
-    def start_recording(self, *, place=True, microphone=False):
+    def start_recording(self, *, place=True, microphone=False, note_receiver=None):
         if not self.output_config:
             raise ValueError('Scan for audio devices and select ASIO / Model Mixer ASIO')
         if self.job or self.recording or self.update_job:
@@ -384,10 +408,11 @@ class WindowsEditor(WorkflowEditor):
         api, device, buffer, rate = self.output_config
         folder = tempfile.TemporaryDirectory()
         request, log = (Path(folder.name) / name for name in ('request.json', 'record.log'))
+        manual = place or note_receiver is not None
         try:
             request.write_text(json.dumps({'store': str(self.store.root), 'workspace': self.key,
                                            'library': str(self.transport_library), 'api': api,
-                                           'device': device, 'buffer': buffer, 'rate': rate, 'manual': place}), encoding='utf-8')
+                                           'device': device, 'buffer': buffer, 'rate': rate, 'manual': manual}), encoding='utf-8')
             command = [sys.executable]
             if not getattr(sys, 'frozen', False):
                 command.append(__file__)
@@ -404,13 +429,13 @@ class WindowsEditor(WorkflowEditor):
         self.recording_status.pack()
         self.stop_recording_button = None
         stop_file = request.with_name('stop')
-        self.record_stop_file = stop_file if place else None
-        if place:
+        self.record_stop_file = stop_file if manual else None
+        if manual:
             self.stop_recording_button = ttk.Button(window, text='Stop recording', state='disabled',
                 command=lambda: self.safe(lambda: self.request_recording_stop(stop_file)))
             self.stop_recording_button.pack(pady=(0, 14))
         window.grab_set()
-        self.recording = process, folder, log, window, self.key, self.labels[self.track.get()], place, self.output_config, microphone
+        self.recording = process, folder, log, window, self.key, self.labels[self.track.get()], place, self.output_config, microphone, note_receiver
         self.root.after(100, lambda: self.safe(self.poll_recording))
 
     def request_recording_stop(self, stop_file):
@@ -419,7 +444,7 @@ class WindowsEditor(WorkflowEditor):
         self.recording_status.config(text='Stopping capture…')
 
     def poll_recording(self):
-        process, folder, log, window, workspace, track, place_take, configuration, microphone = self.recording
+        process, folder, log, window, workspace, track, place_take, configuration, microphone, note_receiver = self.recording
         lines = log.read_text(encoding='utf-8', errors='replace').splitlines() if log.exists() else []
         if process.poll() is None:
             progress = next((line.split() for line in reversed(lines)
@@ -430,7 +455,7 @@ class WindowsEditor(WorkflowEditor):
                 seconds = int(count) / configuration[3]
                 if phase == 'recording' and seconds > 0:
                     if not log.with_name('stop').exists():
-                        limit = 30 if place_take else 10
+                        limit = 30 if self.record_stop_file is not None else 10
                         self.recording_status.config(text=f'Recording input 1   {seconds:.1f} / {limit} s')
                         if self.stop_recording_button:
                             self.stop_recording_button.config(state='normal')
@@ -465,9 +490,19 @@ class WindowsEditor(WorkflowEditor):
             temporary.replace(path)
             self.refresh_reports()
             if failed:
-                self.open_audio(1)
+                if note_receiver is None:
+                    self.open_audio(1)
                 raise RuntimeError(report['result'])
-            if place_take:
+            if note_receiver is not None:
+                raw = self.store.get('capture-originals', state['original'])
+                values = cs.samples(raw)
+                note_receiver(raw, {'route': device, 'channel': 1, 'rate': state['rate'],
+                    'expectedBuffer': (info or {}).get('buffer', buffer),
+                    'callbackFrames': (info or {}).get('callback_frames', 0),
+                    'frames': state['frames'], 'peak': max(map(abs, values), default=0),
+                    'rms': math.sqrt(math.fsum(value * value for value in values) / max(1, len(values))),
+                    'nearClip': sum(abs(value) >= .999 for value in values), 'status': state['status']})
+            elif place_take:
                 raw = self.store.get('capture-originals', state['original'])
                 self.last_note_audio = (raw, None)
                 key, clip = attach(self.store, workspace, take, track, 0)
@@ -480,6 +515,8 @@ class WindowsEditor(WorkflowEditor):
             else:
                 self.open_audio(1)
         finally:
+            if note_receiver is not None:
+                note_receiver()
             folder.cleanup()
 
     def measure_microphone(self, state):
@@ -496,6 +533,11 @@ class WindowsEditor(WorkflowEditor):
                 f'Near-full-scale samples: {near_clip:,} / {len(values):,} • input 1')
 
     def close(self):
+        active_notes = self.notes_window and self.notes_window.window.winfo_exists()
+        if self.capture_window and self.capture_window.window.winfo_exists() or (
+                active_notes and self.notes_window.capture and self.notes_window.capture.window.winfo_exists()):
+            messagebox.showinfo('Capture in progress', 'Finish or close the capture first.', parent=self.root)
+            return
         if self.update_job:
             messagebox.showinfo('Update in progress', 'Wait for the update check or download to finish.', parent=self.root)
             return
@@ -522,9 +564,12 @@ def main():
             editor = WindowsEditor(root, ar.Store(directory), assets)
             editor.open_notes()
             root.update_idletasks()
+            import pyaudiowpatch
+            if not (editor.assets / 'notes-camera.exe').is_file() or not hasattr(pyaudiowpatch, 'paWASAPI'):
+                raise RuntimeError('Windows capture components did not load')
             if editor.notes_window.window.title() != 'Music Project | Notes':
                 raise RuntimeError('Notes window did not open')
-            editor.notes_window.window.destroy()
+            editor.notes_window.close()
             editor.open_audio(1)
             root.update()
             if editor.audio_tabs.index('current') != 1:

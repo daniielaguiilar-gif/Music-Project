@@ -173,3 +173,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-27 — iOS Notes and Windows folder exchange
 
 - Added an iOS/iPadOS Notes prototype for local audio, voice, text and video, input and channel selection with capture diagnostics, and MIDI Learn for Record and Stop. The desktop Notes window reads and publishes the same immutable note format. Shared-folder exchange uses a user-selected file provider and preserves local copies. Hardware routing, camera permissions, provider sync and full mobile mapping parity still need physical verification. See [iOS Notes](../experiments/mobile-notes/README.md).
+
+## 2026-11-27 — Windows Notes rooms and shared capture
+
+- Added room items and media timestamps, preserving audio/video comments and the source media position independently of general notes. Added direct Windows mic and WASAPI output capture to Notes and Arrangement, the existing ASIO input path to Notes, and a Windows camera helper. Automated cases use generated PCM and room fixtures; camera, loopback and physical Model 12 paths need Windows hardware validation.

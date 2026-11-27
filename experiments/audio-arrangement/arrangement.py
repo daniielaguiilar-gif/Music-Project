@@ -84,6 +84,10 @@ def edit(store, key, operation, clip_id=None, **values):
         clips.append({'id': uuid.uuid4().hex, 'media': media, 'offset': 0,
                       'length': len(samples), 'position': values.get('position', 0),
                       'left': 1.0, 'right': 1.0})
+        if 'capture' in values:
+            capture = values['capture']
+            store.get('source-captures', capture)
+            clips[-1]['capture'] = capture
     else:
         index = next((i for i, c in enumerate(clips) if c['id'] == clip_id), None)
         if index is None:

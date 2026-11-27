@@ -6,6 +6,7 @@ on:
     paths:
       - 'experiments/device-diagnostic/**'
       - 'experiments/session-io/**'
+      - 'experiments/desktop-capture/**'
       - 'experiments/native-session/**'
       - 'experiments/arrangement-ui/**'
       - 'experiments/audio-arrangement/**'
@@ -50,8 +51,10 @@ jobs:
         run: cmake --build build-session --config Release --parallel 2
       - name: Synthetic session output tests
         run: ctest --test-dir build-session -C Release --output-on-failure
-      - name: Visual mapping and effects tests
-        run: python experiments/arrangement-ui/hardware_checks.py -v
+      - name: Visual mapping, effects and Notes tests
+        run: |
+          python experiments/arrangement-ui/hardware_checks.py -v
+          python experiments/arrangement-ui/notes_checks.py -v
       - name: Build and smoke-test the portable app
         env:
           APP_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -62,11 +65,12 @@ jobs:
           $diagnostic = (Get-ChildItem build -Recurse -Filter music_device_diagnostic.exe | Select-Object -First 1).FullName
           $library = (Get-ChildItem build-session -Recurse -Filter session_bridge.dll | Select-Object -First 1).FullName
           $worker = (Get-ChildItem build-session -Recurse -Filter arrangement-worker.exe | Select-Object -First 1).FullName
+          $camera = (Get-ChildItem build-session -Recurse -Filter notes-camera.exe | Select-Object -First 1).FullName
           & $diagnostic help
-          python -m pip install pyinstaller==6.16.0
+          python -m pip install pyinstaller==6.16.0 PyAudioWPatch==0.2.12.8
           python -m PyInstaller --noconfirm --onedir --windowed --name MusicProject --additional-hooks-dir .github/pyinstaller-hooks `
             --paths experiments/session-io --paths experiments/audio-arrangement --paths experiments/session-slice `
-            --add-binary "$diagnostic;." --add-binary "$library;." --add-binary "$worker;." `
+            --add-binary "$diagnostic;." --add-binary "$library;." --add-binary "$worker;." --add-binary "$camera;." --collect-all pyaudiowpatch `
             experiments/arrangement-ui/windows_app.py
           $result = Join-Path $env:RUNNER_TEMP 'musicproject-smoke.txt'
           $app = Start-Process -FilePath (Resolve-Path 'dist/MusicProject/MusicProject.exe').Path -ArgumentList @('--smoke-test', $result) -PassThru

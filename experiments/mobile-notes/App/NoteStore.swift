@@ -6,6 +6,12 @@ struct Attachment: Codable, Identifiable {
     let file: String
 }
 
+struct MediaAnchor: Codable {
+    let item: String
+    let attachment: String
+    let milliseconds: Int
+}
+
 struct Note: Codable, Identifiable {
     var id = UUID().uuidString.lowercased()
     var created = ISO8601DateFormatter().string(from: .now)
@@ -13,6 +19,8 @@ struct Note: Codable, Identifiable {
     var text = ""
     var attachments: [Attachment] = []
     var diagnostic: CaptureReport?
+    var room: String?
+    var anchor: MediaAnchor?
 }
 
 struct CaptureReport: Codable {
@@ -61,11 +69,11 @@ struct NoteStore {
         let manifest = directory.appendingPathComponent("note.json")
         let note = try JSONDecoder().decode(Note.self, from: Data(contentsOf: manifest))
         guard note.id == directory.lastPathComponent, Self.validID(note.id),
-              !note.attachments.isEmpty else { throw NoteError.invalid("Invalid note manifest") }
+              (!note.attachments.isEmpty || !note.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) else { throw NoteError.invalid("Invalid note manifest") }
         var filenames = Set<String>()
         for attachment in note.attachments {
             let parts = attachment.file.split(separator: ".")
-            guard ["audio", "voice", "video"].contains(attachment.kind),
+            guard ["audio", "voice", "video", "file"].contains(attachment.kind),
                   Self.validID(attachment.id), parts.count == 2, String(parts[0]) == attachment.id,
                   parts[1].allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }),
                   filenames.insert(attachment.file).inserted,

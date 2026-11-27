@@ -43,3 +43,8 @@ endif()
 if(WIN32)
   add_executable(arrangement-worker ../audio-arrangement/worker.cpp)
 endif()
+
+if(WIN32)
+  add_executable(notes-camera ../desktop-capture/camera.cpp)
+  target_link_libraries(notes-camera PRIVATE windowsapp)
+endif()
