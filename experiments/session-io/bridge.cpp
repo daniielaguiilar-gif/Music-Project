@@ -13,23 +13,51 @@ struct Placement { std::uint32_t media; std::int64_t source,length,position; flo
 using Core = mp::io::Controlled;
 struct NativeStatus { std::int64_t position; std::uint64_t captured; std::uint32_t rejected,discarded; std::int32_t take,playing,failed; };
 using mp::io::Action;
-MP_EXPORT Core* mp_prepare_rate(const char* context,const Source* sources,std::uint32_t ns,
-                           const Placement* clips,std::uint32_t nc,std::uint32_t capacity, int rate) noexcept {
+static Core* prepare(const char* context,const Source* sources,std::uint32_t ns,
+                           const Placement* clips,std::uint32_t nc,std::uint32_t capacity, int rate,
+                           const std::uint32_t* routes, std::uint32_t tracks, std::int64_t end) noexcept {
     try {
         if (rate != 44100 && rate != 48000) return nullptr;
         const auto limit = static_cast<std::uint32_t>(rate * 30);
         if(!context||std::strlen(context)!=64||ns>16||nc>64||(ns&&!sources)||(nc&&!clips)||!capacity||capacity>limit)return nullptr;
-        mp::Session s{rate,context,{}, {}};
+        if(tracks>16||end<0||end>limit||(tracks&&nc&&!routes))return nullptr;
+        mp::Session s{rate,context,{}, {},tracks,end};
         for(std::uint32_t i=0;i<ns;++i){const auto& m=sources[i];
             if(!m.revision||std::strlen(m.revision)!=64||!m.samples||!m.length||m.length>limit)return nullptr;
             s.media.push_back({m.revision,{m.samples,m.samples+m.length}});
         }
         for(std::uint32_t i=0;i<nc;++i){const auto& c=clips[i];
             if(c.length<=0||c.length>limit||c.position<0||c.position>limit-c.length)return nullptr;
-            s.clips.push_back({c.media,c.source,c.length,c.position,c.left,c.right});
+            s.clips.push_back({c.media,c.source,c.length,c.position,c.left,c.right,routes?routes[i]:0});
         }
         return new Core(std::move(s),0,capacity,4096);
     }catch(...){return nullptr;}
+}
+MP_EXPORT Core* mp_prepare_rate(const char* context,const Source* sources,std::uint32_t ns,
+                           const Placement* clips,std::uint32_t nc,std::uint32_t capacity,int rate) noexcept {
+    return prepare(context,sources,ns,clips,nc,capacity,rate,nullptr,0,0);
+}
+MP_EXPORT Core* mp_prepare_graph(const char* context,const Source* sources,std::uint32_t ns,
+                           const Placement* clips,std::uint32_t nc,std::uint32_t capacity,int rate,
+                           const std::uint32_t* routes,std::uint32_t tracks,std::int64_t end) noexcept {
+    return prepare(context,sources,ns,clips,nc,capacity,rate,routes,tracks,end);
+}
+MP_EXPORT int mp_track_effect(Core* c,unsigned track,unsigned slot,int kind,float value,int bypass,int setup) noexcept {
+    if(!c)return 0;
+    mp::io::Command command{Action::effect,track,slot,kind,value,bypass?1.f:0.f};
+    return setup ? c->configure(command) : c->submit(command);
+}
+MP_EXPORT int mp_track_mix(Core* c,unsigned track,float left,float right,int setup) noexcept {
+    if(!c)return 0;
+    mp::io::Command command{Action::mix,track,0,0,left,right};
+    return setup ? c->configure(command) : c->submit(command);
+}
+MP_EXPORT int mp_track_peaks(Core* c,unsigned track,float* input,float* output) noexcept {
+    if(!c||!input||!output)return 0;
+    auto peaks=c->peaks(track);
+    *input=peaks.first;
+    *output=peaks.second;
+    return 1;
 }
 MP_EXPORT Core* mp_prepare(const char* context, const Source* sources, std::uint32_t ns,
                            const Placement* clips, std::uint32_t nc, std::uint32_t capacity) noexcept {

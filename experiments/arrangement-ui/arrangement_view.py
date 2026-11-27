@@ -1,11 +1,13 @@
 """Arrangement timeline drawing and its reversible display conversions."""
 import math
+import tkinter as tk
+from tkinter import ttk
 
 from workspace import ar, TRACK_COLORS
 
-HEADER = 164
+HEADER = 274
 RULER = 32
-LANE = 67
+LANE = 88
 
 
 def clock_text(frame):
@@ -25,16 +27,54 @@ def ruler_ticks(end, width, mode, bpm):
         yield frame, label
 
 
+def nearest_bar(frame, bpm, end):
+    bar = ar.RATE * 240 / bpm
+    last_bar = math.floor(end / bar)
+    return round(bar * min(last_bar, max(0, math.floor(frame / bar + .5))))
+
+
+def track_controls(editor, track, color):
+    identity = track['id']
+    row = ttk.Frame(editor.canvas, padding=(4, 1))
+    for column, (label, field, lo, hi) in enumerate(
+            (('Volume', 'volume', 0, 1), ('Pan', 'pan', -1, 1))):
+        group = ttk.Frame(row)
+        group.grid(row=0, column=column, padx=3)
+        ttk.Label(group, text=label).pack(anchor='w')
+        scale = ttk.Scale(group, from_=lo, to=hi, length=56, value=track[field])
+        scale.pack()
+        def save(_event, name=field, control=scale):
+            value = round(float(control.get()), 3)
+            editor.root.after_idle(lambda: editor.set_lane_control(identity, **{name: value}))
+        scale.bind('<ButtonRelease-1>', save)
+        scale.bind('<KeyRelease>', save)
+    for column, (label, field) in enumerate((('Mute', 'mute'), ('Solo', 'solo')), 2):
+        state = tk.BooleanVar(master=row, value=track[field])
+        button = ttk.Checkbutton(
+            row, text=label, variable=state, style='Toolbutton',
+            command=lambda name=field, value=state: editor.set_lane_control(identity, **{name: value.get()}))
+        button.grid(row=0, column=column, padx=2, sticky='s')
+        button.state(['!alternate'])
+        button.track_variable = state
+    swatch = tk.Button(row, text='Color', bg=color, activebackground=color, width=4,
+                       command=lambda: editor.cycle_color(identity, color))
+    swatch.grid(row=0, column=4, padx=3, sticky='s')
+    return row
+
+
 def draw(editor):
     canvas = editor.canvas
     canvas.delete('all')
-    width = max(300, canvas.winfo_width())
+    for widget in editor.lane_widgets:
+        widget.destroy()
+    editor.lane_widgets.clear()
+    width = max(450, canvas.winfo_width())
     area = width - HEADER - 12
     tracks = editor.state['tracks']
     audio = editor.arrangement['clips']
     midi = editor.state.get('midi_clips', [])
-    end = min(ar.LIMIT, max(8 * ar.RATE, editor.playhead,
-                            *(clip['position'] + clip['length'] for clip in audio + midi)))
+    editor.content_end = max((clip['position'] + clip['length'] for clip in audio + midi), default=0)
+    end = min(ar.LIMIT, max(8 * ar.RATE, editor.playhead, editor.content_end))
     scale = area / end
     editor.timeline_end = end
     editor.timeline_scale = scale
@@ -43,20 +83,28 @@ def draw(editor):
     canvas.create_rectangle(HEADER, 0, width, RULER, fill='#25374a', outline='', tags='ruler')
     canvas.create_text(16, 16, anchor='w', text='TRACKS', fill='#b9cde0')
     membership = editor.state['membership']
+    if not tracks:
+        canvas.create_text(16, RULER+27, text='Use + to add a track', anchor='w', fill='#dce8f4')
+        height += LANE
 
     for i, track in enumerate(tracks):
         y = RULER + i * LANE
         identity = track['id']
-        active = editor.labels[editor.track.get()] == identity
+        active = editor.labels.get(editor.track.get()) == identity
         color = track.get('color', TRACK_COLORS[i % len(TRACK_COLORS)])
         heading = f'track-{i}'
         canvas.create_rectangle(0, y, HEADER, y+LANE-1, fill='#30475e' if active else '#243447',
                                 outline='', tags=heading)
         canvas.create_rectangle(0, y, 5, y+LANE-1, fill=color, outline='', tags=heading)
-        canvas.create_text(15, y+21, anchor='w', text=track['name'][:20], fill='#f5f8fc', tags=heading)
-        flags = ('  MUTE' if track['mute'] else '') + ('  SOLO' if track['solo'] else '')
-        canvas.create_text(15, y+43, anchor='w', text=f'{track["volume"]:.0%}{flags}',
+        canvas.create_text(15, y+17, anchor='w', text=track['name'][:20], fill='#f5f8fc', tags=heading)
+        canvas.create_text(235, y+17, anchor='e', text=track.get('type', 'audio').upper(),
                            fill='#c8d7e7', tags=heading)
+        remove = ttk.Button(canvas, text='×', width=2,
+                            command=lambda tid=identity: editor.safe(lambda: editor.remove_track(tid)))
+        controls = track_controls(editor, track, color)
+        editor.lane_widgets.extend((controls, remove))
+        canvas.create_window(247, y+5, anchor='nw', window=remove)
+        canvas.create_window(11, y+39, anchor='nw', window=controls)
         canvas.tag_bind(heading, '<Button-1>', lambda _, tid=identity: editor.select_track(tid))
         canvas.create_rectangle(HEADER, y, width, y+LANE-1, fill=('#202d3b', '#233243')[i % 2], outline='')
 

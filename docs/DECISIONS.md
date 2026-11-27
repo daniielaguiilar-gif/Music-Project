@@ -46,3 +46,7 @@ Use stable decision IDs and record status, date, context, decision, and conseque
 ## Arrangement ruler and initial panel effect definitions
 
 **Accepted for the desktop experiment.** Keep frame positions canonical and project a separate fixed-tempo 4/4 ruler. Preserve imported MIDI originals and their source duration without performing a tempo conversion or requiring an instrument. Extend existing versioned device settings with hardware-inspired parameter definitions and reuse the established preview processors where available. This preserves legacy snapshots and keeps media parsing and settings persistence off the audio thread. Multi-tempo arrangements, MIDI scheduling, and native graph processing remain open.
+
+## Live track processing increment
+
+**Accepted for the desktop experiment.** Insert a bounded native track stage into the prepared session, with graph preparation outside the callback and validated block-boundary updates on its existing command path. Track meter readings are published independently of the transport state. Keep snapshot-based history and stable device IDs as the persistence and mapping contracts. Export parity and structural edits during playback remain open.

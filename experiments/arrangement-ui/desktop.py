@@ -52,15 +52,19 @@ class Editor:
         if (self.selected not in self.state['membership']
                 and all(clip['id'] != self.selected for clip in self.state.get('midi_clips', []))):
             self.selected = None
+        current_track = getattr(self, 'labels', {}).get(self.track.get())
         self.labels = {f'{i+1}. {t["name"]}': t['id'] for i,t in enumerate(self.state['tracks'])}
         self.tracks['values'] = list(self.labels)
-        if self.track.get() not in self.labels: self.track.set(next(iter(self.labels)))
+        self.track.set(next((label for label, identity in self.labels.items() if identity == current_track),
+                            next(iter(self.labels), '')))
         self.load_controls()
         self.snapshot.delete(0, 'end'); self.snapshot.insert(0, self.key)
         self.info.config(text=f'Session {self.arrangement["session"][:8]}  |  {len(self.arrangement["clips"])} clips  |  Saved immutable snapshot')
         self.draw()
 
     def load_controls(self):
+        if not self.labels:
+            return
         t = next(t for t in self.state['tracks'] if t['id'] == self.labels[self.track.get()])
         self.volume.set(t['volume']); self.pan.set(t['pan']); self.mute.set(t['mute']); self.solo.set(t['solo'])
 

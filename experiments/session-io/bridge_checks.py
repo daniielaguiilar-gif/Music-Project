@@ -101,5 +101,53 @@ class Checks(unittest.TestCase):
         (self.store.root/'takes'/take).unlink()
         with self.assertRaises(FileNotFoundError):self.prepared(key)
 
+    def test_live_effect_change_bypass_and_meters_preserve_position(self):
+        key = ws.change(self.store, self.key, 'track_devices', self.track, operation='add', kind='gain')
+        node = ws.reopen(self.store, key)['tracks'][0]['devices'][0]
+        with self.prepared(key) as p:
+            p.command('play')
+            self.assertEqual(p.process(1)[1], [1000/32768])
+            node['parameters']['gain_db'] = 6
+            p.update_effect(self.track, 0, node)
+            output = p.process(1)[1][0]
+            self.assertAlmostEqual(output, 2000/32768 * 10**.3)
+            self.assertEqual(p.status()['position'], 2)
+            self.assertAlmostEqual(p.peaks(self.track)[0], 2000/32768, places=6)
+            self.assertAlmostEqual(p.peaks(self.track)[1], output, places=6)
+            node['bypassed'] = True
+            p.update_effect(self.track, 0, node)
+            p.command('stop')
+            p.process(1)
+            p.command('play')
+            self.assertEqual(p.process(1)[1], [1000/32768])
+
+    def test_separate_tracks_and_live_eq_and_compression_at_44100(self):
+        loud = ws.change(self.store, self.empty, 'import', track_id=self.track,
+                         data=encode([12000, -12000]*600))
+        key = ws.change(self.store, loud, 'add_track', name='Other')
+        second = ws.reopen(self.store, key)['tracks'][-1]['id']
+        key = ws.change(self.store, key, 'import', track_id=second, data=encode([1000]*1200))
+        for kind in ('high_shelf', 'compressor'):
+            key = ws.change(self.store, key, 'track_devices', self.track, operation='add', kind=kind)
+        state = ws.reopen(self.store, key)
+        shelf, compressor = state['tracks'][0]['devices']
+        with Prepared(self.store, key, LIB, rate=44100) as p:
+            p.command('play')
+            p.process(120)
+            dry, wet = p.peaks(self.track)
+            self.assertAlmostEqual(dry, wet, places=5)
+            shelf['parameters']['shelf_db'] = 6
+            p.update_effect(self.track, 0, shelf)
+            p.process(120)
+            self.assertGreater(p.peaks(self.track)[1], dry*1.4)
+            compressor['parameters']['threshold_db'] = -30
+            p.update_effect(self.track, 1, compressor)
+            p.process(256)
+            self.assertLess(p.peaks(self.track)[1], dry)
+            self.assertAlmostEqual(p.peaks(second)[0], p.peaks(second)[1], places=5)
+            state['tracks'][0]['mute'] = True
+            p.update_mix(state)
+            self.assertAlmostEqual(p.process(1)[1][0], 1000/32768, places=5)
+
 
 if __name__ == '__main__': unittest.main()

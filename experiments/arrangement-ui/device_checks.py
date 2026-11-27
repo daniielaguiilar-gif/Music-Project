@@ -89,6 +89,22 @@ class DeviceChecks(unittest.TestCase):
         self.assertEqual(list(ruler_ticks(96000, 400, 'Beats', 60))[1], (48000, '1.2'))
         self.assertEqual(list(ruler_ticks(96000, 400, 'Time', 60))[1], (24000, '0.5s'))
 
+    def test_remove_track_keeps_original_media_and_previous_revision(self):
+        legacy = ws.reopen(self.store, self.key)
+        del legacy['tracks'][0]['type']
+        key = ws.commit(self.store, legacy)
+        key = ws.change(self.store, key, 'add_track', name='MIDI 1', kind='midi')
+        state = ws.reopen(self.store, key)
+        clip = ws.validate(self.store, state)['clips'][0]
+        removed = ws.change(self.store, key, 'remove_track', self.track)
+        state = ws.reopen(self.store, removed)
+        self.assertEqual([track['type'] for track in state['tracks']], ['midi'])
+        self.assertEqual(state['parent'], key)
+        self.assertEqual(ws.validate(self.store, state)['clips'], [])
+        self.assertEqual(self.store.get('media', clip['media']), encode([2048] * 100))
+        empty = ws.change(self.store, removed, 'remove_track', state['tracks'][0]['id'])
+        self.assertEqual(ws.reopen(self.store, empty)['tracks'], [])
+
 
 if __name__ == '__main__':
     unittest.main()

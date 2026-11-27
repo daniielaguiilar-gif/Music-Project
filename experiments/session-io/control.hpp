@@ -21,6 +21,7 @@ class Controlled {
     std::atomic<unsigned> rejected{0}, discardedPublished{0};
     std::atomic<int> take{0};
     std::atomic<bool> playing{false};
+    std::array<std::atomic<std::uint64_t>,16> meters{};
     unsigned discarded=0;
     static_assert(std::atomic<std::uint64_t>::is_always_lock_free &&
                   std::atomic<Frame>::is_always_lock_free &&
@@ -33,11 +34,19 @@ class Controlled {
         position.store(core.position()); captured.store(core.capturedFrames());
         rejected.store(core.rejectedCommands()); discardedPublished.store(discarded);
         take.store(static_cast<int>(core.state())); playing.store(core.playing()); failed.store(core.failed());
+        for (std::size_t i=0;i<core.trackCount();++i) {
+            auto [input,output]=core.failed() ? std::pair<float,float>{} : core.peaks(i);
+            auto encode=[](float v){return std::uint64_t(std::min(v,4095.f)*1000000.f);};
+            meters[i].store((encode(input)<<32)|encode(output),std::memory_order_relaxed);
+        }
         generation.fetch_add(1);
     }
-    void discard() noexcept {
+    void discard(bool keepSettings) noexcept {
         Command c{};
-        for(unsigned i=0;i<32&&queue.pop(c);++i)++discarded;
+        for(unsigned i=0;i<32&&queue.pop(c);++i) {
+            if(keepSettings && (c.action==Action::effect || c.action==Action::mix)) core.configure(c);
+            else ++discarded;
+        }
     }
 public:
     Controlled(Session s,int channel,std::size_t frames,std::size_t block):core(std::move(s),channel,frames,block) {publish();}
@@ -47,13 +56,19 @@ public:
         if(stopping.load()||failed.load())return false;
         return queue.push(c);
     }
+    bool configure(Command c) noexcept {return core.configure(c);}
+    auto peaks(unsigned track) const noexcept {
+        const auto packed=track<core.trackCount() ? meters[track].load(std::memory_order_relaxed) : 0;
+        return std::pair<float,float>{float(packed>>32)/1000000.f,
+                                      float(packed&0xffffffffu)/1000000.f};
+    }
     int sampleRate() const noexcept { return core.sampleRate(); }
     bool stopPending() const noexcept {return stopping.load();}
     // Stop is block-boundary priority, not a promise of immediate hardware silence.
     void process(const float* const* in,std::size_t channels,float* l,float* r,std::size_t n,int rate,bool connected=true) noexcept {
         const bool stop=stopping.load();
         if(stop||core.failed()){
-            discard();
+            discard(stop&&!core.failed());
             if(stop&&!core.failed())core.commands.push({Action::stop});
         }else{
             Command c{};

@@ -124,19 +124,34 @@ class HardwareChecks(unittest.TestCase):
     def test_shared_transport_pause_seek_and_stop_recording(self):
         editor = Mock()
         editor.recording = None
-        editor.timeline_end = 480000
+        editor.content_end = 480000
         editor.transport.status.return_value = {'playing': True, 'position': 300000}
         WindowsEditor.midi_transport(editor, 'Play / Pause')
         editor.transport.command.assert_called_once_with('pause')
         WindowsEditor.midi_transport(editor, 'Rewind')
         editor.seek_frame.set.assert_called_once_with('60000')
         editor.seek.assert_called_once()
+        editor.state = {'tempo': 120}
+        WindowsEditor.midi_transport(editor, 'Nearest bar')
+        self.assertEqual(editor.seek_frame.set.call_args.args, ('288000',))
+        WindowsEditor.midi_transport(editor, 'Go to end')
+        self.assertEqual(editor.seek_frame.set.call_args.args, ('480000',))
         WindowsEditor.midi_transport(editor, 'Record')
         editor.start_recording.assert_called_once()
         editor.recording = object()
         editor.record_stop_file = object()
         WindowsEditor.midi_transport(editor, 'Stop')
         editor.request_recording_stop.assert_called_once_with(editor.record_stop_file)
+
+    def test_learned_control_targets_specific_live_device(self):
+        panel = MappingPanel.__new__(MappingPanel)
+        panel.editor, panel.panel_detail, panel.profile = Mock(), Mock(), Mock()
+        panel.active_port = 'MiniNova MIDI'
+        panel.indicators = {}
+        target = 'effect:track-id:device-id'
+        control = {'target': target, 'label': 'Tweak 1', 'midi': [panel.active_port, 'CC', 1, 20]}
+        panel.apply_visual(control, .75)
+        panel.editor.queue_midi_effect.assert_called_once_with(target, .75)
 
     def test_profiles_contain_unique_controls(self):
         for name, groups in LAYOUTS.items():

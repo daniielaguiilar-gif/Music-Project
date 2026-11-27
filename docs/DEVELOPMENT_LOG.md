@@ -189,3 +189,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ### Arrangement hub and front-panel effects foundations
 
 Added the Windows arrangement transport and playhead, selectable color-coded tracks, MIDI placement and a Time / Beats ruler. Profile-based device settings persist in immutable track workspaces. The MiniNova mapping displays all six Perform rows and highlights the active selector position. The fixed 48 kHz timeline and original-media handling stay available to W01–W08 workflows. Local generated-fixture checks cover palette and tempo persistence, MIDI import and move, the mapping selector and preview behavior. Windows portable build smoke covers drawing and navigation. Physical selector messages and device DSP remain unverified.
+
+### Transport, track controls and native playback effects
+
+Moved app commands into a Windows menu, added a dedicated transport with nearest-bar, start and end navigation, and moved sliders, mute, solo, color and removal into track lanes. Added typed track creation and reversible removal. Native stereo track processing runs the initial effect stages with live updates and peak metering. The MIDI mapping target includes the track and device identity. Generated fixtures check live edits and bypass, isolated track processing at 44.1 kHz, priority Stop behavior, stable mapping targets and reversible track removal. Physical testing remains deferred.

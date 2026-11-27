@@ -31,7 +31,7 @@ def validate(store, s):
     a = ar.reopen(store, s['arrangement'])
     tracks = s['tracks']
     ids = {t['id'] for t in tracks}
-    if not 1 <= len(tracks) <= 16 or len(ids) != len(tracks):
+    if not 0 <= len(tracks) <= 16 or len(ids) != len(tracks):
         raise ValueError('invalid tracks')
     tempo = s.get('tempo', 120)
     if type(tempo) is not int or not 30 <= tempo <= 300:
@@ -49,6 +49,8 @@ def validate(store, s):
         clip_ids.add(clip['id'])
     device_ids = set()
     for t in tracks:
+        if t.get('type', 'audio') not in ('audio', 'midi'):
+            raise ValueError('Unknown track type')
         if t.get('color', TRACK_COLORS[0]) not in TRACK_COLORS:
             raise ValueError('Unknown track color')
         found = validate_chain(t.get('devices', []))
@@ -74,15 +76,28 @@ def new(store):
     return commit(store, s)
 
 
-def track(name):
-    return {'id': uuid.uuid4().hex, 'name': name, 'volume': 1.0, 'pan': 0.0, 'mute': False, 'solo': False, 'devices': []}
+def track(name, kind='audio'):
+    return {'id': uuid.uuid4().hex, 'name': name, 'type': kind, 'volume': 1.0, 'pan': 0.0, 'mute': False, 'solo': False, 'devices': []}
 
 
 def change(store, key, action, target=None, **v):
     s = copy.deepcopy(reopen(store, key))
     s['parent'] = key
     if action == 'add_track':
-        s['tracks'].append(track(v['name']))
+        s['tracks'].append(track(v['name'], v.get('kind', 'audio')))
+    elif action == 'remove_track':
+        if target not in {t['id'] for t in s['tracks']}:
+            raise ValueError('Select a track to remove')
+        s['tracks'] = [t for t in s['tracks'] if t['id'] != target]
+        a = ar.reopen(store, s['arrangement'])
+        removed = {cid for cid, track_id in s['membership'].items() if track_id == target}
+        if removed:
+            a['parent'] = s['arrangement']
+            a['clips'] = [clip for clip in a['clips'] if clip['id'] not in removed]
+            s['arrangement'] = ar.commit(store, a)
+            s['membership'] = {cid: tid for cid, tid in s['membership'].items() if cid not in removed}
+        if 'midi_clips' in s:
+            s['midi_clips'] = [clip for clip in s['midi_clips'] if clip['track_id'] != target]
     elif action == 'tempo':
         s['tempo'] = v['bpm']
     elif action == 'import_midi':
@@ -145,16 +160,20 @@ def waveform(store, clip, bins=96):
             for part in [samples[i*len(samples)//count:(i+1)*len(samples)//count]]]
 
 
+def mix_gains(track, any_solo):
+    gain = 0 if track['mute'] or (any_solo and not track['solo']) else track['volume']
+    return gain * (1 - max(0, track['pan'])), gain * (1 + min(0, track['pan']))
+
+
 def effective(store, key):
     s = reopen(store, key)
     a = validate(store, s)
     tracks = {t['id']: t for t in s['tracks']}
     solo = any(t['solo'] for t in tracks.values())
     for c in a['clips']:
-        t = tracks[s['membership'][c['id']]]
-        gain = 0 if t['mute'] or (solo and not t['solo']) else t['volume']
-        c['left'] *= gain * (1 - max(0, t['pan']))
-        c['right'] *= gain * (1 + min(0, t['pan']))
+        left, right = mix_gains(tracks[s['membership'][c['id']]], solo)
+        c['left'] *= left
+        c['right'] *= right
     a['parent'] = s['arrangement']
     return a
 

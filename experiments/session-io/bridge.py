@@ -3,6 +3,7 @@ import ctypes as C
 import struct
 from pathlib import Path
 from placement import ws, cs, origin
+from devices import CATALOG
 from sample_rate import TIMELINE_RATE, DEVICE_RATES, convert_frames, resample
 
 
@@ -21,6 +22,11 @@ class NativeStatus(C.Structure):
                 ('take', C.c_int32), ('playing', C.c_int32), ('failed', C.c_int32)]
 
 
+EFFECT_KINDS = {'gain': 1, 'model12_gain': 1,
+                'high_shelf': 2, 'model12_high_eq': 2,
+                'compressor': 3, 'model12_compressor': 3}
+
+
 def library(path):
     lib = C.CDLL(str(Path(path).resolve()))
     ptr, u, f, i64 = C.c_void_p, C.c_uint32, C.POINTER(C.c_float), C.c_int64
@@ -37,6 +43,11 @@ def library(path):
     bind('mp_read_status', [ptr, C.POINTER(NativeStatus)], C.c_int)
     bind('mp_stop_pending', [ptr], C.c_int)
     bind('mp_disconnect_quiesced', [ptr], None)
+    if hasattr(lib, 'mp_prepare_graph'):
+        bind('mp_prepare_graph', [*lib.mp_prepare.argtypes, C.c_int, C.POINTER(u), u, i64], ptr)
+        bind('mp_track_effect', [ptr, u, u, C.c_int, C.c_float, C.c_int, C.c_int], C.c_int)
+        bind('mp_track_mix', [ptr, u, C.c_float, C.c_float, C.c_int], C.c_int)
+        bind('mp_track_peaks', [ptr, u, f, f], C.c_int)
     return lib
 
 
@@ -58,7 +69,10 @@ class Prepared:
         self.output = None
         self.store, self.key, self.lib = store, key, library(libpath)
         ws.ar.integer(capacity, 1, rate * 30)
-        a = ws.effective(store, key)
+        self.live_graph = hasattr(self.lib, 'mp_prepare_graph')
+        state = ws.reopen(store, key) if self.live_graph else None
+        a = ws.ar.reopen(store, state['arrangement']) if self.live_graph else ws.effective(store, key)
+        self.track_indices = {track['id']: i for i, track in enumerate(state['tracks'])} if state else {}
         for clip in a['clips']:
             if 'take' in clip:
                 origin(store, clip)
@@ -80,7 +94,13 @@ class Prepared:
             placements.append(Placement(index, source, length, position, clip['left'], clip['right']))
         clips = (Placement * len(placements))(*placements)
         args = (key.encode('ascii'), source_array, len(sources), clips, len(clips), capacity)
-        if rate == TIMELINE_RATE:
+        if self.live_graph:
+            route = (C.c_uint32 * len(clips))(*(self.track_indices[state['membership'][clip['id']]]
+                                               for clip in a['clips']))
+            end = max((clip['position'] + clip['length'] for clip in state.get('midi_clips', [])), default=0)
+            self.handle = self.lib.mp_prepare_graph(*args, rate, route, len(self.track_indices),
+                                                   convert_frames(end, TIMELINE_RATE, rate))
+        elif rate == TIMELINE_RATE:
             self.handle = self.lib.mp_prepare(*args)
         else:
             prepare = self.lib.mp_prepare_rate
@@ -90,6 +110,46 @@ class Prepared:
         if not self.handle:
             raise ValueError('native prepare rejected workspace')
         self.saved = None
+        if self.live_graph:
+            try:
+                self.update_mix(state, setup=True)
+                for track in state['tracks']:
+                    for slot, node in enumerate(track.get('devices', [])):
+                        self.update_effect(track['id'], slot, node, setup=True)
+            except Exception:
+                self.close()
+                raise
+
+    def update_effect(self, track, slot, node, *, setup=False):
+        kind = EFFECT_KINDS.get(node['type'])
+        if kind is None:
+            return
+        spec = CATALOG[node['type']]
+        value = 10 ** (node['parameters'][spec.parameter] / 20)
+        if not self.lib.mp_track_effect(self.require(), self.track_indices[track], slot, kind,
+                                        value, node['bypassed'], setup):
+            raise RuntimeError('Audio engine could not accept the effect change')
+
+    def update_mix(self, state, previous=None, *, setup=False):
+        solo = any(track['solo'] for track in state['tracks'])
+        old = {}
+        if previous is not None:
+            old_solo = any(track['solo'] for track in previous['tracks'])
+            old = {track['id']: ws.mix_gains(track, old_solo) for track in previous['tracks']}
+        for track in state['tracks']:
+            identity = track['id']
+            gains = ws.mix_gains(track, solo)
+            if gains != old.get(identity) and not self.lib.mp_track_mix(
+                    self.require(), self.track_indices[identity], *gains, setup):
+                raise RuntimeError('Audio engine could not accept the mix change')
+
+    def peaks(self, track):
+        index = self.track_indices.get(track)
+        if index is None:
+            return 0., 0.
+        first, second = C.c_float(), C.c_float()
+        self.lib.mp_track_peaks(self.require(), index, C.byref(first), C.byref(second))
+        return first.value, second.value
 
     def require(self):
         if not self.handle:

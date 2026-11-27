@@ -41,7 +41,7 @@ class MixWorkspace:
         self.mix_list.heading('#0', text='Track')
         for column in columns:
             self.mix_list.heading(column, text=column.title())
-            self.mix_list.column(column, width=118, anchor='center')
+            self.mix_list.column(column, width=126, anchor='center')
         self.mix_list.pack(fill='both', expand=True)
         self.mix_list.bind('<<TreeviewSelect>>', lambda _: self.load_mix())
         row = ttk.Frame(self.mixer)
@@ -75,7 +75,7 @@ class MixWorkspace:
         self.chain.heading('#0', text='Signal order')
         self.chain.heading('parameter', text='Setting')
         self.chain.heading('state', text='State')
-        self.chain.column('state', width=118)
+        self.chain.column('state', width=126)
         self.chain.pack(fill='both', expand=True, pady=8)
         self.chain.bind('<<TreeviewSelect>>', lambda _: self.load_device())
         tools = ttk.Frame(self.devices)
@@ -90,6 +90,17 @@ class MixWorkspace:
         for label, fn in [('Move up', lambda: self.move(-1)), ('Move down', lambda: self.move(1)),
                           ('Remove', self.remove)]:
             ttk.Button(tools, text=label, command=lambda action=fn: self.editor.safe(action)).pack(side='right', padx=3)
+        live = ttk.Frame(self.devices)
+        live.pack(fill='x', pady=(6, 0))
+        self.meters = {}
+        for name in ('Input', 'Output'):
+            ttk.Label(live, text=name).pack(side='left', padx=(0, 4))
+            meter = ttk.Progressbar(live, maximum=1, length=85)
+            meter.pack(side='left', padx=(0, 5))
+            value = ttk.Label(live, width=12)
+            value.pack(side='left', padx=(0, 8))
+            self.meters[name] = meter, value
+
         preview = ttk.LabelFrame(self.devices, text='Offline track preview', padding=8)
         preview.pack(fill='x', pady=(12, 0))
         ttk.Label(preview, text='Preview-ready devices render here. Settings-only controls save values for future processing.').pack(anchor='w')
@@ -112,7 +123,7 @@ class MixWorkspace:
                                  values=(f'{track["volume"]:.0%}', f'{track["pan"]:+.2f}',
                                          'On' if track['mute'] else '', 'On' if track['solo'] else '',
                                          len(track.get('devices', []))))
-        current = previous[0] if previous else self.editor.labels[self.editor.track.get()]
+        current = previous[0] if previous else self.editor.labels.get(self.editor.track.get(), '')
         if self.mix_list.exists(current):
             self.mix_list.selection_set(current)
         self.load_mix()
@@ -149,7 +160,12 @@ class MixWorkspace:
 
     def refresh_chain(self, select=None):
         selected = self.chain.selection()
-        track = self.tracks[self.track.get()]
+        track = self.tracks.get(self.track.get())
+        self.update_meters()
+        if track is None:
+            self.chain.delete(*self.chain.get_children())
+            self.load_device()
+            return
         if self.preview_source != (self.editor.key, track['id']):
             self.invalidate_preview()
         self.chain.delete(*self.chain.get_children())
@@ -157,7 +173,7 @@ class MixWorkspace:
             spec = CATALOG[node['type']]
             self.chain.insert('', 'end', iid=node['id'], text=f'{index}. {spec.name}',
                               values=(f'{node["parameters"][spec.parameter]:+.1f} {spec.unit}',
-                                      'Bypassed' if node['bypassed'] else 'Preview ready' if node['type'] in STAGES else 'Settings only'))
+                                      'Bypassed' if node['bypassed'] else 'Live + preview' if node['type'] in STAGES else 'Settings only'))
         identity = select or (selected[0] if selected else None)
         if identity and self.chain.exists(identity):
             self.chain.selection_set(identity)
@@ -167,7 +183,7 @@ class MixWorkspace:
 
     def selected_device(self):
         selected = self.chain.selection()
-        return next((node for node in self.tracks[self.track.get()].get('devices', [])
+        return next((node for node in self.tracks.get(self.track.get(), {}).get('devices', [])
                      if selected and node['id'] == selected[0]), None)
 
     def load_device(self):
@@ -182,7 +198,17 @@ class MixWorkspace:
         else:
             self.parameter_label.config(text='Select a device')
 
+    def update_meters(self):
+        track = self.tracks.get(self.track.get())
+        transport = self.editor.transport
+        peaks = transport.peaks(track['id']) if transport and track else (0., 0.)
+        for (meter, label), peak in zip(self.meters.values(), peaks):
+            meter['value'] = min(1., peak)
+            label.configure(text=self.db(peak))
+
     def edit(self, operation, identity=None, **fields):
+        if self.track.get() not in self.tracks:
+            raise ValueError('Add a track in Arrangement first')
         track = self.tracks[self.track.get()]['id']
         self.editor.mutate('track_devices', track, operation=operation, device_id=identity, **fields)
         self.refresh()
@@ -225,6 +251,8 @@ class MixWorkspace:
     def render(self):
         if self.preview_job:
             return
+        if self.track.get() not in self.tracks:
+            raise ValueError('Add a track in Arrangement first')
         key, track = self.editor.key, self.tracks[self.track.get()]['id']
         self.invalidate_preview()
         self.preview_status.config(text='Rendering…')
@@ -236,7 +264,7 @@ class MixWorkspace:
             self.window.after(40, lambda: self.poll_preview(key, track))
             return
         job, self.preview_job = self.preview_job, None
-        if (key, track) != (self.editor.key, self.tracks[self.track.get()]['id']):
+        if (key, track) != (self.editor.key, self.tracks.get(self.track.get(), {}).get('id')):
             return
         try:
             dry, processed = job.result()
@@ -251,7 +279,7 @@ class MixWorkspace:
 
     @staticmethod
     def db(peak):
-        return f'{20 * math.log10(peak):+.1f} {spec.unit}FS' if peak else 'silence'
+        return f'{20 * math.log10(peak):+.1f} dBFS' if peak else 'silence'
 
     def write_preview(self):
         if self.preview_data is None:

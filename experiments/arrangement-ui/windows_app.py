@@ -13,11 +13,13 @@ import uuid
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
 
-from workflow import WorkflowEditor, ar
+from workflow import WorkflowEditor, ar, ws
 import arrangement_view
 from midi_regions import MAX_BYTES
 from mininova_rows import PROFILE as MININOVA, ROWS
-from workspace import TRACK_COLORS, COLOR_NAMES
+from workspace import TRACK_COLORS
+from devices import CATALOG
+from bridge import EFFECT_KINDS
 from hardware import MappingPanel
 from notes_desktop import DesktopNotes
 from mix_workspace import MixWorkspace
@@ -80,6 +82,9 @@ class WindowsEditor(WorkflowEditor):
     def __init__(self, root, store, assets):
         self.ruler_mode = tk.StringVar(master=root, value='Time')
         self.playhead = 0
+        self.lane_widgets = []
+        self.midi_effects = {}
+        self.midi_effect_timer = None
         self.timeline_scale = 1
         self.timeline_end = 0
         self.assets = assets
@@ -94,17 +99,10 @@ class WindowsEditor(WorkflowEditor):
         super().__init__(root, store, assets / 'arrangement-worker.exe',
                          transport_library=assets / 'session_bridge.dll')
         self.root.title('Music Project | Arrangement')
-        self.info.pack_forget()
-        self.snapshot.pack_forget()
-        ttk.Button(self.session_bar, text='Import MIDI', command=lambda: self.safe(self.import_midi)).pack(side='left', padx=3)
-        colors = ttk.Menubutton(self.track_bar, text='Track color')
-        palette = tk.Menu(colors, tearoff=False)
-        for name, color in zip(COLOR_NAMES, TRACK_COLORS):
-            palette.add_command(label=name, command=lambda value=color: self.safe(lambda: self.set_color(value)))
-        colors.config(menu=palette)
-        colors.pack(side='left', padx=6)
-        self.tracks.bind('<<ComboboxSelected>>', lambda _: self.change_track_selection())
-        self.root.minsize(920, 500)
+        for widget in (self.info, self.snapshot, self.session_bar, self.track_bar, self.edit_bar):
+            widget.pack_forget()
+        self.build_menu()
+        self.root.minsize(810, 500)
         self.status.config(text='Choose an audio device in Audio Settings.')
         self.devices = []
         self.audio_window = None
@@ -124,30 +122,47 @@ class WindowsEditor(WorkflowEditor):
         self.reports_dir.mkdir(exist_ok=True)
         revision = assets.parent / 'BUILD-REVISION.txt'
         self.revision = revision.read_text(encoding='utf-8-sig').strip() if revision.exists() else 'source'
-        nav = ttk.Frame(root, padding=(8, 6))
-        nav.pack(fill='x', before=root.winfo_children()[0])
-        ttk.Label(nav, text='Arrangement', font=('Segoe UI', 13, 'bold')).pack(side='left', padx=(4, 12))
-        ttk.Button(nav, text='Mixer', command=lambda: self.open_mix(0)).pack(side='left', padx=3)
-        ttk.Button(nav, text='Devices', command=lambda: self.open_mix(1)).pack(side='left', padx=3)
-        ttk.Button(nav, text='Audio Settings', command=lambda: self.open_audio(0)).pack(side='left', padx=4)
-        ttk.Button(nav, text='Diagnostics', command=lambda: self.open_audio(1)).pack(side='left', padx=4)
-        ttk.Button(nav, text='Hardware Settings', command=lambda: self.open_audio(2)).pack(side='left', padx=4)
-        ttk.Button(nav, text='Notes', command=self.open_notes).pack(side='left', padx=4)
-        transport = ttk.Menubutton(nav, text='Transport')
-        menu = tk.Menu(transport, tearoff=False)
-        for action in TRANSPORT:
-            menu.add_command(label=action, command=lambda command=action: self.safe(lambda: self.midi_transport(command)))
-        menu.add_separator()
-        menu.add_command(label='Copy snapshot ID', command=self.copy_snapshot)
-        menu.add_command(label='Capture microphone…', command=lambda: self.safe(lambda: self.open_arrangement_capture('Record audio')))
-        menu.add_command(label='Capture computer output…', command=lambda: self.safe(lambda: self.open_arrangement_capture('Record computer output')))
-        transport.config(menu=menu)
-        transport.pack(side='left', padx=4)
-        ttk.Button(nav, text='Scan for updates', command=lambda: self.scan_updates(interactive=True)).pack(side='left', padx=4)
         if getattr(sys, 'frozen', False) and self.revision != 'source':
             self.update_timer = self.root.after(5000, self.scan_updates)
         else:
             self.update_timer = None
+
+    def build_menu(self):
+        bar = tk.Menu(self.root)
+        self.root.configure(menu=bar)
+        groups = {
+            'File': [('New arrangement', self.new), ('Open snapshot…', self.open),
+                     ('Copy snapshot ID', self.copy_snapshot), None,
+                     ('Import WAV…', self.import_audio), ('Import MIDI…', self.import_midi),
+                     ('Export WAV…', self.export)],
+            'Edit': [('Undo', self.back), ('Redo', self.next), None,
+                     *((label, lambda name=action: self.edit(name)) for label, action in (
+                         ('Move clip…', 'move'), ('Trim clip…', 'trim'), ('Split clip…', 'split'),
+                         ('Duplicate clip…', 'duplicate'), ('Remove clip', 'remove'),
+                         ('Assign clip to selected track', 'assign')))],
+            'View': [('Mixer', lambda: self.open_mix(0)), ('Devices', lambda: self.open_mix(1)),
+                     ('Notes', self.open_notes)],
+            'Transport': [(action, lambda name=action: self.midi_transport(name))
+                          for action in (*TRANSPORT, 'Nearest bar', 'Go to end')],
+            'Capture': [('Record input 1', lambda: self.midi_transport('Record')),
+                        ('Microphone…', lambda: self.open_arrangement_capture('Record audio')),
+                        ('Computer output…', lambda: self.open_arrangement_capture('Record computer output'))],
+            'Settings': [('Audio Settings', lambda: self.open_audio(0)),
+                         ('Hardware Settings', lambda: self.open_audio(2)),
+                         ('Diagnostics', lambda: self.open_audio(1)),
+                         ('Microphones', lambda: self.open_audio(3)),
+                         ('Effects test', lambda: self.open_audio(4))],
+            'Help': [('Scan for updates', lambda: self.scan_updates(interactive=True))],
+        }
+        for title, actions in groups.items():
+            menu = tk.Menu(bar, tearoff=False)
+            for action in actions:
+                if action is None:
+                    menu.add_separator()
+                else:
+                    label, callback = action
+                    menu.add_command(label=label, command=lambda fn=callback: self.safe(fn))
+            bar.add_cascade(label=title, menu=menu)
 
     def copy_snapshot(self):
         self.root.clipboard_clear()
@@ -155,12 +170,26 @@ class WindowsEditor(WorkflowEditor):
         self.status.config(text='Snapshot ID copied')
 
     def add_transport_controls(self):
-        bar = ttk.Frame(self.root, padding=(8, 8))
-        bar.pack(fill='x', before=self.canvas.master)
-        for action in ('Return to start', 'Play', 'Pause', 'Stop', 'Record'):
-            label = {'Return to start': 'To start', 'Record': 'Record input 1'}.get(action, action)
-            ttk.Button(bar, text=label, width=14 if action == 'Record' else 8,
-                       command=lambda name=action: self.safe(lambda: self.midi_transport(name))).pack(side='left', padx=3)
+        bar = ttk.LabelFrame(self.root, text='Transport', padding=(10, 8))
+        bar.pack(fill='x', before=self.canvas.master, padx=8, pady=8)
+        buttons = (('Return to start', '│◀  Start'), ('Play / Pause', '▶  Play'),
+                   ('Stop', '■  Stop'), ('Nearest bar', '│  Nearest bar'),
+                   ('Go to end', '▶│  End'), ('Record', '●  Record'))
+        for action, label in buttons:
+            button = ttk.Button(bar, text=label, width=13 if action == 'Nearest bar' else 9,
+                                command=lambda name=action: self.safe(lambda: self.midi_transport(name)))
+            button.pack(side='left', padx=(0, 4))
+            if action == 'Play / Pause':
+                self.play_button = button
+        heading = ttk.Frame(self.root, padding=(8, 1))
+        heading.pack(fill='x', before=self.canvas.master)
+        ttk.Label(heading, text='Arrangement', font=('Segoe UI', 13, 'bold')).pack(side='left', padx=(0, 10))
+        add_track = ttk.Menubutton(heading, text='＋', width=3)
+        types = tk.Menu(add_track, tearoff=False)
+        for kind in ('Audio', 'MIDI'):
+            types.add_command(label=f'{kind} track', command=lambda name=kind: self.safe(lambda: self.add_typed(name)))
+        add_track.configure(menu=types)
+        add_track.pack(side='left')
         self.seek_frame = tk.StringVar(value='0')
         self.transport_status = ttk.Label(bar, width=21)
         self.transport_status.pack(side='left', padx=10)
@@ -177,6 +206,41 @@ class WindowsEditor(WorkflowEditor):
                                      initialvalue=self.state.get('tempo', 120), minvalue=30, maxvalue=300)
         if bpm is not None and bpm != self.state.get('tempo', 120):
             self.mutate('tempo', bpm=bpm)
+
+    def add_typed(self, label):
+        used = {track['name'] for track in self.state['tracks']}
+        number = next(i for i in range(1, 18) if f'{label} {i}' not in used)
+        self.mutate('add_track', name=f'{label} {number}', kind=label.lower())
+        self.select_track(self.state['tracks'][-1]['id'])
+
+    def remove_track(self, identity):
+        name = next(track['name'] for track in self.state['tracks'] if track['id'] == identity)
+        occupied = identity in self.state['membership'].values() or any(
+            clip['track_id'] == identity for clip in self.state.get('midi_clips', []))
+        if occupied and not messagebox.askyesno(
+                'Remove track', f'Remove {name} and its clips from this arrangement? Use Edit → Undo to restore them.',
+                parent=self.root):
+            return
+        self.mutate('remove_track', identity)
+
+    def set_lane_control(self, identity, **fields):
+        track = next(track for track in self.state['tracks'] if track['id'] == identity)
+        if any(track.get(key) != value for key, value in fields.items()):
+            self.safe(lambda: self.mutate('track_controls', identity, **fields))
+
+    def cycle_color(self, identity, color):
+        index = TRACK_COLORS.index(color)
+        self.set_lane_control(identity, color=TRACK_COLORS[(index+1) % len(TRACK_COLORS)])
+
+    def selected_track_id(self):
+        identity = self.labels.get(self.track.get())
+        if identity is None:
+            raise ValueError('Add a track first with the + button')
+        return identity
+
+    def import_audio(self):
+        self.selected_track_id()
+        super().import_audio()
 
     def set_color(self, color):
         self.mutate('track_controls', self.labels[self.track.get()], color=color)
@@ -195,7 +259,7 @@ class WindowsEditor(WorkflowEditor):
         if path:
             with Path(path).open('rb') as stream:
                 data = stream.read(MAX_BYTES+1)
-            self.mutate('import_midi', track_id=self.labels[self.track.get()], position=self.playhead,
+            self.mutate('import_midi', track_id=self.selected_track_id(), position=self.playhead,
                         name=Path(path).name, data=data)
             self.status.config(text='MIDI region added • MIDI playback is pending')
 
@@ -205,13 +269,16 @@ class WindowsEditor(WorkflowEditor):
 
     def show_transport(self, state):
         self.playhead = state['position']
+        self.play_button.configure(text='Ⅱ  Pause' if state['playing'] else '▶  Play')
+        if self.mix_window and self.mix_window.window.winfo_exists():
+            self.mix_window.update_meters()
         mode = 'Playing' if state['playing'] else 'Stopped'
         self.transport_status.config(text=f'{arrangement_view.clock_text(self.playhead)}   {mode}')
         arrangement_view.draw_playhead(self)
 
     def click_ruler(self, event):
         location = self.canvas.canvasx(event.x) - arrangement_view.HEADER
-        self.seek_frame.set(str(max(0, min(self.timeline_end, round(location / self.timeline_scale)))))
+        self.seek_frame.set(str(max(0, min(self.content_end if self.transport else self.timeline_end, round(location / self.timeline_scale)))))
         self.seek()
 
     def seek(self):
@@ -221,7 +288,7 @@ class WindowsEditor(WorkflowEditor):
             super().seek()
 
     def play(self):
-        start = self.playhead
+        start = min(self.playhead, self.content_end)
         if self.transport is None and start:
             self.seek_frame.set(str(start))
             self.prepare_transport()
@@ -233,8 +300,72 @@ class WindowsEditor(WorkflowEditor):
         if self.transport is None:
             self.show_transport({'position': 0, 'playing': False})
 
+    def mutate(self, action, target=None, **values):
+        if self.recording:
+            raise ValueError('Finish recording before editing the arrangement')
+        updating_effect = action == 'track_devices' and values.get('operation') == 'update'
+        live = self.transport and self.transport.live_graph
+        if not live or not (action in ('track_controls', 'track_volumes', 'tempo') or updating_effect):
+            return super().mutate(action, target, **values)
+        if self.job is not None:
+            raise ValueError('Finish the current export before editing')
+        key = ws.change(self.store, self.key, action, target, **values)
+        updated = ws.reopen(self.store, key)
+        error = None
+        try:
+            if updating_effect:
+                track = next(track for track in updated['tracks'] if track['id'] == target)
+                slot, node = next((slot, node) for slot, node in enumerate(track['devices'])
+                                  if node['id'] == values['device_id'])
+                self.transport.update_effect(target, slot, node)
+            else:
+                self.transport.update_mix(updated, self.state)
+            self.transport.key = key
+        except RuntimeError as exc:
+            error = exc
+            self.reset_transport()
+        self.key = key
+        self.forward.clear()
+        self.refresh()
+        if error:
+            self.status.config(text=f'{error}. Settings saved. Press Play to resume.')
+
+    def effect_targets(self):
+        for track in self.state['tracks']:
+            for slot, node in enumerate(track.get('devices', []), 1):
+                if node['type'] in EFFECT_KINDS:
+                    spec = CATALOG[node['type']]
+                    name = f'{track["name"]} • {slot}. {spec.name} / {spec.label}'
+                    yield name, f'effect:{track["id"]}:{node["id"]}'
+
+    def queue_midi_effect(self, target, value):
+        if target not in dict(self.effect_targets()).values():
+            return False
+        self.midi_effects[target] = value
+        if self.midi_effect_timer is None:
+            self.midi_effect_timer = self.root.after(100, lambda: self.safe(self.apply_midi_effects))
+        return True
+
+    def apply_midi_effects(self):
+        changes, self.midi_effects = self.midi_effects, {}
+        self.midi_effect_timer = None
+        if self.recording or self.job:
+            return
+        for target, amount in changes.items():
+            _, identity, device = target.split(':')
+            track = next((track for track in self.state['tracks'] if track['id'] == identity), None)
+            node = next((node for node in (track or {}).get('devices', []) if node['id'] == device), None)
+            if node and node['type'] in EFFECT_KINDS:
+                spec = CATALOG[node['type']]
+                value = round(spec.low + amount * (spec.high - spec.low), 2)
+                if node['parameters'][spec.parameter] != value:
+                    self.mutate('track_devices', identity, operation='update', device_id=device,
+                                parameters={spec.parameter: value}, bypassed=node['bypassed'])
+
     def refresh(self):
         super().refresh()
+        if getattr(self, 'audio_window', None) and self.audio_window.winfo_exists():
+            self.mapping.refresh_targets()
         if hasattr(self, 'tempo_button'):
             self.tempo_button.config(text=f'{self.state.get("tempo", 120)} BPM')
         if self.mix_window and self.mix_window.window.winfo_exists():
@@ -257,7 +388,7 @@ class WindowsEditor(WorkflowEditor):
         if self.capture_window and self.capture_window.window.winfo_exists():
             self.capture_window.window.lift()
             return
-        workspace, track = self.key, self.labels[self.track.get()]
+        workspace, track = self.key, self.selected_track_id()
         self.capture_window = CaptureDialog(self, self.root, mode,
             lambda path, report: self.import_capture(path, report, workspace, track), limit=30)
 
@@ -503,8 +634,15 @@ class WindowsEditor(WorkflowEditor):
         else:
             offsets = {'Rewind': -5 * ar.RATE, 'Fast-forward': 5 * ar.RATE}
             current = self.transport.status()['position'] if self.transport else self.playhead
-            end = self.timeline_end
-            frame = 0 if action == 'Return to start' else max(0, min(end, current + offsets[action]))
+            end = self.content_end
+            if action == 'Return to start':
+                frame = 0
+            elif action == 'Go to end':
+                frame = end
+            elif action == 'Nearest bar':
+                frame = arrangement_view.nearest_bar(current, self.state.get('tempo', 120), end)
+            else:
+                frame = max(0, min(end, current + offsets[action]))
             self.seek_frame.set(str(frame))
             self.seek()
 
@@ -516,6 +654,7 @@ class WindowsEditor(WorkflowEditor):
         return super().prepare_transport()
 
     def start_recording(self, *, place=True, microphone=False, note_receiver=None):
+        track = self.selected_track_id() if place else self.labels.get(self.track.get())
         if not self.output_config:
             raise ValueError('Scan for audio devices and select ASIO / Model Mixer ASIO')
         if self.job or self.recording or self.update_job:
@@ -553,7 +692,7 @@ class WindowsEditor(WorkflowEditor):
                 command=lambda: self.safe(lambda: self.request_recording_stop(stop_file)))
             self.stop_recording_button.pack(pady=(0, 14))
         window.grab_set()
-        self.recording = process, folder, log, window, self.key, self.labels[self.track.get()], place, self.output_config, microphone, note_receiver
+        self.recording = process, folder, log, window, self.key, track, place, self.output_config, microphone, note_receiver
         self.root.after(100, lambda: self.safe(self.poll_recording))
 
     def request_recording_stop(self, stop_file):
@@ -662,6 +801,9 @@ class WindowsEditor(WorkflowEditor):
         if not self.job and not self.recording and self.update_timer is not None:
             self.root.after_cancel(self.update_timer)
             self.update_timer = None
+        if not self.job and not self.recording and self.midi_effect_timer is not None:
+            self.root.after_cancel(self.midi_effect_timer)
+            self.apply_midi_effects()
         if not self.job and not self.recording:
             self.update_pool.shutdown(wait=False)
         if not self.job and not self.recording and self.audio_window and self.audio_window.winfo_exists():
@@ -685,7 +827,18 @@ def main():
             editor.draw()
             if not editor.canvas.find_withtag('ruler') or not editor.canvas.find_withtag('playhead'):
                 raise RuntimeError('Arrangement ruler or playhead did not render')
-            editor.set_color(TRACK_COLORS[2])
+            editor.set_lane_control(editor.selected_track_id(), color=TRACK_COLORS[2])
+            editor.add_typed('MIDI')
+            midi = editor.selected_track_id()
+            if editor.state['tracks'][-1]['type'] != 'midi' or len(editor.lane_widgets) != 4:
+                raise RuntimeError('Track controls or MIDI track creation did not load')
+            editor.remove_track(midi)
+            if len(editor.state['tracks']) != 1:
+                raise RuntimeError('Track removal failed')
+            editor.back()
+            if len(editor.state['tracks']) != 2:
+                raise RuntimeError('Track removal was not reversible')
+            editor.next()
             editor.open_mix(0)
             root.update_idletasks()
             if not editor.mix_window.mix_list.get_children():

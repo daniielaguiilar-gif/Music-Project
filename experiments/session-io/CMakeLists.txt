@@ -19,6 +19,8 @@ endforeach()
 add_library(session_bridge SHARED bridge.cpp)
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
+  add_test(NAME bridge_checks COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/bridge_checks.py" "$<TARGET_FILE:session_bridge>")
   add_test(NAME recording_checks COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/recording_checks.py" "$<TARGET_FILE:session_bridge>")
 endif()

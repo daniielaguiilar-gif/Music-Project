@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -14,14 +15,46 @@
 namespace mp {
 using Frame = std::int64_t;
 struct Media { std::string revision; std::vector<float> mono; };
-struct Clip { std::size_t media; Frame source, length, position; float left, right; };
-struct Session { int rate; std::string context; std::vector<Media> media; std::vector<Clip> clips; };
+struct Clip { std::size_t media; Frame source, length, position; float left, right; std::size_t track=0; };
+struct Session { int rate; std::string context; std::vector<Media> media; std::vector<Clip> clips; std::size_t tracks=0; Frame arrangementEnd=0; };
+
+struct Effect {
+    int kind=0;
+    float value=1;
+    bool bypass=false;
+    double memory[2]{};
+    float process(float input, unsigned ch, double smooth) noexcept {
+        if (bypass || !kind) return input;
+        if (kind==1) return input*value;
+        auto& level=memory[ch];
+        if (kind==2) {
+            level+=smooth*(input-level);
+            return float(level+(input-level)*value);
+        }
+        const double magnitude=std::abs(input);
+        level+=(magnitude>level ? smooth : smooth*.025)*(magnitude-level);
+        return level>value ? float(input*std::pow(value/level,.75)) : input;
+    }
+};
+
+struct Track {
+    float left=1, right=1;
+    std::array<Effect,16> effects{};
+    std::size_t effectCount=0;
+    float inputPeak=0, outputPeak=0;
+};
 
 class Engine {
 public:
     explicit Engine(Session session) : state(std::move(session)) {
         if (state.rate < 8000 || state.rate > 192000 || state.context.empty())
             throw std::invalid_argument("invalid session");
+        if (state.tracks>16 || state.arrangementEnd<0)
+            throw std::invalid_argument("invalid track graph");
+        tracks.resize(state.tracks);
+        end=state.arrangementEnd;
+        shelf=1-std::pow(.91,48000.0/state.rate);
+        follower=1-std::pow(.92,48000.0/state.rate);
         for (const auto& m : state.media) {
             if (m.revision.empty() || m.mono.size() > std::size_t(std::numeric_limits<Frame>::max()))
                 throw std::invalid_argument("invalid media");
@@ -29,7 +62,7 @@ public:
                 throw std::invalid_argument("invalid media sample");
         }
         for (const auto& c : state.clips) {
-            if (c.media >= state.media.size() || c.source < 0 || c.length <= 0 || c.position < 0 ||
+            if ((state.tracks && c.track>=state.tracks) || c.media >= state.media.size() || c.source < 0 || c.length <= 0 || c.position < 0 ||
                 c.position > std::numeric_limits<Frame>::max() - c.length ||
                 !std::isfinite(c.left) || !std::isfinite(c.right) || std::abs(c.left)>4 || std::abs(c.right)>4)
                 throw std::invalid_argument("invalid clip");
@@ -41,6 +74,29 @@ public:
     Frame position() const noexcept { return cursor; }
     Frame duration() const noexcept { return end; }
     bool isPlaying() const noexcept { return playing; }
+    bool setMix(std::size_t track,float left,float right) noexcept {
+        if (track>=tracks.size() || !std::isfinite(left) || !std::isfinite(right) ||
+            left<0 || left>1 || right<0 || right>1) return false;
+        tracks[track].left=left;
+        tracks[track].right=right;
+        return true;
+    }
+    bool setEffect(std::size_t track,std::size_t slot,int kind,float value,bool bypass) noexcept {
+        if (track>=tracks.size() || slot>=16 || kind<0 || kind>3 ||
+            !std::isfinite(value) || value<=0 || value>4) return false;
+        auto& effect=tracks[track].effects[slot];
+        if (effect.kind!=kind || effect.bypass!=bypass) effect=Effect{};
+        effect.kind=kind;
+        effect.value=value;
+        effect.bypass=bypass;
+        if (kind) tracks[track].effectCount=std::max(tracks[track].effectCount,slot+1);
+        return true;
+    }
+    std::pair<float,float> peaks(std::size_t track) const noexcept {
+        if (track>=tracks.size()) return {};
+        return {tracks[track].inputPeak,tracks[track].outputPeak};
+    }
+    std::size_t trackCount() const noexcept { return tracks.size(); }
     bool setLoop(Frame first, Frame last) noexcept {
         if (first < 0 || first >= last || last > end) return false;
         lo=first; hi=last; looping=true;
@@ -54,10 +110,11 @@ public:
             else if (cursor==end) cursor=0;
             playing=end>0;
         } else if (action=="transport.pause") playing=false;
-        else if (action=="transport.stop") { playing=false; cursor=looping?lo:0; }
+        else if (action=="transport.stop") { playing=false; cursor=looping?lo:0; resetEffects(); }
         else if (action=="transport.seek") {
             if (value<0 || value>end || (looping && (value<lo || value>=hi))) return false;
             cursor=value;
+            resetEffects();
             if (cursor==end) playing=false;
         } else return false;
         return true;
@@ -66,21 +123,32 @@ public:
     bool pull(float* left, float* right, std::size_t n) noexcept {
         if (!left || !right || left==right) return false;
         std::fill_n(left,n,0.f); std::fill_n(right,n,0.f);
+        for (auto& track:tracks) { track.inputPeak=0; track.outputPeak=0; }
         std::size_t written=0;
         while (playing && written<n) {
             const Frame boundary=looping?hi:end;
             const Frame available=boundary-cursor;
             if (available<=0) { if(looping)cursor=lo; else playing=false; continue; }
-            const auto count=std::min<std::size_t>(n-written,std::size_t(available));
+            const auto count=std::min({n-written,std::size_t(available),scratchLeft.size()});
             const Frame last=cursor+Frame(count);
-            for (const auto& c:state.clips) {
-                const Frame a=std::max(cursor,c.position), b=std::min(last,c.position+c.length);
-                if (a>=b) continue;
-                const auto& samples=state.media[c.media].mono;
-                for(Frame f=a;f<b;++f) {
-                    float v=samples[std::size_t(c.source+(f-c.position))];
-                    auto ix=written+std::size_t(f-cursor);
-                    left[ix]+=v*c.left; right[ix]+=v*c.right;
+            if (tracks.empty()) sumClips(left+written,right+written,last,0);
+            for (std::size_t i=0;i<tracks.size();++i) {
+                auto& track=tracks[i];
+                std::fill_n(scratchLeft.data(),count,0.f);
+                std::fill_n(scratchRight.data(),count,0.f);
+                sumClips(scratchLeft.data(),scratchRight.data(),last,i);
+                for (std::size_t j=0;j<count;++j) {
+                    float l=scratchLeft[j], r=scratchRight[j];
+                    track.inputPeak=std::max({track.inputPeak,std::abs(l),std::abs(r)});
+                    for (std::size_t slot=0;slot<track.effectCount;++slot) {
+                        auto& effect=track.effects[slot];
+                        const double coefficient=effect.kind==2 ? shelf : follower;
+                        l=effect.process(l,0,coefficient);
+                        r=effect.process(r,1,coefficient);
+                    }
+                    track.outputPeak=std::max({track.outputPeak,std::abs(l),std::abs(r)});
+                    left[written+j]+=l*track.left;
+                    right[written+j]+=r*track.right;
                 }
             }
             cursor=last; written+=count;
@@ -90,7 +158,27 @@ public:
     }
     const Session& snapshot() const noexcept { return state; }
 private:
+    void sumClips(float* left,float* right,Frame last,std::size_t track) const noexcept {
+        for (const auto& c:state.clips) {
+            if (c.track!=track) continue;
+            const Frame a=std::max(cursor,c.position), b=std::min(last,c.position+c.length);
+            const auto& samples=state.media[c.media].mono;
+            for (Frame f=a;f<b;++f) {
+                const float value=samples[std::size_t(c.source+f-c.position)];
+                const auto index=std::size_t(f-cursor);
+                left[index]+=value*c.left;
+                right[index]+=value*c.right;
+            }
+        }
+    }
+    void resetEffects() noexcept {
+        for (auto& track:tracks)
+            for (auto& effect:track.effects) effect.memory[0]=effect.memory[1]=0;
+    }
     const Session state;
+    std::vector<Track> tracks;
+    std::array<float,4096> scratchLeft{}, scratchRight{};
+    double shelf=0,follower=0;
     Frame cursor=0,end=0,lo=0,hi=0;
     bool playing=false,looping=false;
 };

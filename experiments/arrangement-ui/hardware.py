@@ -462,6 +462,7 @@ class MappingPanel(ttk.Frame):
 
     def refresh_targets(self):
         self.targets = dict(self.editor.labels)
+        self.targets.update(self.editor.effect_targets())
         choices = (*self.targets, *EFFECT_TARGETS, *TRANSPORT)
         self.target['values'] = choices
         if self.target.get() not in choices:
@@ -523,6 +524,11 @@ class MappingPanel(ttk.Frame):
         if target in EFFECT_TARGETS:
             self.editor.effect_test.set_control(target, value)
             self.panel_detail.config(text=f'{label} → {target} • {value:.0%}. Use Hear processed to audition.')
+        elif target.startswith('effect:'):
+            if self.editor.queue_midi_effect(target, value):
+                self.panel_detail.config(text=f'{label} → arrangement effect • {value:.0%}')
+            else:
+                self.panel_detail.config(text=f'{label} is mapped to an effect outside this arrangement.')
         else:
             track = next((track for track in self.editor.state['tracks'] if track['id'] == target), None)
             if not track:
@@ -699,8 +705,9 @@ class MappingPanel(ttk.Frame):
         for action, saved in self.bindings.items():
             if saved == binding:
                 if action == 'Selected track volume' and not self.editor.recording:
-                    self.editor.volume.set(value / maximum)
-                    self.editor.status.config(text='MIDI volume set. Click Apply track to save.')
+                    identity = self.editor.labels.get(self.editor.track.get())
+                    if identity:
+                        self.editor.set_lane_control(identity, volume=round(value / maximum, 3))
                 elif action in TRANSPORT and value and not previous:
                     self.editor.safe(lambda: self.editor.midi_transport(action))
                 return

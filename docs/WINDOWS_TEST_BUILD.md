@@ -30,7 +30,7 @@ Mappings are saved locally per reported MIDI port and require that port to be co
 
 ## Private build updates
 
-Use **Scan for updates** from the arrangement window. To authenticate to the private repository, install [GitHub CLI](https://cli.github.com/) and sign in to the account that can access Music-Project using `gh auth login`. The app uses that existing login. It checks on startup and periodically while open. If an update is found, approve the download and launch. The app checks GitHub's artifact SHA-256 and installs the new build alongside earlier builds. Sessions remain in the same local directory. This build does not run an updater while Music Project is closed.
+Use **Help → Scan for updates** from the arrangement window. To authenticate to the private repository, install [GitHub CLI](https://cli.github.com/) and sign in to the account that can access Music-Project using `gh auth login`. The app uses that existing login. It checks on startup and periodically while open. If an update is found, approve the download and launch. The app checks GitHub's artifact SHA-256 and installs the new build alongside earlier builds. Sessions remain in the same local directory. This build does not run an updater while Music Project is closed.
 
 ## Visual mapping and effects audition
 
@@ -56,13 +56,13 @@ Open **Notes → New room**. Add a main recording, video or document and save. R
 - **Record video** selects a Windows camera and an optional microphone. Wait until the capture passes its opening state, then click Stop.
 - **Record computer output** records the selected Windows playback endpoint using WASAPI loopback. Select the same endpoint the browser or other app plays through. This captures the endpoint mix, including playback routed through the Model 12 when the app uses its Windows playback endpoint. Audio routed exclusively through ASIO and analog signals that never enter Windows playback are outside WASAPI loopback. Route those signals to a recording input to capture them.
 
-The Arrangement **Transport** menu also offers microphone and computer-output capture. An Arrangement capture is limited to 30 seconds and converted to the existing mono timeline format. The multichannel source is saved alongside it. Room recordings allow up to five minutes and preserve the original channels. Room items and their timestamp anchors are copied by shared-folder sync.
+The Arrangement **Capture** menu also offers microphone and computer-output capture. An Arrangement capture is limited to 30 seconds and converted to the existing mono timeline format. The multichannel source is saved alongside it. Room recordings allow up to five minutes and preserve the original channels. Room items and their timestamp anchors are copied by shared-folder sync.
 
 ## Mixer and Devices workspaces
 
 **Mixer** shows track volume, pan, mute, solo and device count. Select a track, change its controls, and click **Apply track**. **Devices** lets you add, reorder, bypass and remove device instances. Choose Built-in, Model 12, MiniNova or KeyLab / instrument in the catalog. Gain, high-shelf EQ and compression use the existing preview processors. Settings-only items save typed control values for future processing. Applied settings belong to the saved arrangement snapshot and reopen with that snapshot.
 
-On a track with audio, click **Render comparison** to compare dry and processed peaks. **Save processed WAV** saves a mono pre-fader preview. Device processing currently runs in this preview. Arrangement playback and mix export continue to use the existing mixer.
+On a track with audio, click **Render comparison** to compare dry and processed peaks. **Save processed WAV** saves a mono pre-fader preview. Gain, High-shelf EQ and Compressor also run before the track fader during Arrangement playback. Change a parameter or bypass and click **Apply** to hear it at the next audio block. The input and output meters show pre-fader peaks around the chain. For a MIDI binding, select the track and effect parameter in **Hardware Settings → Control mapping**, then click the diagram control and move the hardware. The binding follows that device instance through reordering. Mix export continues to use the existing mixer.
 
 ## MiniNova Perform Rows
 
@@ -72,6 +72,6 @@ If the physical selector reports distinct MIDI messages, choose a row in the app
 
 ## Arrangement hub
 
-Click **Add track**, then select its header to show its volume, pan, mute and solo controls. **Apply track** saves the controls and **Track color** sets the lane accent and region shade. **Import WAV** uses the existing mono 48 kHz timeline format. **Import MIDI** places a Standard MIDI File at the playhead and keeps its original bytes. MIDI regions support moving, duplicating, reassigning and removing. MIDI playback awaits instrument integration.
+Click **+** beside Arrangement to choose an Audio or MIDI track. Each track has volume and pan sliders, **Mute**, **Solo**, a color swatch that cycles the lane color, and **×** to remove it. **Edit → Undo** restores a removed track and its clips. **File → Import WAV** uses the existing mono 48 kHz timeline format. **Import MIDI** places a Standard MIDI File at the playhead and keeps its original bytes. MIDI regions support moving, duplicating, reassigning and removing. MIDI playback awaits instrument integration.
 
-Click the ruler to place the playhead. **Time** shows seconds and **Beats** shows bars and beats in 4/4. Set the project BPM with the tempo button. Both views use the same sample positions. Tempo changes re-label the grid without stretching audio or conforming MIDI to the new tempo. MIDI region duration uses the tempo stored in the file. The experimental arrangement remains bounded to 30 seconds.
+Use the Transport strip to play or pause, stop, jump to the start or end, or snap to the nearest bar start within the arrangement. Click the ruler to place the playhead. **Time** shows seconds and **Beats** shows bars and beats in 4/4. Set the project BPM with the tempo button. Both views use the same sample positions. Tempo changes re-label the grid without stretching audio or conforming MIDI to the new tempo. MIDI region duration uses the tempo stored in the file. The experimental arrangement remains bounded to 30 seconds.

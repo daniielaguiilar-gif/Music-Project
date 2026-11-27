@@ -106,3 +106,9 @@ The Devices workspace renders the selected track's clip sum through its ordered 
 A workspace snapshot can carry optional track colors, project tempo and MIDI regions. Legacy snapshots open with palette-derived colors, a 120 BPM ruler and no MIDI regions. Both ruler views use the same 48 kHz timeline positions. The Beats grid projects a constant tempo in 4/4. MIDI regions retain content-addressed Standard MIDI File originals and display their source-tempo duration. They are independent of the audio render graph until instrument scheduling is integrated.
 
 The device catalog groups versioned parameter definitions by front-panel family. Model 12 input gain, high-shelf EQ and compressor reference the existing software preview algorithms. Other panel parameter entries retain typed settings independently of a DSP implementation. The KeyLab entries are destinations for instrument control. Hardware audio processing remains a separate signal path.
+
+### Live track effects and reversible track removal
+
+The prepared session retains per-clip channel gains and routes clips to bounded stereo track buffers. Each track sums its audio before applying the versioned Gain, High-shelf EQ and Compressor stages in chain order. Mute, solo, volume and pan apply after the chain. The audio callback reads validated settings through bounded commands and publishes peak pairs without allocating or accessing storage. An accepted parameter or bypass edit leaves the prepared playback position intact. Structural edits prepare a new playback snapshot on the next start. The offline mix export inherits the existing mixer and still requires graph integration.
+
+Track type defaults to Audio for legacy snapshots. An empty arrangement is valid. Removing a track omits its audio and MIDI placements from the new workspace while preserving earlier snapshots and source bytes. Learned effect targets use stable track and device IDs.

@@ -4,8 +4,8 @@
 #include <atomic>
 
 namespace mp::io {
-enum class Action { play, pause, stop, seek, record, finish };
-struct Command { Action action; Frame value=0; };
+enum class Action { play, pause, stop, seek, record, finish, effect, mix };
+struct Command { Action action; Frame value=0; unsigned slot=0; int kind=0; float first=0, second=0; };
 // Exactly one producer and one consumer. Full queue rejects new commands.
 class Commands {
     static constexpr unsigned size=32;
@@ -51,6 +51,8 @@ class Core {
             case Action::seek:ok=take!=Take::recording&&engine.command(seek,c.value);break;
             case Action::record:if(take==Take::idle)take=Take::recording;else ok=false;break;
             case Action::finish:if(take==Take::recording)take=Take::finished;else ok=false;break;
+            case Action::effect:ok=engine.setEffect(std::size_t(c.value),c.slot,c.kind,c.first,c.second!=0);break;
+            case Action::mix:ok=engine.setMix(std::size_t(c.value),c.first,c.second);break;
             default:ok=false;
         }
         if(!ok)++rejected;
@@ -79,6 +81,15 @@ public:
         engine.pull(l,r,n);
         for(std::size_t i=0;i<n;++i){l[i]=std::clamp(l[i],-1.f,1.f);r[i]=std::clamp(r[i],-1.f,1.f);}
     }
+    bool configure(Command c) noexcept {
+        if (c.action==Action::effect)
+            return engine.setEffect(std::size_t(c.value),c.slot,c.kind,c.first,c.second!=0);
+        if (c.action==Action::mix)
+            return engine.setMix(std::size_t(c.value),c.first,c.second);
+        return false;
+    }
+    auto peaks(std::size_t track) const noexcept {return engine.peaks(track);}
+    auto trackCount() const noexcept {return engine.trackCount();}
     int sampleRate() const noexcept { return rate; }
     Take state() const noexcept {return take;}
     bool failed() const noexcept {return fault;}
