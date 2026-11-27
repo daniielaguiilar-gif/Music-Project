@@ -86,3 +86,7 @@ Owner requires computer-keyboard MIDI. [Musical typing experiment](../experiment
 ## Simulated editor transport
 
 The [arrangement workflow editor](../experiments/arrangement-ui/README.md#simulated-native-transport) optionally uses the prepared-workspace bridge. A Tk timer owns simulated processing and reads the native status after each block. Workspace changes cancel pending ticks before releasing the native handle. Timer processing and workspace preparation occur on the editor thread. The future device adapter owns callback scheduling and lifecycle.
+
+## Native session output
+
+The optional JUCE output adapter opens the explicitly named API and device, validates the negotiated stereo configuration and owns callback processing. The UI remains the sole command producer, polls published status and closes the device before releasing the prepared session. Callback faults latch and mute output. The next UI poll quiesces the device and marks the session disconnected. Reopening requires a fresh prepared session. See the [editor run instructions](../experiments/arrangement-ui/README.md#native-output-adapter).

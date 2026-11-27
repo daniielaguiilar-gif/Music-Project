@@ -5,6 +5,8 @@ on:
     types: [opened, synchronize, reopened]
     paths:
       - 'experiments/device-diagnostic/**'
+      - 'experiments/session-io/**'
+      - 'experiments/native-session/**'
       - '.github/workflows/native-diagnostic.yml'
   workflow_dispatch:
 
@@ -45,6 +47,12 @@ jobs:
         run: cmake --build build --config Release --parallel 2
       - name: Synthetic core tests
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: Configure session output
+        run: cmake -S experiments/session-io -B build-session -DMP_BUILD_OUTPUT=ON -DMP_ENABLE_ASIO=${{ matrix.asio }} "-DMP_JUCE_SOURCE=${{ github.workspace }}/.ci/juce" -DCMAKE_BUILD_TYPE=Release
+      - name: Compile session output
+        run: cmake --build build-session --config Release --parallel 2
+      - name: Synthetic session output tests
+        run: ctest --test-dir build-session -C Release --output-on-failure
       - name: CLI help smoke test (Windows)
         if: runner.os == 'Windows'
         shell: pwsh

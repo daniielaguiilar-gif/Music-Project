@@ -145,3 +145,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-27 — Simulated transport in the arrangement editor
 
 - Added opt-in [native editor transport](../experiments/arrangement-ui/README.md#simulated-native-transport) with Play, priority Stop, frame-based Seek and engine status. Workspace changes cancel pending ticks and release the previous prepared session. Linux C++17 optimized and UBSan builds each passed three new headless editor transport tests and seven native bridge regressions. Five workspace and two workflow regressions also passed. The transport processes and discards output on a Tk timer. The environment had no usable display for the graphical smoke test. No device stream, physical tests, audible playback or timing measurements. MP-006 remains partial. MP-038 and MP-039 remain deferred.
+
+## 2026-11-27 — Optional native output adapter
+
+- Added [JUCE output adapter](../experiments/arrangement-ui/README.md#native-output-adapter) to the session bridge with exact device selection, output-only 48 kHz stereo, callback-owned playback and explicit reopen after reported device loss. Linux generated-output C++ checks passed in optimized and UBSan builds. Five headless editor checks and seven bridge regressions passed. JUCE and CMake were unavailable locally. The Windows/macOS compile workflow covers the optional backend without opening a stream. Graphical smoke, audible playback and physical disconnect validation remain open.

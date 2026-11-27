@@ -1,4 +1,4 @@
-"""Synchronous, generated-input-only native session harness. No OS audio I/O."""
+"""Pinned native session bridge with simulated and optional device output."""
 import ctypes as C
 import struct
 from pathlib import Path
@@ -51,6 +51,7 @@ class Prepared:
 
     def __init__(self, store, key, libpath, capacity=48000):
         self.handle = None
+        self.output = None
         self.store, self.key, self.lib = store, key, library(libpath)
         ws.ar.integer(capacity, 1, ws.ar.LIMIT)
         a = ws.effective(store, key)
@@ -76,7 +77,35 @@ class Prepared:
     def __enter__(self): return self
     def __exit__(self, *args): self.close()
 
+    def open_output(self, api, name, block):
+        handle = self.require()
+        if self.output:
+            raise RuntimeError('output is already open')
+        try:
+            open_device = self.lib.mp_open_output
+            self.lib.mp_output_active.argtypes = [C.c_void_p]
+            self.lib.mp_output_active.restype = C.c_int
+            self.lib.mp_close_output.argtypes = [C.c_void_p]
+            self.lib.mp_close_output.restype = None
+        except AttributeError as exc:
+            raise RuntimeError('session bridge was built without native output') from exc
+        open_device.argtypes = [C.c_void_p, C.c_char_p, C.c_char_p, C.c_int,
+                                C.POINTER(C.c_char), C.c_int]
+        open_device.restype = C.c_void_p
+        error = C.create_string_buffer(1024)
+        block = ws.ar.integer(block, 1, 4096)
+        self.output = open_device(handle, api.encode('utf-8'), name.encode('utf-8'),
+                                  block, error, len(error))
+        if not self.output:
+            raise RuntimeError(error.value.decode('utf-8', errors='replace') or 'output unavailable')
+
+    def output_active(self):
+        return bool(self.output and self.lib.mp_output_active(self.output))
+
     def close(self):
+        if self.output:
+            self.lib.mp_close_output(self.output)
+            self.output = None
         if self.handle:
             self.lib.mp_destroy(self.handle); self.handle = None
 
@@ -85,6 +114,8 @@ class Prepared:
             raise RuntimeError('command rejected: queue full, stop pending, or fault')
 
     def process(self, frames, generated=None, connected=True):
+        if self.output:
+            raise RuntimeError('the output callback owns native processing')
         ws.ar.integer(frames, 1, 4096)
         if generated is not None and len(generated) != frames:
             raise ValueError('fixture size mismatch')
@@ -93,10 +124,12 @@ class Prepared:
         ok = self.lib.mp_process(self.require(), x, l, r, frames, int(bool(connected)))
         return bool(ok), list(l), list(r)
 
-    def status(self):
+    def status(self, *, retry_later=False):
         h = self.require()
         snapshot = NativeStatus()
         if not self.lib.mp_read_status(h, C.byref(snapshot)):
+            if retry_later:
+                return None
             raise RuntimeError('status busy; retry on next update')
         return {'position': snapshot.position, 'take': self.STATES[snapshot.take],
                 'rejected': snapshot.rejected, 'discarded': snapshot.discarded,

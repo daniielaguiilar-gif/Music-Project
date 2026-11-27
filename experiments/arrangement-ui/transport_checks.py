@@ -23,6 +23,7 @@ class TransportChecks(unittest.TestCase):
         editor.key = ws.change(editor.store, self.empty, 'import', track_id=track,
                                data=encode([1000, 2000, 3000, 4000] * 500))
         editor.transport_library = LIBRARY
+        editor.output_config = None
         editor.transport = editor.transport_timer = None
         editor.root = Mock()
         editor.transport_status = Mock()
@@ -71,6 +72,37 @@ class TransportChecks(unittest.TestCase):
         self.assertEqual(editor.transport.key, self.empty)
         self.assertIsNone(editor.transport_timer)
         editor.transport_status.config.assert_called_with(text='Simulated audio • Stopped • Frame 0')
+
+    def test_device_mode_only_polls_and_releases_disconnected_output(self):
+        editor = self.editor
+        editor.output_config = ('API', 'Stereo', 256)
+        session = Mock()
+        session.output_active.side_effect = [True, False]
+        session.status.side_effect = [None, {'position': 256, 'playing': True, 'failed': False}]
+        with patch('workflow.Prepared', return_value=session):
+            editor.play()
+        session.open_output.assert_called_once_with('API', 'Stereo', 256)
+        session.command.assert_called_once_with('play')
+        editor.stop()
+        session.command.assert_called_with('stop')
+        for _ in range(2):
+            _, callback = editor.root.after.call_args.args
+            callback()
+        session.process.assert_not_called()
+        session.close.assert_called_once()
+        self.assertIsNone(editor.transport_timer)
+        self.assertIsNone(editor.transport)
+        editor.transport_status.config.assert_called_with(
+            text='Audio output disconnected • Press Play to reconnect')
+
+    def test_missing_output_backend_does_not_fall_back_to_simulation(self):
+        editor = self.editor
+        editor.output_config = ('API', 'Stereo', 256)
+        with self.assertRaisesRegex(RuntimeError, 'built without native output'):
+            editor.play()
+        self.assertIsNone(editor.transport)
+        editor.root.after.assert_not_called()
+        editor.transport_status.config.assert_called_with(text='Audio output unavailable')
 
 
 if __name__ == '__main__':

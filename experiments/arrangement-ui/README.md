@@ -40,3 +40,21 @@ python experiments/arrangement-ui/transport_checks.py ./libsession.so -v
 ```
 
 Import a WAV, enter a frame and click Seek or press Enter, then click Play. The simulated transport processes stereo blocks on a Tk timer and discards the output. It opens no audio device and provides no real-time timing guarantee. Automated checks use real native samples and editor handlers with mocked Tk controls and scheduling. A graphical smoke test and audible playback are outstanding.
+
+## Native output adapter
+
+Build the optional JUCE session bridge with a compatible local JUCE checkout. Add `-DMP_ENABLE_ASIO=ON` for Windows ASIO evaluation after checking the applicable terms.
+
+```sh
+cmake -S experiments/session-io -B build-session -DMP_BUILD_OUTPUT=ON -DMP_JUCE_SOURCE=/path/to/JUCE
+cmake --build build-session --config Release
+ctest --test-dir build-session -C Release --output-on-failure
+```
+
+Use the existing [device diagnostic](../device-diagnostic/README.md) to list exact API and output device names. Launch the editor with the native bridge shared library for your OS (.dll, .dylib or .so):
+
+```sh
+python experiments/arrangement-ui/workflow.py --store ./local-session-store --worker ./arrangement-worker --transport-library /path/to/session_bridge --output-api "API name" --output-device "Device name" --output-buffer 256
+```
+
+Play or Seek opens only the named output. This increment requires stereo channels 1 and 2 at 48 kHz and the requested buffer size. It opens no input and uses no default output fallback. The native callback renders audio while the editor polls transport status. A reported device fault mutes the callback and closes the stream on the next poll. Press Play to reopen it explicitly. Snapshot changes and editor shutdown release the stream before freeing the session. The original simulated mode remains available with only `--transport-library`. Audible playback and physical disconnect behavior still require hardware verification.

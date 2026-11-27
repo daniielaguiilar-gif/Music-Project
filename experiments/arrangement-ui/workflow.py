@@ -52,18 +52,21 @@ class PeakCache:
 
 
 class WorkflowEditor(Editor):
-    def __init__(self, root, store, worker, key=None, transport_library=None):
+    def __init__(self, root, store, worker, key=None, transport_library=None, output=None):
         self.cache = PeakCache(store)
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.job = None
         self.drag = None
         self.transport_library = transport_library
+        self.output_config = output
         self.transport = None
         self.transport_timer = None
         super().__init__(root, store, worker, key)
         if self.transport_library is not None:
             self.add_transport_controls()
-        root.title('Music Project | Offline arrangement')
+        root.title('Music Project | Arrangement')
+        if self.output_config:
+            self.status.config(text='Ready')
         self.canvas.bind('<B1-Motion>', self.drag_motion)
         self.canvas.bind('<ButtonRelease-1>', lambda e: self.safe(lambda: self.drag_end(e)))
         root.protocol('WM_DELETE_WINDOW', self.close)
@@ -79,17 +82,27 @@ class WorkflowEditor(Editor):
         entry.pack(side='left')
         entry.bind('<Return>', lambda _: self.safe(self.seek))
         ttk.Button(bar, text='Seek', command=lambda: self.safe(self.seek)).pack(side='left', padx=3)
-        self.transport_status = ttk.Label(bar, text='Simulated audio • Stopped • Frame 0')
+        self.transport_status = ttk.Label(bar)
+        self.show_transport({'position': 0, 'playing': False})
         self.transport_status.pack(side='left', padx=8)
 
     def prepare_transport(self):
         if self.transport is None:
-            self.transport = Prepared(self.store, self.key, self.transport_library, capacity=1)
+            session = Prepared(self.store, self.key, self.transport_library, capacity=1)
+            if self.output_config:
+                try:
+                    session.open_output(*self.output_config)
+                except Exception:
+                    session.close()
+                    self.transport_status.config(text='Audio output unavailable')
+                    raise
+            self.transport = session
         return self.transport
 
     def show_transport(self, state):
         mode = 'Playing' if state['playing'] else 'Stopped'
-        self.transport_status.config(text=f'Simulated audio • {mode} • Frame {state["position"]}')
+        source = self.output_config[1] if self.output_config else 'Simulated audio'
+        self.transport_status.config(text=f'{source} • {mode} • Frame {state["position"]}')
 
     def cancel_transport_timer(self):
         if self.transport_timer is not None:
@@ -121,35 +134,50 @@ class WorkflowEditor(Editor):
         return left, right
 
     def schedule_transport(self):
-        if not self.transport.status()['playing']:
+        if not self.output_config and not self.transport.status()['playing']:
             self.cancel_transport_timer()
         elif self.transport_timer is None:
             self.transport_timer = self.root.after(20, lambda: self.safe(self.transport_tick))
 
     def transport_tick(self):
         self.transport_timer = None
-        self.process_transport(ar.RATE // 50)
+        if self.output_config:
+            state = self.transport.status(retry_later=True)
+            if not self.transport.output_active() or (state and state['failed']):
+                self.reset_transport()
+                self.transport_status.config(text='Audio output disconnected • Press Play to reconnect')
+                return
+            if state is not None:
+                self.show_transport(state)
+        else:
+            self.process_transport(ar.RATE // 50)
         self.schedule_transport()
 
     def play(self):
         transport = self.prepare_transport()
-        if not transport.status()['playing']:
+        if self.output_config:
+            transport.command('play')
+        elif not transport.status()['playing']:
             transport.command('play')
             self.process_transport(1)
         self.schedule_transport()
 
     def stop(self):
-        self.cancel_transport_timer()
         if self.transport is not None:
             self.transport.command('stop')
-            self.process_transport(1)
+            if self.output_config:
+                self.schedule_transport()
+            else:
+                self.cancel_transport_timer()
+                self.process_transport(1)
         self.seek_frame.set('0')
 
     def seek(self):
         frame = ar.integer(int(self.seek_frame.get()), 0, ar.LIMIT)
         transport = self.prepare_transport()
         transport.command('seek', frame)
-        self.process_transport(1)
+        if not self.output_config:
+            self.process_transport(1)
         self.schedule_transport()
 
     def peaks(self, clip, bins):
@@ -251,8 +279,19 @@ if __name__ == '__main__':
     parser.add_argument('--store', required=True)
     parser.add_argument('--worker', required=True)
     parser.add_argument('--snapshot')
-    parser.add_argument('--transport-library', help='Enable simulated transport with the native session library')
+    parser.add_argument('--transport-library', help='Enable transport with the native session library')
+    parser.add_argument('--output-api', help='Exact native audio API name')
+    parser.add_argument('--output-device', help='Exact native output device name')
+    parser.add_argument('--output-buffer', type=int, default=256)
     args = parser.parse_args()
+    if args.output_api or args.output_device:
+        if not (args.output_api and args.output_device and args.transport_library):
+            parser.error('native output requires --output-api, --output-device and --transport-library')
+        if not 1 <= args.output_buffer <= 4096:
+            parser.error('--output-buffer must be between 1 and 4096 frames')
+        output = (args.output_api, args.output_device, args.output_buffer)
+    else:
+        output = None
     root = tk.Tk()
-    WorkflowEditor(root, ar.Store(args.store), args.worker, args.snapshot, args.transport_library)
+    WorkflowEditor(root, ar.Store(args.store), args.worker, args.snapshot, args.transport_library, output)
     root.mainloop()
