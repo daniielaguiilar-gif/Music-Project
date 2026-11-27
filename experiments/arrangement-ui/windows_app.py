@@ -90,12 +90,12 @@ class WindowsEditor(WorkflowEditor):
 
     def prepare_transport(self):
         if not self.output_config:
-            raise ValueError('Scan for audio devices and select the Model 12 ASIO entry')
+            raise ValueError('Scan for audio devices and select ASIO / Model Mixer ASIO')
         return super().prepare_transport()
 
     def start_recording(self):
         if not self.output_config:
-            raise ValueError('Scan for audio devices and select the Model 12 ASIO entry')
+            raise ValueError('Scan for audio devices and select ASIO / Model Mixer ASIO')
         if self.job or self.recording:
             raise ValueError('Wait for the current operation to finish')
         self.reset_transport()

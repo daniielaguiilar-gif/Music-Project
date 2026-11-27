@@ -34,14 +34,38 @@ public:
             break;
         }
         if (!device) throw std::runtime_error("Could not open the named audio API and device");
-        if ((!inputs.isZero() && device->getInputChannelNames().isEmpty()) ||
-            device->getOutputChannelNames().size() < 2 ||
-            !device->getAvailableSampleRates().contains(double(mp::io::OutputCallback::rate)) ||
-            !device->getAvailableBufferSizes().contains(block))
-            throw std::runtime_error("Output must advertise stereo, 48 kHz and the requested buffer size");
+        const auto advertised = device->getAvailableBufferSizes();
+        const auto preferred = device->getDefaultBufferSize();
+        const auto validBlock = [](int frames) {
+            return frames > 0 && frames <= mp::io::OutputCallback::maxBlock;
+        };
+        if (!advertised.isEmpty() && !advertised.contains(block)) {
+            if (validBlock(preferred)) {
+                block = preferred;
+            } else {
+                for (const auto frames : advertised) {
+                    if (validBlock(frames)) {
+                        block = frames;
+                        break;
+                    }
+                }
+            }
+        }
         const auto error = device->open(inputs, channels, mp::io::OutputCallback::rate, block);
-        if (error.isNotEmpty()) throw std::runtime_error(error.toStdString());
-        if (!matches(*device)) throw std::runtime_error("Device negotiated a different output configuration");
+        if (error.isNotEmpty()) {
+            throw std::runtime_error("Could not open " + deviceName.toStdString() + ": " +
+                                     error.toStdString());
+        }
+        if (device->getCurrentSampleRate() != mp::io::OutputCallback::rate)
+            throw std::runtime_error("The driver opened at " + std::to_string(device->getCurrentSampleRate()) +
+                                     " Hz. This build requires 48000 Hz.");
+        if (!validBlock(device->getCurrentBufferSizeSamples()))
+            throw std::runtime_error("The driver opened with an unsupported buffer of " +
+                                     std::to_string(device->getCurrentBufferSizeSamples()) + " frames.");
+        if (device->getActiveInputChannels() != inputs)
+            throw std::runtime_error("The driver did not open the requested input channel configuration.");
+        if (device->getActiveOutputChannels() != channels)
+            throw std::runtime_error("The driver did not open output channels 1 and 2.");
         device->start(this);
         if (!active()) throw std::runtime_error("Output callback did not start with the requested configuration");
     }
@@ -72,7 +96,8 @@ public:
 private:
     bool matches(juce::AudioIODevice& running) const {
         return running.getCurrentSampleRate() == mp::io::OutputCallback::rate &&
-               running.getCurrentBufferSizeSamples() == block &&
+               running.getCurrentBufferSizeSamples() > 0 &&
+               running.getCurrentBufferSizeSamples() <= mp::io::OutputCallback::maxBlock &&
                running.getActiveInputChannels() == inputs && running.getActiveOutputChannels() == channels;
     }
 
