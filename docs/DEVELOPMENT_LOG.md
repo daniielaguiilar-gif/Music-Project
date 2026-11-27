@@ -181,3 +181,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-27 — Mixer and versioned Devices workspace
 
 - Added Mixer and Devices pages and persistent track device chains. Hardware-free tests cover legacy snapshot reopen, independently versioned parameter edits, bypass, order and actual processing of a pinned track preview. The device model is the starting contract for native graph integration. Live playback and arrangement export still use the existing mixer.
+
+## 2026-11-27 — MiniNova Perform Rows
+
+- Added six row-specific Tweak assignments and selector-message learning. Generated MIDI tests verify that the same knob message can address two different targets depending on the active row, and that a learned selector message switches the row. Physical selector signaling remains unverified.

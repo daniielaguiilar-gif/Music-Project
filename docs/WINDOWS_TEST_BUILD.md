@@ -63,3 +63,9 @@ The Arrangement **Transport** menu also offers microphone and computer-output ca
 **Mixer** shows track volume, pan, mute, solo and device count. Select a track, change its controls, and click **Apply track**. **Devices** lets you add, reorder, bypass and remove Gain, High-shelf EQ and Compressor. Applied settings belong to the saved arrangement snapshot and reopen with that snapshot.
 
 On a track with audio, click **Render comparison** to compare dry and processed peaks. **Save processed WAV** saves a mono pre-fader preview. Device processing currently runs in this preview. Arrangement playback and mix export continue to use the existing mixer.
+
+## MiniNova Perform Rows
+
+Select **Novation MiniNova** in Control mapping. **MiniNova Perform Row** switches the visible labels and mappings for the four physical Tweak knobs. The six rows are Tweak 1–4, FX / Tweak 5–8, Filter, Filter envelope, Amp envelope, and Oscillator. A knob can target different parameters on different rows. Existing single-row mappings appear under Tweak 1–4.
+
+If the physical selector reports distinct MIDI messages, choose a row in the app, set the device to another position, click **Learn selector position**, and move only the selector into the desired position. Repeat for the other rows. When a learned message arrives, the app highlights the matching row. If the selector sends no MIDI or sends the same message for multiple positions, choose the row in the app. This build does not assume the MiniNova sends selector messages.

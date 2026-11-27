@@ -10,6 +10,7 @@ import webbrowser
 from effect_test import EFFECT_TARGETS
 from panel_layouts import LAYOUTS, MCU, TRANSPORT
 from front_panels import PANELS
+from mininova_rows import PROFILE as MININOVA, ROWS, FIRST_ROW, KNOBS
 
 CHARTS = {
     'Tascam Model 12': (
@@ -134,6 +135,10 @@ class MappingPanel(ttk.Frame):
         self.panel_path = self.path.with_name('visual-mappings.json')
         self.controls = json.loads(self.panel_path.read_text(encoding='utf-8')) if self.panel_path.exists() else {}
         self.visual_pending = None
+        self.selector_pending = None
+        self.selector_path = self.path.with_name('mininova-selector.json')
+        self.selector_bindings = json.loads(self.selector_path.read_text(encoding='utf-8')) if self.selector_path.exists() else {}
+        self.active_rows = {}
         self.selected_control = None
         self.preview_key = None
         self.preview = {}
@@ -180,7 +185,20 @@ class MappingPanel(ttk.Frame):
         self.target.bind('<Button-1>', lambda _: self.refresh_targets())
         ttk.Button(controls, text='Apply track volumes', command=lambda: editor.safe(self.apply_volumes)).pack(side='left', padx=4)
         ttk.Button(controls, text='Clear visual mapping', command=lambda: editor.safe(self.clear_visual)).pack(side='left', padx=4)
+        self.perform_controls = ttk.Frame(self)
+        ttk.Label(self.perform_controls, text='MiniNova Perform Row').pack(side='left')
+        self.perform_row = ttk.Combobox(self.perform_controls, state='readonly', values=list(ROWS), width=20)
+        self.perform_row.set(FIRST_ROW)
+        self.perform_row.pack(side='left', padx=6)
+        self.perform_row.bind('<<ComboboxSelected>>', lambda _: self.choose_row())
+        ttk.Button(self.perform_controls, text='Learn selector position',
+                   command=self.arm_selector).pack(side='left', padx=3)
+        self.row_status = ttk.Label(self.perform_controls, text='Set in app')
+        self.row_status.pack(side='left', padx=6)
+        self.perform_controls.pack(fill='x', pady=(6, 0))
+        self.perform_controls.pack_forget()
         panel_frame = ttk.Frame(self)
+        self.panel_frame = panel_frame
         panel_frame.pack(fill='both', expand=True, pady=6)
         panel_frame.columnconfigure(0, weight=1)
         panel_frame.rowconfigure(0, weight=1)
@@ -268,11 +286,49 @@ class MappingPanel(ttk.Frame):
 
     def select_port(self):
         self.active_port = self.port.get() if self.port.get() in self.connections else None
-        self.pending = self.visual_pending = None
+        self.pending = self.visual_pending = self.selector_pending = None
+        if self.profile.get() == MININOVA:
+            self.perform_controls.pack(fill='x', pady=(6, 0), before=self.panel_frame)
+            self.perform_row.set(self.active_rows.get(self.active_port, FIRST_ROW))
+            self.row_status.config(text='Set in app')
+        else:
+            self.perform_controls.pack_forget()
         self.draw_panel()
 
+    def choose_row(self):
+        self.active_rows[self.active_port] = self.perform_row.get()
+        self.pending = self.visual_pending = self.selector_pending = None
+        self.row_status.config(text='Set in app')
+        self.draw_panel()
+
+    def arm_selector(self):
+        if not self.active_port:
+            self.panel_detail.config(text='Connect the MiniNova MIDI port first.')
+            return
+        self.visual_pending = self.pending = None
+        self.selector_pending = self.active_port, self.perform_row.get()
+        self.panel_detail.config(text='Move only the Perform Row selector to this position. Unrelated MIDI can be learned if sent first.')
+
+    def set_hardware_row(self, port, row):
+        self.active_rows[port] = row
+        if self.active_port == port and self.profile.get() == MININOVA:
+            self.perform_row.set(row)
+            self.row_status.config(text='Matched incoming MIDI')
+            self.draw_panel()
+
     def panel_key(self, label, port=None, profile=None):
-        return json.dumps([profile or self.profile.get(), port or self.active_port, label])
+        profile = profile or self.profile.get()
+        port = port or self.active_port
+        key = [profile, port, label]
+        if profile == MININOVA and label in KNOBS:
+            key.append(getattr(self, 'active_rows', {}).get(port, FIRST_ROW))
+        return json.dumps(key)
+
+    def mapped_visual(self, key):
+        parsed = json.loads(key)
+        if key in self.controls:
+            return True
+        return len(parsed) == 4 and parsed[3] == FIRST_ROW and json.dumps(parsed[:3]) in self.controls
 
     def controls_on_panel(self):
         return {name: (kind, local) for _, row in LAYOUTS[self.profile.get()] for name, kind, local in row}
@@ -309,11 +365,13 @@ class MappingPanel(ttk.Frame):
 
         for index, (label, (kind, local)) in enumerate(self.controls_on_panel().items()):
             x, y, legend = art.controls[label]
+            if profile == MININOVA and label in KNOBS:
+                legend = ROWS[self.active_rows.get(self.active_port, FIRST_ROW)][KNOBS.index(label)]
             x, y = 8 + x*scale, 8 + y*scale
             tag = f'control{index}'
             self.control_tags[tag] = label
             key = self.panel_key(label)
-            mapped = key in self.controls
+            mapped = self.mapped_visual(key)
             armed = self.visual_pending is not None and self.visual_pending[0] == key
             color = '#a9b4c0' if local else '#71e0bf' if mapped else '#dae6f4'
             value = self.visual_values.get(key, .5)
@@ -383,7 +441,11 @@ class MappingPanel(ttk.Frame):
         self.selected_control = label
         self.draw_panel()
         _, local = self.controls_on_panel()[label]
-        self.visual_pending = self.pending = None
+        self.visual_pending = self.pending = self.selector_pending = None
+        if label == 'Perform Row' and self.profile.get() == MININOVA:
+            self.perform_row.focus_set()
+            self.panel_detail.config(text='Choose a Perform Row above or learn MIDI for the selected position.')
+            return
         if local:
             self.panel_detail.config(text=f'{label} is a hardware control. Use Effects test to check its audio response.')
             return
@@ -406,7 +468,11 @@ class MappingPanel(ttk.Frame):
     def clear_visual(self):
         if self.selected_control:
             self.visual_pending = None
-            self.controls.pop(self.panel_key(self.selected_control), None)
+            key = self.panel_key(self.selected_control)
+            self.controls.pop(key, None)
+            fields = json.loads(key)
+            if len(fields) == 4 and fields[3] == FIRST_ROW:
+                self.controls.pop(json.dumps(fields[:3]), None)
             self.save_visual()
             self.panel_detail.config(text=f'Cleared {self.selected_control}.')
 
@@ -487,7 +553,7 @@ class MappingPanel(ttk.Frame):
 
     def learn(self):
         if self.active_port:
-            self.visual_pending = None
+            self.visual_pending = self.selector_pending = None
             self.pending = self.action.get()
             self.status.config(text=f'Waiting for a control for {self.pending}')
         else:
@@ -522,6 +588,35 @@ class MappingPanel(ttk.Frame):
         self.previous[source] = value
         self.status.config(text=f'{port} • {kind} #{number} • channel {channel} • value {value}')
         binding = [port, *identity]
+        selectors = getattr(self, 'selector_bindings', {})
+        selector = getattr(self, 'selector_pending', None)
+        if profile == MININOVA and kind in ('CC', 'Note') and (kind == 'CC' or value):
+            signal = json.dumps([port, *identity, value])
+            if selector and selector[0] == port:
+                row = selector[1]
+                if signal in selectors and selectors[signal] != row:
+                    self.selector_pending = None
+                    self.panel_detail.config(text='That MIDI message already identifies another row. Select rows in the app if the device sends identical messages.')
+                    return
+                # Relearning a position replaces its previous signal on this port.
+                selectors = {key: value for key, value in selectors.items()
+                             if value != row or json.loads(key)[0] != port}
+                selectors[signal] = row
+                self.selector_bindings = selectors
+                temporary = self.selector_path.with_suffix('.tmp')
+                temporary.write_text(json.dumps(selectors), encoding='utf-8')
+                temporary.replace(self.selector_path)
+                self.selector_pending = None
+                self.set_hardware_row(port, row)
+                self.panel_detail.config(text=f'Selector position learned for {row}.')
+                return
+            if signal in selectors:
+                if self.active_rows.get(port) != selectors[signal]:
+                    self.visual_pending = None
+                    self.set_hardware_row(port, selectors[signal])
+                elif port == self.active_port and self.profile.get() == MININOVA:
+                    self.row_status.config(text='Matched incoming MIDI')
+                return
         if port == self.active_port and self.visual_pending:
             key, label, target = self.visual_pending
             if target in TRANSPORT:
@@ -529,7 +624,17 @@ class MappingPanel(ttk.Frame):
                     return
             elif kind not in ('CC', 'Pitch bend'):
                 return
-            self.controls = {slot: control for slot, control in self.controls.items() if control['midi'] != binding}
+            fields = json.loads(key)
+            row = fields[3] if len(fields) == 4 else None
+            for slot, control in list(self.controls.items()):
+                if control['midi'] == binding:
+                    existing = json.loads(slot)
+                    existing_row = existing[3] if len(existing) == 4 else (
+                        FIRST_ROW if existing[0] == MININOVA and existing[2] in KNOBS else None)
+                    if row is None or existing_row in (None, row):
+                        del self.controls[slot]
+            if row == FIRST_ROW:
+                self.controls.pop(json.dumps(fields[:3]), None)
             self.controls[key] = {'midi': binding, 'target': target, 'label': label}
             self.visual_pending = None
             self.editor.safe(self.save_visual)
@@ -543,8 +648,14 @@ class MappingPanel(ttk.Frame):
             self.pending = None
             self.editor.safe(self.save)
             return
-        for control in self.controls.values():
+        for slot, control in self.controls.items():
             if control['midi'] == binding:
+                fields = json.loads(slot)
+                if fields[0] == MININOVA and fields[2] in KNOBS:
+                    active = getattr(self, 'active_rows', {}).get(port, FIRST_ROW)
+                    mapped_row = fields[3] if len(fields) == 4 else FIRST_ROW
+                    if mapped_row != active:
+                        continue
                 target = control['target']
                 if target in TRANSPORT:
                     if value and not previous:

@@ -9,6 +9,7 @@ from hardware import MappingPanel
 from effect_test import fixture, process
 from panel_layouts import LAYOUTS
 from front_panels import PANELS
+from mininova_rows import FIRST_ROW, PROFILE, ROWS
 from windows_app import WindowsEditor
 
 
@@ -56,6 +57,35 @@ class HardwareChecks(unittest.TestCase):
             panel.handle_message(0x0100E1)
             panel.handle_message(0x4000E1)
             panel.editor.effect_test.set_control.assert_called_once_with('Test EQ high shelf', 8192 / 16383)
+
+    def test_mininova_reuses_cc_across_rows_and_accepts_learned_selector_positions(self):
+        panel = MappingPanel.__new__(MappingPanel)
+        panel.profile = Mock()
+        panel.profile.get.return_value = PROFILE
+        panel.active_port = 'MiniNova'
+        panel.visual_pending = panel.pending = panel.selector_pending = None
+        panel.controls, panel.previous, panel.bindings, panel.selector_bindings = {}, {}, {}, {}
+        panel.active_rows = {'MiniNova': FIRST_ROW}
+        panel.editor, panel.status, panel.panel_detail = Mock(), Mock(), Mock()
+        panel.perform_row, panel.row_status, panel.draw_panel = Mock(), Mock(), Mock()
+        panel.editor.recording = None
+        panel.editor.safe.side_effect = lambda event: None
+        panel.apply_visual = Mock()
+        for row, target in [(FIRST_ROW, 'Test input gain'), ('Filter', 'Test EQ high shelf')]:
+            panel.active_rows['MiniNova'] = row
+            panel.visual_pending = panel.panel_key('Tweak 1'), 'Tweak 1', target
+            panel.handle_message(0x4014B0)
+        self.assertEqual(len(panel.controls), 2)
+        panel.handle_message(0x2014B0)
+        self.assertEqual(panel.apply_visual.call_args.args[0]['target'], 'Test EQ high shelf')
+        # A learned selector value changes the active row before another knob moves.
+        import json
+        panel.selector_bindings[json.dumps(['MiniNova', 'CC', 1, 70, 0])] = FIRST_ROW
+        panel.handle_message(0x0046B0)
+        self.assertEqual(panel.active_rows['MiniNova'], FIRST_ROW)
+        panel.handle_message(0x5014B0)
+        self.assertEqual(panel.apply_visual.call_args.args[0]['target'], 'Test input gain')
+        self.assertEqual([len(labels) for labels in ROWS.values()], [4] * 6)
 
     def test_two_mcu_ports_share_transport_and_release_does_not_retrigger(self):
         panel = MappingPanel.__new__(MappingPanel)
