@@ -42,3 +42,7 @@ Use stable decision IDs and record status, date, context, decision, and conseque
 - **Context** User wants alternate recording versions and their equivalents for presets and kits, and selectable synthesis and processor methods.
 - **Proposal** Share interaction and device-state contracts across native families, compose compatible modes and layers, retain per-engine state, pin nested assets/presets/kit references, and make versions available across musical objects. Distinguish orthogonal EQ attributes from exclusive algorithm switches.
 - **Open** DSP algorithms, supported combinations, migration, lock semantics, latency, mobile performance, and UI remain to be evaluated. See [flagship devices](FLAGSHIP_DEVICES.md).
+
+## Arrangement ruler and initial panel effect definitions
+
+**Accepted for the desktop experiment.** Keep frame positions canonical and project a separate fixed-tempo 4/4 ruler. Preserve imported MIDI originals and their source duration without performing a tempo conversion or requiring an instrument. Extend existing versioned device settings with hardware-inspired parameter definitions and reuse the established preview processors where available. This preserves legacy snapshots and keeps media parsing and settings persistence off the audio thread. Multi-tempo arrangements, MIDI scheduling, and native graph processing remain open.

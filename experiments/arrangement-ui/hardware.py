@@ -422,7 +422,7 @@ class MappingPanel(ttk.Frame):
                                    fill=foreground, font=font, tags=tag)
             for knob, legend in zip(KNOBS, legends):
                 x = PANELS[MININOVA].controls[knob][0]
-                self.panel.create_text(*box(x+5, y, 0, 0)[:2], text=legend, fill=foreground, font=font, tags=tag)
+                self.panel.create_text(*box(x, y, 0, 0)[:2], text=legend, fill=foreground, font=font, tags=tag)
             self.panel.create_rectangle(*box(983, y-8, 1021, y+8),
                                         fill='#71e0bf' if selected else '#2e435b',
                                         outline='#52687e', tags=tag)

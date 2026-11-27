@@ -40,8 +40,11 @@ CATALOG.update({
                                      100, 8000, 1000, 'Hz', MODEL_12),
     'model12_aux_send': DeviceSpec('Aux and FX send', 'level', 'Send level', 0, 100, 0, '%', MODEL_12),
     'model12_reverb': DeviceSpec('Reverb', 'mix', 'Wet mix', 0, 100, 0, '%', MODEL_12),
-    'model12_delay': DeviceSpec('Delay', 'time_ms', 'Delay time', 1, 2000, 250, 'ms', MODEL_12),
+    'model12_delay': DeviceSpec('Delay 1', 'time_ms', 'Delay time', 1, 2000, 250, 'ms', MODEL_12),
+    'model12_delay_2': DeviceSpec('Delay 2', 'time_ms', 'Delay time', 1, 2000, 250, 'ms', MODEL_12),
     'model12_chorus': DeviceSpec('Chorus', 'depth', 'Depth', 0, 100, 0, '%', MODEL_12),
+    'model12_flanger': DeviceSpec('Flanger', 'depth', 'Depth', 0, 100, 0, '%', MODEL_12),
+    'model12_ping_pong': DeviceSpec('Ping-pong delay', 'time_ms', 'Delay time', 1, 2000, 250, 'ms', MODEL_12),
     'mininova_cutoff': DeviceSpec('Filter cutoff', 'cutoff_hz', 'Cutoff', 20, 20000, 1500, 'Hz', MININOVA),
     'mininova_tracking': DeviceSpec('Filter tracking', 'tracking', 'Key tracking', 0, 100, 0, '%', MININOVA),
     'mininova_type': DeviceSpec('Filter type', 'mode', 'Mode index', 0, 3, 0, '', MININOVA),
@@ -50,10 +53,20 @@ CATALOG.update({
     'mininova_tweak': DeviceSpec('Patch tweak', 'amount', 'Amount', 0, 100, 0, '%', MININOVA),
     'mininova_fx': DeviceSpec('FX level', 'mix', 'Wet mix', 0, 100, 0, '%', MININOVA),
     'mininova_filter_amount': DeviceSpec('Filter envelope amount', 'amount', 'Amount', -100, 100, 0, '%', MININOVA),
+    'keylab_lfo_amount': DeviceSpec('LFO amount', 'amount', 'Amount', 0, 100, 0, '%', KEYLAB),
+    'keylab_patch_parameter': DeviceSpec('Patch parameter', 'amount', 'Amount', 0, 100, 0, '%', KEYLAB),
     'keylab_lfo': DeviceSpec('LFO rate', 'rate_hz', 'Rate', .05, 40, 1, 'Hz', KEYLAB),
     'keylab_pan': DeviceSpec('Pan', 'pan', 'Pan', -100, 100, 0, '%', KEYLAB),
     'keylab_volume': DeviceSpec('Instrument volume', 'level', 'Level', 0, 100, 100, '%', KEYLAB),
 })
+
+for key, name in (
+    ('hall_1', 'Hall 1'), ('hall_2', 'Hall 2'), ('room_1', 'Room 1'), ('room_2', 'Room 2'),
+    ('plate', 'Plate'), ('studio', 'Studio'), ('live', 'Live'),
+    ('delay_hall_1', 'Delay + Hall 1'), ('delay_hall_2', 'Delay + Hall 2'),
+    ('chorus_hall_1', 'Chorus + Hall 1'), ('chorus_hall_2', 'Chorus + Hall 2'),
+):
+    CATALOG[f'model12_{key}'] = DeviceSpec(name, 'mix', 'Wet mix', 0, 100, 0, '%', MODEL_12)
 
 for oscillator in (1, 2):
     CATALOG[f'mininova_osc{oscillator}_sync'] = DeviceSpec(
