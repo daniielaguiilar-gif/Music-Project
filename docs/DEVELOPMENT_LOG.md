@@ -205,3 +205,7 @@ Reviewed the consolidated handoff and revision ledger against the blueprint, bac
 ### Windows playback and WAV export parity
 
 Added offline rendering through the native playback graph for Windows Arrangement. Generated bridge checks compare the stereo PCM16 result with differently sized playback blocks, exercise bypass and solo/pan, confirm original source bytes and check clipping and exclusive output creation. Native recording and transport regressions passed locally. Device and physical hardware validation remain deferred.
+
+### Creative Dock visual scaffold
+
+Added a detachable Creative Dock, Project/Playground context switching, Arrangement item previews, temporary pins and clipboard history, instrument layouts, step sketching, A/B and capture layouts, Notes with an energy-map preview, and search over existing menu commands. The packaged smoke includes the dock, context isolation and reattachment. Added the standing development handoff rule to AGENTS.md.

@@ -120,3 +120,7 @@ The Windows mixer is a clipped sibling of the timeline. Its right edge and contr
 ### Windows playback and export graph
 
 Arrangement export opens a separate native prepared session from the saved workspace revision and processes it offline at the 48 kHz timeline rate. The device callback keeps its peak clamp. The offline adapter receives the same graph output before that clamp to count clipped PCM16 channel samples accurately. Export does not access the active device or playback position.
+
+### Creative Dock layout experiment
+
+A single desktop controller owns the Creative Dock's temporary view state. Docking and detaching rebuild its widgets from that controller. Project Library reads the active arrangement and device settings. The Playground sketch has separate in-memory steps and no project recording actions. The command palette searches the same action table used by the Windows menus.

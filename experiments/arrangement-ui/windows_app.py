@@ -16,6 +16,7 @@ from tkinter import ttk, colorchooser, filedialog, messagebox, simpledialog
 from workflow import WorkflowEditor, ar, ws
 import arrangement_view
 from mixer_overlay import MixerOverlay
+from creative_dock import CreativeDock
 from midi_regions import MAX_BYTES
 from mininova_rows import PROFILE as MININOVA, ROWS
 from devices import CATALOG
@@ -100,10 +101,13 @@ class WindowsEditor(WorkflowEditor):
         super().__init__(root, store, assets / 'arrangement-worker.exe',
                          transport_library=assets / 'session_bridge.dll')
         self.mixer_overlay = MixerOverlay(self)
+        self.creative_dock = CreativeDock(self)
         self.root.title('Music Project | Arrangement')
         for widget in (self.info, self.snapshot, self.session_bar, self.track_bar, self.edit_bar):
             widget.pack_forget()
         self.build_menu()
+        ttk.Button(self.arrangement_heading, text='Creative Dock',
+                   command=self.creative_dock.toggle).pack(side='right')
         self.root.minsize(810, 500)
         self.status.config(text='Choose an audio device in Audio Settings.')
         self.devices = []
@@ -143,7 +147,7 @@ class WindowsEditor(WorkflowEditor):
                          ('Duplicate clip…', 'duplicate'), ('Remove clip', 'remove'),
                          ('Assign clip to selected track', 'assign')))],
             'View': [('Mixer', self.mixer_overlay.toggle), ('Devices', lambda: self.open_mix(1)),
-                     ('Notes', self.open_notes)],
+                     ('Notes', self.open_notes), ('Creative Dock', self.creative_dock.toggle)],
             'Transport': [(action, lambda name=action: self.midi_transport(name))
                           for action in (*TRANSPORT, 'Nearest bar', 'Go to end')],
             'Capture': [('Record input 1', lambda: self.midi_transport('Record')),
@@ -154,8 +158,10 @@ class WindowsEditor(WorkflowEditor):
                          ('Diagnostics', lambda: self.open_audio(1)),
                          ('Microphones', lambda: self.open_audio(3)),
                          ('Effects test', lambda: self.open_audio(4))],
-            'Help': [('Scan for updates', lambda: self.scan_updates(interactive=True))],
+            'Help': [('Find command…', self.open_commands), ('Scan for updates', lambda: self.scan_updates(interactive=True))],
         }
+        self.menu_actions = groups
+        self.root.bind('<Control-Shift-P>', lambda _: self.open_commands())
         for title, actions in groups.items():
             menu = tk.Menu(bar, tearoff=False)
             for action in actions:
@@ -163,8 +169,53 @@ class WindowsEditor(WorkflowEditor):
                     menu.add_separator()
                 else:
                     label, callback = action
-                    menu.add_command(label=label, command=lambda fn=callback: self.safe(fn))
+                    menu.add_command(label=label, command=lambda fn=callback: self.safe(fn),
+                                     accelerator='Ctrl+Shift+P' if label == 'Find command…' else '')
             bar.add_cascade(label=title, menu=menu)
+
+    def open_commands(self):
+        if getattr(self, 'command_window', None) and self.command_window.winfo_exists():
+            self.command_window.lift()
+            return
+        window = self.command_window = tk.Toplevel(self.root)
+        window.title('Music Project | Find command')
+        window.geometry('450x320')
+        window.transient(self.root)
+        query = tk.StringVar(master=window)
+        entry = ttk.Entry(window, textvariable=query)
+        entry.pack(fill='x', padx=10, pady=10)
+        results = tk.Listbox(window, exportselection=False)
+        results.pack(fill='both', expand=True, padx=10, pady=(0, 10))
+        commands = [(group, label, callback) for group, actions in self.menu_actions.items()
+                    for action in actions if action for label, callback in (action,)
+                    if label != 'Find command…']
+        matches = []
+
+        def update(*_):
+            words = query.get().lower().split()
+            matches[:] = [(label, callback) for group, label, callback in commands
+                          if all(word in f'{group} {label}'.lower() for word in words)]
+            results.delete(0, 'end')
+            for label, _ in matches:
+                results.insert('end', label)
+            if matches:
+                results.selection_set(0)
+
+        def run(_event=None):
+            selected = results.curselection()
+            if selected:
+                callback = matches[selected[0]][1]
+                window.destroy()
+                self.safe(callback)
+
+        query.trace_add('write', update)
+        entry.bind('<Return>', run)
+        entry.bind('<Down>', lambda _: results.focus_set())
+        results.bind('<Return>', run)
+        results.bind('<Double-Button-1>', run)
+        window.bind('<Escape>', lambda _: window.destroy())
+        update()
+        entry.focus_set()
 
     def copy_snapshot(self):
         self.root.clipboard_clear()
@@ -183,7 +234,7 @@ class WindowsEditor(WorkflowEditor):
             button.pack(side='left', padx=(0, 4))
             if action == 'Play / Pause':
                 self.play_button = button
-        heading = ttk.Frame(self.root, padding=(8, 1))
+        heading = self.arrangement_heading = ttk.Frame(self.root, padding=(8, 1))
         heading.pack(fill='x', before=self.canvas.master)
         ttk.Label(heading, text='Arrangement', font=('Segoe UI', 13, 'bold')).pack(side='left', padx=(0, 10))
         add_track = ttk.Menubutton(heading, text='＋', width=3)
@@ -376,6 +427,8 @@ class WindowsEditor(WorkflowEditor):
             self.mapping.refresh_targets()
         if hasattr(self, 'mixer_overlay'):
             self.mixer_overlay.refresh()
+        if hasattr(self, 'creative_dock'):
+            self.creative_dock.refresh()
         if hasattr(self, 'tempo_button'):
             self.tempo_button.config(text=f'{self.state.get("tempo", 120)} BPM')
         if self.mix_window and self.mix_window.window.winfo_exists():
@@ -960,6 +1013,33 @@ def main():
                 session.command('play')
                 if session.process(2) != (True, [.25, -.5], [.25, -.5]):
                     raise RuntimeError('Bundled bridge failed recovered take playback')
+            dock = editor.creative_dock
+            dock.toggle()
+            root.update()
+            dock.tabs.select(0)
+            dock.refresh()
+            if clip not in dock.rows:
+                raise RuntimeError('Creative Dock did not expose the current audio region')
+            dock.remember('clipboard')
+            dock.context.set('Playground')
+            dock.change_context()
+            dock.toggle_step(1, 1)
+            if dock.rows or any(not button.instate(['disabled']) for button in dock.capture_actions):
+                raise RuntimeError('Playground exposed Project recording or items')
+            dock.tabs.select(2)
+            dock.detach()
+            root.update()
+            if dock.window is None or dock.context.get() != 'Playground' or (1, 1) not in dock.steps:
+                raise RuntimeError('Detaching the dock lost its context or step sketch')
+            dock.detach()
+            root.update()
+            dock.close()
+            if editor.key != key or dock.window is not None:
+                raise RuntimeError('Dock changed the saved arrangement or did not close')
+            editor.open_commands()
+            if not editor.command_window.winfo_exists():
+                raise RuntimeError('Command search did not open')
+            editor.command_window.destroy()
             wav = Path(directory) / 'test.wav'
             if editor.export_snapshot(key, wav)['frames'] != 2:
                 raise RuntimeError('Bundled audio graph failed export')

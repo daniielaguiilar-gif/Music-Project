@@ -17,3 +17,7 @@ Read [DAW context](docs/DAW_CONTEXT.md) before implementing a feature. The DAW i
 ## Owner workflow and historical continuity
 
 Read [System Blueprint](docs/SYSTEM_BLUEPRINT.md), [Prior Conversation Audit](docs/PRIOR_CHAT_AUDIT.md) and [Integrated Workflows](docs/INTEGRATED_WORKFLOWS.md) before system/architecture choices. Owner approved incorporating all recovered concepts into intended scope; do not silently drop them. Specific historical UI/technology details remain candidates, and current explicit direction wins in conflicts. Design for capture, drift, develop, compose, study and reflect; prioritize low setup friction, tactile control, reversible exploration, album/world relationships, first-principles understanding and detail on demand. Maintain conventional DAW coverage and independent research; AI deferred. Do not require a song project to record, design a sound, learn or reflect. Evaluate changes against W01–W08, and record decisions, tradeoffs and tests. Avoid unnecessary approvals for reversible routine work within scope.
+
+## Development handoffs
+
+At the end of every development increment, give the owner a concise breakdown of the revisions, the verification performed, any remaining limitations, and one recommended next step with its purpose. Keep the recommendation tied to the current roadmap and identify any owner decision that blocks it.
