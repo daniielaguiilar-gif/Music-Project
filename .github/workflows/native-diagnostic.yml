@@ -77,6 +77,7 @@ jobs:
           $app = Start-Process -FilePath (Resolve-Path 'dist/MusicProject/MusicProject.exe').Path -ArgumentList @('--smoke-test', $result) -PassThru
           if (-not $app.WaitForExit(30000)) { $app.Kill(); throw 'App smoke test timed out' }
           if ($app.ExitCode -ne 0 -or -not (Test-Path $result) -or (Get-Content $result -Raw) -ne 'ok') {
+            if (Test-Path $result) { Get-Content $result -Raw }
             throw 'App smoke test failed'
           }
           Copy-Item docs/WINDOWS_TEST_BUILD.md dist/MusicProject/START-HERE.md

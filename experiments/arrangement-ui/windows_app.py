@@ -843,6 +843,13 @@ def main():
     smoke = len(sys.argv) == 3 and sys.argv[1] == '--smoke-test'
     root = tk.Tk()
     if smoke:
+        def fail_callback(error, value, trace):
+            import traceback
+            Path(sys.argv[2]).write_text(''.join(traceback.format_exception(error, value, trace)),
+                                         encoding='utf-8')
+            root.destroy()
+
+        root.report_callback_exception = fail_callback
         with tempfile.TemporaryDirectory() as directory:
             editor = WindowsEditor(root, ar.Store(directory), assets)
             root.update_idletasks()
@@ -861,7 +868,7 @@ def main():
                 overlay.arrow.invoke()
                 root.after(330, lambda: finished.set(True))
                 root.wait_variable(finished)
-                if overlay.fraction != float(opened) or bool(overlay.cover.winfo_ismapped()) != opened:
+                if overlay.fraction != float(opened) or (overlay.cover.winfo_manager() == 'place') != opened:
                     raise RuntimeError('Mixer overlay did not complete its animation')
                 if (editor.canvas.winfo_x(), editor.canvas.winfo_width(), editor.canvas.yview()) != timeline:
                     raise RuntimeError('Mixer overlay moved the timeline')
@@ -953,4 +960,13 @@ def main():
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except Exception:
+        if len(sys.argv) == 3 and sys.argv[1] == '--smoke-test':
+            import traceback
+            result = Path(sys.argv[2])
+            if not result.exists():
+                result.write_text(traceback.format_exc(), encoding='utf-8')
+            raise SystemExit(1) from None
+        raise
