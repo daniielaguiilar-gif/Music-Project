@@ -20,6 +20,7 @@ from midi_regions import MAX_BYTES
 from mininova_rows import PROFILE as MININOVA, ROWS
 from devices import CATALOG
 from bridge import EFFECT_KINDS
+from arrangement_export import export
 from hardware import MappingPanel
 from notes_desktop import DesktopNotes
 from mix_workspace import MixWorkspace
@@ -239,6 +240,9 @@ class WindowsEditor(WorkflowEditor):
         if identity is None:
             raise ValueError('Add a track first with the + button')
         return identity
+
+    def export_snapshot(self, key, path):
+        return export(self.store, key, self.transport_library, path)
 
     def import_audio(self):
         self.selected_track_id()
@@ -956,10 +960,9 @@ def main():
                 session.command('play')
                 if session.process(2) != (True, [.25, -.5], [.25, -.5]):
                     raise RuntimeError('Bundled bridge failed recovered take playback')
-            from workspace import export
             wav = Path(directory) / 'test.wav'
-            if export(editor.store, key, editor.worker, wav)['frames'] != 2:
-                raise RuntimeError('Bundled arrangement worker failed export')
+            if editor.export_snapshot(key, wav)['frames'] != 2:
+                raise RuntimeError('Bundled audio graph failed export')
             editor.close()
         Path(sys.argv[2]).write_text('ok', encoding='utf-8')
     else:

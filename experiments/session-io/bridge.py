@@ -51,6 +51,8 @@ def library(path):
         bind('mp_track_peaks', [ptr, u, f, f], C.c_int)
     if hasattr(lib, 'mp_track_compressor_gain'):
         bind('mp_track_compressor_gain', [ptr, u], C.c_float)
+    if hasattr(lib, 'mp_render_block'):
+        bind('mp_render_block', [ptr, f, f, u], C.c_int)
     return lib
 
 
@@ -227,6 +229,16 @@ class Prepared:
             value = convert_frames(value, TIMELINE_RATE, self.rate)
         if not self.lib.mp_command(self.require(), self.ACTIONS[action], value):
             raise RuntimeError('command rejected: queue full, stop pending, or fault')
+
+    def render_block(self, frames):
+        """Return the same graph output before the device safety clamp."""
+        if self.output:
+            raise RuntimeError('Close the device before rendering offline')
+        ws.ar.integer(frames, 1, 4096)
+        left, right = (C.c_float * frames)(), (C.c_float * frames)()
+        if not self.lib.mp_render_block(self.require(), left, right, frames):
+            raise RuntimeError('Native export render failed')
+        return zip(left, right)
 
     def process(self, frames, generated=None, connected=True):
         if self.output:

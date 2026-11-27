@@ -251,9 +251,12 @@ class WorkflowEditor(Editor):
         if self.job is not None:
             raise ValueError('Export already running')
         key = self.key
-        self.job = self.pool.submit(ws.export, self.store, key, self.worker, path)
+        self.job = self.pool.submit(self.export_snapshot, key, path)
         self.status.config(text='Exporting saved version '+key[:12])
         self.root.after(30, self.poll_export)
+
+    def export_snapshot(self, key, path):
+        return ws.export(self.store, key, self.worker, path)
 
     def poll_export(self):
         if not self.job.done():

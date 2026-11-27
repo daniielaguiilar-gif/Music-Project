@@ -116,3 +116,7 @@ Track type defaults to Audio for legacy snapshots. An empty arrangement is valid
 ### Arrangement mixer overlay
 
 The Windows mixer is a clipped sibling of the timeline. Its right edge and control rail animate together without repacking or scrolling the timeline. Track colors accept RGB hex values and remain optional in old snapshots. The exact fill is shared by headers and clips. The lane blends that color with the neutral background. The mixer converts hundredth-decibel attenuation to the existing linear fader setting. The callback reports maximum compressor attenuation per track over the current block, independently of EQ and gain.
+
+### Windows playback and export graph
+
+Arrangement export opens a separate native prepared session from the saved workspace revision and processes it offline at the 48 kHz timeline rate. The device callback keeps its peak clamp. The offline adapter receives the same graph output before that clamp to count clipped PCM16 channel samples accurately. Export does not access the active device or playback position.

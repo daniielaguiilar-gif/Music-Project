@@ -201,3 +201,7 @@ Added a sliding mixer panel and traveling arrow rail over the fixed timeline. Co
 ### Creative workflow handoff review
 
 Reviewed the consolidated handoff and revision ledger against the blueprint, backlog, decisions and running prototype. The [roadmap review](CREATIVE_WORKFLOW_ROADMAP_REVIEW.md) records existing evidence, shared foundations, superseded proposals and the first production translation slice. Broader handoff implementation remains separate from mixer release work.
+
+### Windows playback and WAV export parity
+
+Added offline rendering through the native playback graph for Windows Arrangement. Generated bridge checks compare the stereo PCM16 result with differently sized playback blocks, exercise bypass and solo/pan, confirm original source bytes and check clipping and exclusive output creation. Native recording and transport regressions passed locally. Device and physical hardware validation remain deferred.

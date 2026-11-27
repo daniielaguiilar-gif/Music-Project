@@ -54,3 +54,7 @@ Use stable decision IDs and record status, date, context, decision, and conseque
 ## Mixer overlay and track colors
 
 **Accepted for the Windows experiment.** Use a clipped overlay to keep the timeline's geometry and viewport fixed. Store the exact RGB color in the existing optional field and derive display contrast and lane tint at draw time. Keep the fader's existing linear gain contract and convert the entered dB value at the UI boundary. The current fader range tops out at unity.
+
+## Windows arrangement export parity
+
+**Accepted for the Windows experiment.** Render saved arrangements through the existing prepared playback graph using a device-free instance. Keep project snapshots pinned at export start and preserve the existing exclusive output creation and clipping report. Export at the timeline rate. Device-rate playback uses the negotiated rate and is not compared sample-for-sample against a differently sampled file.

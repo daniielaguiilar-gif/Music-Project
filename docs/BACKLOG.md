@@ -137,3 +137,5 @@ Eight new check groups in [musical typing](../experiments/musical-typing/README.
 ### Creative workflow handoff reconciliation
 
 See the [creative workflow roadmap review](CREATIVE_WORKFLOW_ROADMAP_REVIEW.md) for current evidence, superseded directions, the mapping to existing items and proposed acceptance gates. MP-028 uses project presets and the dock-wide Project/Playground direction in place of a dedicated workshop.
+
+- MP-006/007/011: Windows WAV export uses the native playback effects graph. Saved-EQ preview, transfer to a track alternative and isolated audition are the next vertical slice under MP-008/009/013/026.

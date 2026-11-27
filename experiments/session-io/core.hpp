@@ -65,7 +65,7 @@ public:
     Commands commands;
     Core(Session s,int channel,std::size_t frames,std::size_t block):engine(std::move(s)),inputChannel(channel),rate(engine.snapshot().rate),maxBlock(block),captured(capacity(rate,channel,frames,block)){}
     // No device or file access. Recording is never fed to output.
-    void process(const float* const* inputs,std::size_t channels,float* l,float* r,std::size_t n,int actualRate,bool connected=true) noexcept {
+    void process(const float* const* inputs,std::size_t channels,float* l,float* r,std::size_t n,int actualRate,bool connected=true,bool clampOutput=true) noexcept {
         if(!l||!r||l==r){fail();return;}
         auto silence=[&]{std::fill_n(l,n,0.f);std::fill_n(r,n,0.f);};
         if(fault){silence();return;}
@@ -79,7 +79,7 @@ public:
             if(used==captured.size())take=Take::full;
         }
         engine.pull(l,r,n);
-        for(std::size_t i=0;i<n;++i){l[i]=std::clamp(l[i],-1.f,1.f);r[i]=std::clamp(r[i],-1.f,1.f);}
+        if(clampOutput) for(std::size_t i=0;i<n;++i){l[i]=std::clamp(l[i],-1.f,1.f);r[i]=std::clamp(r[i],-1.f,1.f);}
     }
     bool configure(Command c) noexcept {
         if (c.action==Action::effect)

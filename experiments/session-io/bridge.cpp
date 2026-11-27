@@ -77,6 +77,13 @@ MP_EXPORT int mp_process(Core* c,const float* input,float* l,float* r,std::uint3
     c->process(channels,input?1:0,l,r,n,c->sampleRate(),connected!=0);
     mp::io::Status s;return c->read(s)&&!s.failed?1:0;
 }
+// Offline only. Preserve out-of-range samples for the WAV clipping report.
+MP_EXPORT int mp_render_block(Core* c,float* l,float* r,std::uint32_t n) noexcept {
+    if(!c||!l||!r||l==r||!n||n>4096)return 0;
+    c->process(nullptr,0,l,r,n,c->sampleRate(),true,false);
+    mp::io::Status status;
+    return c->read(status)&&!status.failed?1:0;
+}
 MP_EXPORT int mp_read_status(Core* c,NativeStatus* out) noexcept {
     mp::io::Status s;
     if(!c||!out||!c->read(s))return 0;

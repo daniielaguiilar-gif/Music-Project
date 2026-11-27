@@ -2,8 +2,10 @@ import struct
 import sys
 import tempfile
 import unittest
+import wave
 from pathlib import Path
 from bridge import Prepared, float_wav, ws, cs
+from arrangement_export import export
 from placement import attach, origin
 from slice import encode
 
@@ -151,6 +153,59 @@ class Checks(unittest.TestCase):
             state['tracks'][0]['mute'] = True
             p.update_mix(state)
             self.assertAlmostEqual(p.process(1)[1][0], 1000/32768, places=5)
+
+    def test_export_matches_saved_playback_effects_and_mix_across_blocks(self):
+        source = encode([12000, -14000, 13000, -6000] * 1100)
+        key = ws.change(self.store, self.empty, 'import', track_id=self.track, data=source)
+        key = ws.change(self.store, key, 'add_track', name='Other')
+        second = ws.reopen(self.store, key)['tracks'][-1]['id']
+        key = ws.change(self.store, key, 'import', track_id=second, data=encode([32000] * 128), position=25)
+        for kind, parameter, value, bypassed in (
+            ('high_shelf', 'shelf_db', 6, False),
+            ('gain', 'gain_db', 12, True),
+            ('compressor', 'threshold_db', -18, False),
+        ):
+            key = ws.change(self.store, key, 'track_devices', self.track, operation='add', kind=kind)
+            node = ws.reopen(self.store, key)['tracks'][0]['devices'][-1]
+            key = ws.change(self.store, key, 'track_devices', self.track, operation='update',
+                            device_id=node['id'], parameters={parameter: value}, bypassed=bypassed)
+        key = ws.change(self.store, key, 'track_controls', self.track, pan=.75, volume=.7, solo=True)
+        path = self.store.root / 'wet.wav'
+        self.assertEqual(export(self.store, key, LIB, path)['frames'], 4400)
+        expected = []
+        with self.prepared(key) as player:
+            player.command('play')
+            # Exercise a callback size that differs from the offline block size.
+            for start in range(0, 4400, 127):
+                ok, left, right = player.process(min(127, 4400-start))
+                self.assertTrue(ok)
+                expected.extend(zip(left, right))
+        with wave.open(str(path), 'rb') as wav:
+            self.assertEqual((wav.getnchannels(), wav.getframerate(), wav.getsampwidth()), (2, 48000, 2))
+            samples = list(struct.iter_unpack('<hh', wav.readframes(wav.getnframes())))
+        self.assertEqual(len(samples), len(expected))
+        for pcm, signal in zip(samples, expected):
+            self.assertAlmostEqual(pcm[0] / 32768, signal[0], delta=1 / 32768)
+            self.assertAlmostEqual(pcm[1] / 32768, signal[1], delta=1 / 32768)
+        self.assertTrue(all(left != right for left, right in samples))
+        self.assertEqual(self.store.get('media', ws.ar.reopen(self.store,
+            ws.reopen(self.store, key)['arrangement'])['clips'][0]['media']), source)
+
+    def test_export_reports_clipping_and_protects_existing_file(self):
+        key = ws.change(self.store, self.empty, 'import', track_id=self.track,
+                        data=encode([24000, -24000]))
+        key = ws.change(self.store, key, 'track_devices', self.track, operation='add', kind='gain')
+        node = ws.reopen(self.store, key)['tracks'][0]['devices'][0]
+        key = ws.change(self.store, key, 'track_devices', self.track, operation='update',
+                        device_id=node['id'], parameters={'gain_db': 12}, bypassed=False)
+        path = self.store.root / 'clipped.wav'
+        self.assertEqual(export(self.store, key, LIB, path)['clipped_channel_samples'], 4)
+        with wave.open(str(path), 'rb') as wav:
+            self.assertEqual(struct.unpack('<hhhh', wav.readframes(2)), (32767, 32767, -32768, -32768))
+        original = path.read_bytes()
+        with self.assertRaises(FileExistsError):
+            export(self.store, self.key, LIB, path)
+        self.assertEqual(path.read_bytes(), original)
 
 
 if __name__ == '__main__': unittest.main()

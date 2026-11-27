@@ -41,3 +41,7 @@ ADR-001, ADR-002 and ADR-004 already support immutable originals, local-first op
 4. **Extend proven seams.** Implement Record From and one internal tap, then bounded retrospective capture. Grow layered sampler/pads and duration-preserving polyphony after benchmarking. Extend Notes anchors, clipboard and analysis through the same identity and preview paths.
 
 The first two slices need no new product choice. Before the affected later slices, confirm whether Playground survives project changes and restarts and whether it defaults to isolated monitoring. Confirm when reusable versions stay linked versus copy independently, beyond the established copy default. Before retrospective capture, confirm sources to enroll, retention and disk budgeting. Before broad instrument rollout, discuss acceptable pitch range, CPU cost and latency after measured trials. Dock geometry, pin scopes, template granularity, editable graph swaps, nested-pad limits, confidence thresholds and macro UI remain open. Prefer generated workflow tests to freezing a stack, schema or visual spec early.
+
+## Playback and WAV export milestone
+
+Windows Arrangement export now renders a pinned workspace through the native playback graph at 48 kHz. Generated checks cover active EQ and compressor, bypass, panning, isolation, overlapping placements, block-size independence and clipping. This completes the audio-path prerequisite for the saved-EQ audition slice.
