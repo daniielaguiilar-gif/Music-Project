@@ -1,12 +1,17 @@
 """Offline editor workflow increment: local session browser, drag and export."""
 import argparse
+import sys
 import tkinter as tk
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from tkinter import ttk, filedialog, messagebox
 from desktop import Editor
 import workspace as ws
 from workspace import ar
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'session-io'))
+from bridge import Prepared
 
 
 def catalog(store):
@@ -47,16 +52,105 @@ class PeakCache:
 
 
 class WorkflowEditor(Editor):
-    def __init__(self, root, store, worker, key=None):
+    def __init__(self, root, store, worker, key=None, transport_library=None):
         self.cache = PeakCache(store)
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.job = None
         self.drag = None
+        self.transport_library = transport_library
+        self.transport = None
+        self.transport_timer = None
         super().__init__(root, store, worker, key)
+        if self.transport_library is not None:
+            self.add_transport_controls()
         root.title('Music Project | Offline arrangement')
         self.canvas.bind('<B1-Motion>', self.drag_motion)
         self.canvas.bind('<ButtonRelease-1>', lambda e: self.safe(lambda: self.drag_end(e)))
         root.protocol('WM_DELETE_WINDOW', self.close)
+
+    def add_transport_controls(self):
+        bar = ttk.Frame(self.root, padding=8)
+        bar.pack(fill='x', before=self.canvas.master)
+        for label, callback in [('Play', self.play), ('Stop', self.stop)]:
+            ttk.Button(bar, text=label, command=lambda fn=callback: self.safe(fn)).pack(side='left', padx=3)
+        ttk.Label(bar, text='Position (frames)').pack(side='left', padx=(8, 2))
+        self.seek_frame = tk.StringVar(value='0')
+        entry = ttk.Entry(bar, textvariable=self.seek_frame, width=10)
+        entry.pack(side='left')
+        entry.bind('<Return>', lambda _: self.safe(self.seek))
+        ttk.Button(bar, text='Seek', command=lambda: self.safe(self.seek)).pack(side='left', padx=3)
+        self.transport_status = ttk.Label(bar, text='Simulated audio • Stopped • Frame 0')
+        self.transport_status.pack(side='left', padx=8)
+
+    def prepare_transport(self):
+        if self.transport is None:
+            self.transport = Prepared(self.store, self.key, self.transport_library, capacity=1)
+        return self.transport
+
+    def show_transport(self, state):
+        mode = 'Playing' if state['playing'] else 'Stopped'
+        self.transport_status.config(text=f'Simulated audio • {mode} • Frame {state["position"]}')
+
+    def cancel_transport_timer(self):
+        if self.transport_timer is not None:
+            self.root.after_cancel(self.transport_timer)
+            self.transport_timer = None
+
+    def reset_transport(self):
+        self.cancel_transport_timer()
+        if self.transport is not None:
+            self.transport.close()
+            self.transport = None
+        self.show_transport({'position': 0, 'playing': False})
+        self.seek_frame.set('0')
+
+    def refresh(self):
+        if self.transport is not None and self.transport.key != self.key:
+            self.reset_transport()
+        super().refresh()
+
+    def process_transport(self, frames):
+        try:
+            ok, left, right = self.transport.process(frames)
+            if not ok:
+                raise RuntimeError('Native transport processing failed')
+            self.show_transport(self.transport.status())
+        except Exception:
+            self.reset_transport()
+            raise
+        return left, right
+
+    def schedule_transport(self):
+        if not self.transport.status()['playing']:
+            self.cancel_transport_timer()
+        elif self.transport_timer is None:
+            self.transport_timer = self.root.after(20, lambda: self.safe(self.transport_tick))
+
+    def transport_tick(self):
+        self.transport_timer = None
+        self.process_transport(ar.RATE // 50)
+        self.schedule_transport()
+
+    def play(self):
+        transport = self.prepare_transport()
+        if not transport.status()['playing']:
+            transport.command('play')
+            self.process_transport(1)
+        self.schedule_transport()
+
+    def stop(self):
+        self.cancel_transport_timer()
+        if self.transport is not None:
+            self.transport.command('stop')
+            self.process_transport(1)
+        self.seek_frame.set('0')
+
+    def seek(self):
+        frame = ar.integer(int(self.seek_frame.get()), 0, ar.LIMIT)
+        transport = self.prepare_transport()
+        transport.command('seek', frame)
+        self.process_transport(1)
+        self.schedule_transport()
 
     def peaks(self, clip, bins):
         return self.cache.get(clip, bins)
@@ -146,10 +240,19 @@ class WorkflowEditor(Editor):
         if self.job is not None:
             messagebox.showinfo('Export running','Wait for export completion before closing.',parent=self.root)
             return
+        if self.transport is not None:
+            self.reset_transport()
         self.pool.shutdown(wait=False)
         self.root.destroy()
 
 
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('--store',required=True); p.add_argument('--worker',required=True); p.add_argument('--snapshot'); a=p.parse_args()
-    root=tk.Tk(); WorkflowEditor(root,ar.Store(a.store),a.worker,a.snapshot); root.mainloop()
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--store', required=True)
+    parser.add_argument('--worker', required=True)
+    parser.add_argument('--snapshot')
+    parser.add_argument('--transport-library', help='Enable simulated transport with the native session library')
+    args = parser.parse_args()
+    root = tk.Tk()
+    WorkflowEditor(root, ar.Store(args.store), args.worker, args.snapshot, args.transport_library)
+    root.mainloop()

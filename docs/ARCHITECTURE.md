@@ -82,3 +82,7 @@ Owner requires computer-keyboard MIDI. [Musical typing experiment](../experiment
 ## Priority transport control and published status
 
 [Controlled wrapper](../experiments/session-io/README.md#priority-transport-and-concurrent-status-increment) separates priority Stop from ordinary bounded requests, publishes generation-checked atomics for consistent readout and provides an explicit post-quiescence disconnect transition. Adopt as an experimental adapter contract only; one producer/one processing owner, bounded retries, copy/destroy require quiescence. Stop is observed at block boundaries, not guaranteed physical mute timing. Device callback ownership, status polling UI, streaming capture and native integration remain open.
+
+## Simulated editor transport
+
+The [arrangement workflow editor](../experiments/arrangement-ui/README.md#simulated-native-transport) optionally uses the prepared-workspace bridge. A Tk timer owns simulated processing and reads the native status after each block. Workspace changes cancel pending ticks before releasing the native handle. Timer processing and workspace preparation occur on the editor thread. The future device adapter owns callback scheduling and lifecycle.

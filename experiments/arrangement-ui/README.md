@@ -26,3 +26,17 @@ Offline editor, no playback/recording or physical MIDI, no keyboard MIDI integra
 Run the improved editor with `python experiments/arrangement-ui/workflow.py --store ./local-session-store --worker ./arrangement-worker`. Open snapshot now lists saved session branch tips with track/clip counts rather than requiring a digest. Branch tips are discovered from valid immutable snapshots; no mutable head index or deletion. Horizontal clip dragging previews position in the status line, commits one move on release, retains source and track, and supports earlier state navigation. Bounded LRU waveform cache uses media digest, source offset/length and bin count. Single background export worker pins workspace digest, allows history navigation while rendering, blocks edits/new sessions until completion, reports success/failure on UI thread, and prevents close while exporting. No device or keyboard MIDI work.
 
 Linux Xvfb: all six original editor tests passed (0.308 s) and four new `xvfb-run -a python experiments/arrangement-ui/workflow_checks.py ./arrangement-worker -v` cases passed (0.347 s): branch catalog with corrupt file rejection, cache hit/eviction, actual generated mouse drag with one commit on release, background export of pinned snapshot while navigating. Exact tested blobs: desktop.py bed0ef0043006636bf8049e7e18ec74f0e19277c; workflow.py acec8f0a28a1491a0506a5f9ffb7d2f4d9f2b0c6; workflow_checks.py edcde2e8f4ebee0e9083bfaf5890289ca31e2972. No new platform build. Catalog scans all snapshots and revalidates media synchronously; session names still abbreviated IDs, branch labels not user-defined, corruption handling not full schema hardening. Cache is in-memory, no persistent thumbnail or resize debouncing. Drag is horizontal with numeric preview, not graphical ghost, edge resize, cross-track dragging or snapping. Startup still creates session by default; no current-head transaction or export cancellation, no concurrent edit support. Export inherits exclusive-create but not atomic failure cleanup. UI responsiveness verified by navigation while exporting a small fixture, no load benchmark. No live audio playback or recording.
+
+## Simulated native transport
+
+The workflow editor can prepare the currently open immutable workspace in the native session engine. Play, Stop and frame-based Seek are available with the optional bridge library. The status displays the engine's position and playback state. Stop uses the native priority command and returns to frame zero. Changing the workspace cancels scheduled playback and releases the old session.
+
+Linux build and run, using the arrangement worker built above:
+
+```sh
+g++ -std=c++17 -O2 -Wall -Wextra -Werror -shared -fPIC experiments/session-io/bridge.cpp -o libsession.so
+python experiments/arrangement-ui/workflow.py --store ./local-session-store --worker ./arrangement-worker --transport-library ./libsession.so
+python experiments/arrangement-ui/transport_checks.py ./libsession.so -v
+```
+
+Import a WAV, enter a frame and click Seek or press Enter, then click Play. The simulated transport processes stereo blocks on a Tk timer and discards the output. It opens no audio device and provides no real-time timing guarantee. Automated checks use real native samples and editor handlers with mocked Tk controls and scheduling. A graphical smoke test and audible playback are outstanding.
