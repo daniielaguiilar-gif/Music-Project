@@ -165,3 +165,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-27 — Expanded device panels and shared transport
 
 - Added scrollable schematics for the supplied Model 12, MiniNova and KeyLab Essential 49 front panels, with local hardware controls identified and MIDI Learn on map-capable controls. The mapping view keeps multiple Windows MIDI ports connected. Generated tests verify transport dispatch from two different ports, release suppression, bounded seek, and stopping a take from the shared transport. Hardware verification is pending.
+
+## 2026-11-27 — Front-panel MIDI Learn layouts
+
+- Replaced control rows with original device outlines and approximate front-panel positions for the Model 12, MiniNova and KeyLab Essential 49. Removed piano keys from the mapping diagrams. Kept stable control names for existing maps and added hover labels, an armed highlight and panel section navigation. Tests cover all retained controls, representative section placement and shared transport.

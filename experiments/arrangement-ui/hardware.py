@@ -9,6 +9,7 @@ from tkinter import ttk
 import webbrowser
 from effect_test import EFFECT_TARGETS
 from panel_layouts import LAYOUTS, MCU, TRANSPORT
+from front_panels import PANELS
 
 CHARTS = {
     'Tascam Model 12': (
@@ -181,23 +182,32 @@ class MappingPanel(ttk.Frame):
         ttk.Button(controls, text='Clear visual mapping', command=lambda: editor.safe(self.clear_visual)).pack(side='left', padx=4)
         panel_frame = ttk.Frame(self)
         panel_frame.pack(fill='both', expand=True, pady=6)
-        scrollbar = ttk.Scrollbar(panel_frame)
-        scrollbar.pack(side='right', fill='y')
-        self.panel = tk.Canvas(panel_frame, height=235, background='#18202a', highlightthickness=0,
-                               takefocus=True, yscrollcommand=scrollbar.set)
-        self.panel.pack(fill='both', expand=True)
-        scrollbar.config(command=self.panel.yview)
+        panel_frame.columnconfigure(0, weight=1)
+        panel_frame.rowconfigure(0, weight=1)
+        vertical = ttk.Scrollbar(panel_frame)
+        vertical.grid(row=0, column=1, sticky='ns')
+        horizontal = ttk.Scrollbar(panel_frame, orient='horizontal')
+        horizontal.grid(row=1, column=0, sticky='ew')
+        self.panel = tk.Canvas(panel_frame, height=260, background='#111821', highlightthickness=0,
+                               takefocus=True, yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
+        self.panel.grid(row=0, column=0, sticky='nsew')
+        vertical.config(command=self.panel.yview)
+        horizontal.config(command=self.panel.xview)
         self.panel.bind('<MouseWheel>', lambda event: self.panel.yview_scroll(-event.delta // 120, 'units'))
         self.panel.bind('<Up>', lambda _: self.panel.yview_scroll(-1, 'units'))
         self.panel.bind('<Down>', lambda _: self.panel.yview_scroll(1, 'units'))
         self.panel.bind('<Configure>', lambda _: self.draw_panel())
         self.panel.bind('<Button-1>', self.click_panel)
+        self.panel.bind('<Motion>', self.hover_panel)
+        self.panel.bind('<Leave>', lambda _: self.panel_hint.config(text=''))
         self.panel.bind('<Left>', lambda _: self.move_selection(-1))
         self.panel.bind('<Right>', lambda _: self.move_selection(1))
         self.panel.bind('<Return>', lambda _: self.arm_visual(self.selected_control))
         self.panel.bind('<space>', lambda _: self.arm_visual(self.selected_control))
         self.panel_detail = ttk.Label(self, text='Choose a target, click a control, then move it on the hardware.')
         self.panel_detail.pack(anchor='w')
+        self.panel_hint = ttk.Label(self, text='')
+        self.panel_hint.pack(anchor='w')
         self.refresh_targets()
         self.status = ttk.Label(self, text='Connect a MIDI port and move a control.')
         self.status.pack(anchor='w', pady=6)
@@ -235,15 +245,26 @@ class MappingPanel(ttk.Frame):
         self.show_chart()
         self.set_sections()
         self.draw_panel()
+        self.panel.xview_moveto(0)
         self.panel.yview_moveto(0)
 
     def set_sections(self):
-        self.section['values'] = tuple(dict.fromkeys(title for title, _ in LAYOUTS[self.profile.get()]))
+        areas = PANELS[self.profile.get()].areas
+        self.section['values'] = ('Entire panel', *(title for _, _, _, _, title in areas))
         self.section.current(0)
 
     def jump_section(self):
-        if self.panel_height and self.section.get() in self.section_offsets:
-            self.panel.yview_moveto(self.section_offsets[self.section.get()] / self.panel_height)
+        if not self.panel_height:
+            return
+        if self.section.current() == 0:
+            self.panel.xview_moveto(0)
+            self.panel.yview_moveto(0)
+            return
+        area = self.section_offsets.get(self.section.get())
+        if area:
+            x, y = area
+            self.panel.xview_moveto(x / self.panel_width)
+            self.panel.yview_moveto(y / self.panel_height)
 
     def select_port(self):
         self.active_port = self.port.get() if self.port.get() in self.connections else None
@@ -265,53 +286,88 @@ class MappingPanel(ttk.Frame):
         width = self.panel.winfo_width()
         if width < 100:
             return
-        y = 8
-        for title, entries in LAYOUTS[self.profile.get()]:
-            self.section_offsets.setdefault(title, y)
-            self.panel.create_text(12, y+9, text=title, fill='#ffffff', anchor='w')
-            y += 21
-            columns = max(2, width // 83)
-            for start in range(0, len(entries), columns):
-                group = entries[start:start+columns]
-                cell = width / columns
-                for index, (label, kind, local) in enumerate(group):
-                    x = cell * (index + .5)
-                    tag = f'control{y}_{index}'
-                    self.control_tags[tag] = label
-                    mapped = self.panel_key(label) in self.controls
-                    color = '#65d9bb' if mapped else '#aab9cd'
-                    value = getattr(self, 'visual_values', {}).get(self.panel_key(label), .5)
-                    self.panel.create_rectangle(x-cell/2+3, y, x+cell/2-3, y+69, fill='#233041',
-                        outline='#65d9bb' if self.selected_control == label else '', tags=tag)
-                    if kind == 'Fader':
-                        self.panel.create_line(x, y+7, x, y+35, fill='#0d131b', width=5, tags=tag)
-                        handle = y+35-28*value
-                        item = self.panel.create_rectangle(x-10, handle-3, x+10, handle+3, fill=color, outline='', tags=tag)
-                        self.indicators[label] = kind, x, y, item
-                    elif kind == 'Knob':
-                        self.panel.create_oval(x-11, y+7, x+11, y+29, fill='#101923', outline=color, tags=tag)
-                        angle = math.radians(135 + 270 * value)
-                        item = self.panel.create_line(x, y+18, x+8*math.cos(angle), y+18+8*math.sin(angle), fill=color, width=2, tags=tag)
-                        self.indicators[label] = kind, x, y, item
-                    else:
-                        self.panel.create_rectangle(x-9, y+10, x+9, y+25, fill='#101923', outline=color, tags=tag)
-                    self.panel.create_text(x, y+48, width=cell-10, text=label, fill='#ffffff', tags=tag)
-                    self.panel.create_text(x, y+62, text='Hardware' if local else 'Mapped' if mapped else '', fill=color, tags=tag)
-                y += 74
-        self.panel_height = y
-        self.panel.configure(scrollregion=(0, 0, width, y))
+        profile = self.profile.get()
+        art = PANELS[profile]
+        scale = max(.72, min(1.2, (width-16) / art.width))
+        self.panel_scale = scale
+        self.panel_width = art.width * scale + 16
+        self.panel_height = art.height * scale + 16
+        self.panel.configure(scrollregion=(0, 0, self.panel_width, self.panel_height))
+
+        def box(x1, y1, x2, y2):
+            return tuple(8 + point * scale for point in (x1, y1, x2, y2))
+
+        heading = ('Segoe UI', -max(9, round(13 * scale)), 'bold')
+        label_font = ('Segoe UI', -max(7, round(11 * scale)))
+        self.panel.create_rectangle(*box(0, 0, art.width, art.height), fill='#1d2a39', outline='#7890a8', width=2)
+        self.panel.create_text(*box(18, 18, 0, 0)[:2], anchor='w', text=profile, fill='#ffffff', font=heading)
+        for x1, y1, x2, y2, title in art.areas:
+            self.section_offsets[title] = box(x1, y1, x2, y2)[:2]
+            self.panel.create_rectangle(*box(x1, y1, x2, y2), fill='#233449', outline='#52687e')
+            self.panel.create_text(*box((x1+x2)/2, y1+12, 0, 0)[:2], text=title,
+                                   fill='#e2eefb', font=heading)
+
+        for index, (label, (kind, local)) in enumerate(self.controls_on_panel().items()):
+            x, y, legend = art.controls[label]
+            x, y = 8 + x*scale, 8 + y*scale
+            tag = f'control{index}'
+            self.control_tags[tag] = label
+            key = self.panel_key(label)
+            mapped = key in self.controls
+            armed = self.visual_pending is not None and self.visual_pending[0] == key
+            color = '#a9b4c0' if local else '#71e0bf' if mapped else '#dae6f4'
+            value = self.visual_values.get(key, .5)
+            hit_width = 17*scale if label.startswith(('Low cut ', 'INST ')) else 22*scale
+            self.panel.create_rectangle(x-hit_width, y-15*scale, x+hit_width, y+23*scale,
+                                        fill='#30415a' if self.selected_control == label else '#233449',
+                                        outline='#ffd586' if armed else '', tags=tag)
+            if kind == 'Fader':
+                self.panel.create_line(x, y-16*scale, x, y+10*scale, fill='#101722', width=4, tags=tag)
+                handle = y + (10-26*value)*scale
+                item = self.panel.create_rectangle(x-10*scale, handle-3, x+10*scale, handle+3,
+                                                  fill=color, outline='#101722', tags=tag)
+                self.indicators[label] = kind, x, y, item
+            elif kind == 'Knob':
+                radius = 9*scale
+                self.panel.create_oval(x-radius, y-radius, x+radius, y+radius,
+                                       fill='#111821', outline=color, width=1, tags=tag)
+                angle = math.radians(135+270*value)
+                item = self.panel.create_line(x, y, x+radius*math.cos(angle), y+radius*math.sin(angle),
+                                             fill=color, width=2, tags=tag)
+                self.indicators[label] = kind, x, y, item
+            else:
+                shape = 11 if kind == 'Switch' else 8
+                self.panel.create_rectangle(x-shape*scale, y-6*scale, x+shape*scale, y+6*scale,
+                                            fill='#111821', outline=color, tags=tag)
+            self.panel.create_text(x, y+16*scale, width=70*scale, text=legend,
+                                   fill=color, font=label_font, tags=tag)
+
+    def pointed_control(self):
+        return next((self.control_tags[tag] for tag in self.panel.gettags('current')
+                     if tag in self.control_tags), None)
 
     def click_panel(self, _event):
-        for tag in self.panel.gettags('current'):
-            if tag in self.control_tags:
-                self.arm_visual(self.control_tags[tag])
-                break
+        self.arm_visual(self.pointed_control())
+
+    def hover_panel(self, _event):
+        label = self.pointed_control()
+        if label:
+            kind, local = self.controls_on_panel()[label]
+            self.panel_hint.config(text=f'{label} · {kind}' + (' · Hardware only' if local else ''))
+        else:
+            self.panel_hint.config(text='')
 
     def move_selection(self, delta):
         labels = list(self.controls_on_panel())
         current = labels.index(self.selected_control) if self.selected_control in labels else 0
         self.selected_control = labels[(current + delta) % len(labels)]
+        self.visual_pending = None
         self.draw_panel()
+        x, y, _ = PANELS[self.profile.get()].controls[self.selected_control]
+        if not self.panel.canvasx(0) <= x*self.panel_scale <= self.panel.canvasx(self.panel.winfo_width()):
+            self.panel.xview_moveto(x*self.panel_scale / self.panel_width)
+        if not self.panel.canvasy(0) <= y*self.panel_scale <= self.panel.canvasy(self.panel.winfo_height()):
+            self.panel.yview_moveto(y*self.panel_scale / self.panel_height)
 
     def refresh_targets(self):
         self.targets = dict(self.editor.labels)
@@ -338,7 +394,8 @@ class MappingPanel(ttk.Frame):
         name = label if label in TRANSPORT else self.target.get()
         self.pending = None
         self.visual_pending = self.panel_key(label), label, self.targets.get(name, name)
-        self.panel_detail.config(text=f'Move {label} on the hardware to map it to {name}.')
+        self.draw_panel()
+        self.panel_detail.config(text=f'Move or press {label} on the hardware to map it to {name}.')
 
     def save_visual(self):
         temporary = self.panel_path.with_suffix('.tmp')
@@ -383,12 +440,14 @@ class MappingPanel(ttk.Frame):
         indicator = self.indicators.get(label) if port == self.active_port and profile == self.profile.get() else None
         if indicator:
             kind, x, y, item = indicator
+            scale = self.panel_scale
             if kind == 'Fader':
-                handle = y + 35 - 28 * value
-                self.panel.coords(item, x-10, handle-3, x+10, handle+3)
+                handle = y + (10 - 26 * value) * scale
+                self.panel.coords(item, x-10*scale, handle-3, x+10*scale, handle+3)
             else:
                 angle = math.radians(135 + 270 * value)
-                self.panel.coords(item, x, y+18, x+8*math.cos(angle), y+18+8*math.sin(angle))
+                radius = 9 * scale
+                self.panel.coords(item, x, y, x+radius*math.cos(angle), y+radius*math.sin(angle))
 
     def diagram(self):
         webbrowser.open(CHARTS[self.profile.get()][0])

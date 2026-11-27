@@ -16,11 +16,6 @@ def numbered(prefix, length):
     return tuple(f'{prefix}{n}' for n in range(1, length + 1))
 
 
-def keys(length):
-    names = numbered('Key ', length)
-    return tuple(row('Keys', 'Button', *names[i:i+12]) for i in range(0, length, 12))
-
-
 LAYOUTS = {
     'Tascam Model 12': (
         row('Recorder / DAW', 'Button', 'F1', 'F2', 'F3', 'F4', 'Menu', 'Rewind', 'Fast-forward', 'Stop', 'Play / Pause', 'Record', 'Multi Jog press'),
@@ -46,7 +41,6 @@ LAYOUTS = {
         row('Pads', 'Button', *numbered('Pad ', 8)),
         row('Performance buttons', 'Button', 'Arp On', 'Latch', 'Hold', 'Favorite', 'Octave −', 'Octave +'),
         row('Patch and menu', 'Button', 'Page left', 'Page right', 'Menu / Back', 'OK', 'Save', 'Patch left', 'Patch right'),
-        *keys(37),
     ),
     'Arturia KeyLab 49': (
         row('DAW Command Center', 'Button', 'Save', 'In', 'Punch', 'Metro', 'Loop', 'Rewind', 'Fast-forward', 'Stop', 'Play / Pause', 'Record'),
@@ -56,6 +50,5 @@ LAYOUTS = {
         row('Preset and part', 'Button', 'Map Select', 'MIDI Ch', 'Cat / Char', 'Preset', 'Previous', 'Next', 'Part 1 / Next', 'Part 2 / Prev', 'Live / Bank'),
         row('Navigation wheels', 'Knob', 'Browse encoder', 'Pitch wheel', 'Mod wheel'),
         row('Performance buttons', 'Button', 'Browse press', 'Chord', 'Transpose', 'Octave −', 'Octave +'),
-        *keys(49),
     ),
 }

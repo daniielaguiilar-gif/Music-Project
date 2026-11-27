@@ -8,6 +8,7 @@ from workflow import ws
 from hardware import MappingPanel
 from effect_test import fixture, process
 from panel_layouts import LAYOUTS
+from front_panels import PANELS
 from windows_app import WindowsEditor
 
 
@@ -97,9 +98,29 @@ class HardwareChecks(unittest.TestCase):
             self.assertEqual(len(controls), len(set(controls)), name)
         tascam = {label for _, row in LAYOUTS['Tascam Model 12'] for label, _, _ in row}
         self.assertTrue({'Gain 1', 'EQ low 9/10', '7/8', 'Record', 'Main mute'} <= tascam)
-        for profile, count in [('Novation MiniNova', 37), ('Arturia KeyLab 49', 49)]:
-            labels = [label for _, row in LAYOUTS[profile] for label, _, _ in row]
-            self.assertEqual(sum(label.startswith('Key ') for label in labels), count)
+        for profile, groups in LAYOUTS.items():
+            labels = {label for _, row in groups for label, _, _ in row}
+            panel = PANELS[profile]
+            self.assertEqual(labels, set(panel.controls))
+            self.assertFalse(any(label.startswith('Key ') for label in labels))
+            positions = [(x, y) for x, y, _ in panel.controls.values()]
+            self.assertEqual(len(set(positions)), len(labels))
+            self.assertTrue(all(0 < x < panel.width and 0 < y < panel.height for x, y in positions))
+
+    def test_layout_follows_device_sections(self):
+        mixer = PANELS['Tascam Model 12'].controls
+        self.assertEqual(mixer['Gain 3'][0], mixer['3'][0])
+        self.assertLess(mixer['Gain 3'][1], mixer['EQ high 3'][1])
+        self.assertLess(mixer['EQ high 3'][1], mixer['3'][1])
+        self.assertGreater(mixer['Stop'][0], mixer['9/10'][0])
+        mini = PANELS['Novation MiniNova'].controls
+        self.assertLess(mini['Data'][0], mini['Filter'][0])
+        self.assertLess(mini['Tweak 1'][1], mini['Pad 1'][1])
+        keylab = PANELS['Arturia KeyLab 49'].controls
+        self.assertLess(keylab['Pad 1'][0], keylab['Stop'][0])
+        self.assertLess(keylab['Stop'][0], keylab['Encoder 1'][0])
+        self.assertEqual(keylab['Encoder 1'][0], keylab['1'][0])
+        self.assertLess(keylab['Encoder 1'][1], keylab['1'][1])
 
 
 if __name__ == '__main__':

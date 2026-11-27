@@ -516,6 +516,11 @@ def main():
             root.update_idletasks()
             if not editor.mapping.chart.get_children() or not editor.mapping.panel.find_all():
                 raise RuntimeError('Hardware mapping panel did not load')
+            for profile in editor.mapping.profile['values']:
+                editor.mapping.profile.set(profile)
+                editor.mapping.profile_changed()
+                if set(editor.mapping.control_tags.values()) != set(editor.mapping.controls_on_panel()):
+                    raise RuntimeError(f'Front-panel controls did not render for {profile}')
             editor.open_audio(3)
             if editor.audio_tabs.index('current') != 3:
                 raise RuntimeError('Microphone navigation failed')
