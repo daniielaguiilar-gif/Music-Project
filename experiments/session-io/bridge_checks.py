@@ -6,6 +6,8 @@ import wave
 from pathlib import Path
 from bridge import Prepared, float_wav, ws, cs
 from arrangement_export import export
+from eq_alternative import stage_eq
+from workflow import catalog
 from placement import attach, origin
 from slice import encode
 
@@ -153,6 +155,49 @@ class Checks(unittest.TestCase):
             state['tracks'][0]['mute'] = True
             p.update_mix(state)
             self.assertAlmostEqual(p.process(1)[1][0], 1000/32768, places=5)
+
+    def test_eq_audition_stays_out_of_history_and_export_until_saved(self):
+        key = ws.change(self.store, self.empty, 'track_devices', self.track,
+                        operation='add', kind='high_shelf')
+        source = ws.reopen(self.store, key)['tracks'][0]['devices'][0]
+        key = ws.change(self.store, key, 'track_devices', self.track, operation='update',
+                        device_id=source['id'], parameters={'shelf_db': 8}, bypassed=False)
+        key = ws.change(self.store, key, 'add_track', name='Vocal')
+        target = ws.reopen(self.store, key)['tracks'][1]['id']
+        key = ws.change(self.store, key, 'import', track_id=target, data=encode([8000, -8000] * 128))
+        folder = self.store.root / ws.KIND
+        before = set(folder.iterdir())
+        candidate = stage_eq(self.store, key, source['id'], target)
+        self.assertEqual(set(folder.iterdir()), before)
+        self.assertNotEqual(candidate.device['id'], source['id'])
+        self.assertEqual(candidate.device['parameters'], {'shelf_db': 8})
+        with self.prepared(key) as player:
+            player.command('play')
+            self.assertEqual(player.process(4)[1], [8000/32768, -8000/32768] * 2)
+            candidate.audition(player, True)
+            self.assertGreater(player.process(4)[1][0], 8000/32768)
+            self.assertEqual(player.status()['position'], 8)
+            path = self.store.root / 'original.wav'
+            export(self.store, key, LIB, path)
+            with wave.open(str(path), 'rb') as wav:
+                self.assertEqual(struct.unpack('<hhhh', wav.readframes(2)), (8000, 8000, -8000, -8000))
+            candidate.audition(player, False)
+            self.assertEqual(player.process(4)[1], [8000/32768, -8000/32768] * 2)
+            self.assertEqual(player.status()['position'], 12)
+        self.assertEqual(set(folder.iterdir()), before)
+        self.assertFalse(ws.reopen(self.store, key)['tracks'][1]['devices'])
+        saved = candidate.save(self.store)
+        reopened = ws.reopen(self.store, saved)
+        self.assertEqual(reopened['parent'], key)
+        self.assertEqual(reopened['alternative']['source_device'], source['id'])
+        self.assertEqual(reopened['tracks'][1]['devices'], [candidate.device])
+        self.assertEqual(reopened['tracks'][0], ws.reopen(self.store, key)['tracks'][0])
+        self.assertTrue({key, saved} <= {row[0] for row in catalog(self.store)[0]})
+        with self.prepared(saved) as player:
+            player.command('play')
+            self.assertGreater(player.process(2)[1][0], 8000/32768)
+        with self.assertRaises(ValueError):
+            stage_eq(self.store, key, source['id'], self.track)
 
     def test_export_matches_saved_playback_effects_and_mix_across_blocks(self):
         source = encode([12000, -14000, 13000, -6000] * 1100)

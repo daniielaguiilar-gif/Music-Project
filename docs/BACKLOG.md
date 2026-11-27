@@ -141,3 +141,5 @@ See the [creative workflow roadmap review](CREATIVE_WORKFLOW_ROADMAP_REVIEW.md) 
 - MP-006/007/011: Windows WAV export uses the native playback effects graph. Saved-EQ preview, transfer to a track alternative and isolated audition are the next vertical slice under MP-008/009/013/026.
 
 - MP-021/025/026/028/035/036: The desktop experiment has a detachable Creative Dock with independently expandable sections and command search. The next functional slice is pinned EQ preview and copy to a track alternative with isolated A/B.
+
+- MP-008/009/013/026: Library can stage a high-shelf EQ on another track. Compare auditions the candidate and can discard it or save a separately reopenable version. Drag-and-drop and comparison analysis remain open.

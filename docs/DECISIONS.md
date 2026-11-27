@@ -58,3 +58,7 @@ Use stable decision IDs and record status, date, context, decision, and conseque
 ## Windows arrangement export parity
 
 **Accepted for the Windows experiment.** Render saved arrangements through the existing prepared playback graph using a device-free instance. Keep project snapshots pinned at export start and preserve the existing exclusive output creation and clipping report. Export at the timeline rate. Device-rate playback uses the negotiated rate and is not compared sample-for-sample against a differently sampled file.
+
+## Saved EQ audition increment
+
+**Accepted for the Windows experiment.** Compare a pinned original against a temporary high-shelf copy in an unused playback slot. Saving creates a sibling choice in the saved-version browser through the immutable revision chain and retains the original base as a visible choice. Reuse the native device command for audition and the existing prepared graph for playback and export.

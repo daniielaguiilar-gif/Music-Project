@@ -124,3 +124,7 @@ Arrangement export opens a separate native prepared session from the saved works
 ### Creative Dock layout experiment
 
 A single desktop controller owns the Creative Dock's temporary view state. One scrollable stack exposes independently expandable tool sections. Docking and detaching rebuild its widgets from that controller, which retains expansion state and the scroll position. Project Library reads the active arrangement and device settings. The Playground sketch has separate in-memory steps and no project recording actions. The command palette searches the same action table used by the Windows menus.
+
+### Transient EQ audition
+
+A staged high-shelf copy pins the current saved workspace, source device and destination track. The controller allocates an independent device ID and reserves the next available slot on the destination. Compare applies or bypasses that slot in the prepared session through the existing block-boundary effect command. Only the explicit Save operation writes an alternative revision and its provenance. The audio export graph always prepares from the committed key. Changing versions or editing the arrangement ends B so a candidate cannot follow an incompatible graph.

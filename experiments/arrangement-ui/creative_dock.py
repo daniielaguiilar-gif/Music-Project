@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from devices import CATALOG
+from eq_alternative import EQ_TYPES, stage_eq
 
 SHELL = '#202824'
 CARD = '#303b34'
@@ -28,6 +29,10 @@ class CreativeDock:
         self.pins = {'Project': [], 'Playground': []}
         self.clipboard = {'Project': [], 'Playground': []}
         self.selection = None
+        self.candidate = None
+        self.saved_alternative = None
+        self.destinations = {}
+        self.destination = tk.StringVar(master=self.root)
         self.rows = {}
         self.active_hover = None
         self.capture_actions = []
@@ -42,6 +47,7 @@ class CreativeDock:
             self.mount(self.root)
 
     def close(self):
+        self.suspend_audition()
         self.open = False
         if self.panel is not None:
             self.unmount()
@@ -169,6 +175,8 @@ class CreativeDock:
         else:
             self.expanded.add(name)
         self.update_section(name)
+        if name == 'Compare' and name not in self.expanded:
+            self.suspend_audition()
 
     def update_section(self, name):
         button, summary, body, chevron = self.sections[name]
@@ -203,6 +211,7 @@ class CreativeDock:
             self.update_summary(name)
 
     def change_context(self):
+        self.suspend_audition()
         self.selection = None
         self.refresh()
         self.draw_sequence()
@@ -210,6 +219,11 @@ class CreativeDock:
         self.update_notes_context()
 
     def refresh(self):
+        if self.candidate is not None and self.candidate.base != self.editor.key:
+            self.candidate = None
+            self.compare_mode.set('A')
+        if self.saved_alternative is not None and self.saved_alternative[0] != self.editor.key:
+            self.saved_alternative = None
         if self.panel is None:
             return
         previous = self.selection
@@ -235,6 +249,8 @@ class CreativeDock:
             self.assets.selection_set(self.selection)
         self.show_preview(self.selection)
         self.update_scratchpad()
+        self.update_eq_targets()
+        self.update_compare()
         self.update_summaries()
 
     def library(self, page):
@@ -244,6 +260,15 @@ class CreativeDock:
         ttk.Button(toolbar, text='Copy reference', command=lambda: self.remember('clipboard')).pack(side='left', padx=5)
         self.open_devices = ttk.Button(toolbar, text='Open devices', command=lambda: self.editor.open_mix(1))
         self.open_devices.pack(side='right')
+        transfer = ttk.Frame(page, style=f'{STYLE}.TFrame')
+        transfer.pack(fill='x', pady=(0, 5))
+        ttk.Label(transfer, text='Copy EQ to', style=f'{STYLE}.TLabel').pack(side='left')
+        self.destination_field = ttk.Combobox(transfer, textvariable=self.destination,
+                                              state='disabled', width=22)
+        self.destination_field.pack(side='left', padx=5)
+        self.stage_button = ttk.Button(transfer, text='Stage alternative', state='disabled',
+                                       command=lambda: self.editor.safe(self.stage_selected_eq))
+        self.stage_button.pack(side='left')
         self.assets = ttk.Treeview(page, style=f'{STYLE}.Treeview', columns=('track',), show='tree headings', height=4)
         self.assets.heading('#0', text='Arrangement item')
         self.assets.heading('track', text='Track')
@@ -266,6 +291,7 @@ class CreativeDock:
         selected = self.assets.selection()
         self.selection = selected[0] if selected else None
         self.show_preview(self.selection)
+        self.update_eq_targets()
 
     def hover_asset(self, event):
         identity = self.assets.identify_row(event.y) if event is not None else None
@@ -287,7 +313,7 @@ class CreativeDock:
             parameter = value['parameters'][spec.parameter]
             bypassed = ' • Bypassed' if value['bypassed'] else ''
             self.detail.configure(text=f'{name}  ·  {track}\n{spec.label}  {parameter:g} {spec.unit}{bypassed}')
-            if value['type'] in ('high_shelf', 'model12_high_eq'):
+            if value['type'] in EQ_TYPES:
                 offset = 0 if value['bypassed'] else max(-1, min(1, parameter / 12)) * height * .32
                 self.preview.create_line(8, middle, width*.28, middle, width*.65, middle-offset,
                                          width-8, middle-offset, smooth=True, fill='#7fd9c7', width=2)
@@ -301,6 +327,78 @@ class CreativeDock:
         else:
             self.detail.configure(text=f'{name}  ·  {track}\nMIDI region')
             self.preview.create_text(width/2, middle, text='MIDI events', fill='#b4c7db')
+
+    def update_eq_targets(self):
+        selection = self.selection
+        source = next((track for track in self.editor.state['tracks']
+                       if any(node['id'] == selection and node['type'] in EQ_TYPES
+                              for node in track.get('devices', []))), None)
+        self.destinations = {}
+        if source is not None and self.context.get() == 'Project':
+            audio = {track['id'] for track in self.editor.state['tracks']
+                     if track.get('type', 'audio') == 'audio' and track['id'] != source['id']}
+            self.destinations = {name: identity for name, identity in self.editor.labels.items()
+                                 if identity in audio}
+        self.destination_field.configure(values=tuple(self.destinations),
+                                         state='readonly' if self.destinations else 'disabled')
+        if self.destination.get() not in self.destinations:
+            self.destination.set(next(iter(self.destinations), ''))
+        self.stage_button.configure(state='normal' if self.destinations else 'disabled')
+
+    def stage_selected_eq(self):
+        target = self.destinations.get(self.destination.get())
+        if self.context.get() != 'Project' or not target:
+            raise ValueError('Choose a high-shelf EQ and a destination audio track')
+        candidate = stage_eq(self.editor.store, self.editor.key, self.selection, target)
+        self.suspend_audition()
+        self.candidate = candidate
+        self.expanded.add('Compare')
+        self.update_section('Compare')
+        self.update_compare()
+        self.reveal_compare()
+        self.editor.status.configure(text=f'{candidate.label} staged. Select B to audition.')
+
+    def reveal_compare(self):
+        self.panel.update_idletasks()
+        header = self.sections['Compare'][0]
+        offset = header.winfo_rooty() - self.viewport.winfo_rooty()
+        if offset < 0 or offset + header.winfo_height() > self.viewport.winfo_height():
+            _, _, _, bottom = self.viewport.bbox('all')
+            self.viewport.yview_moveto(self.viewport.canvasy(offset) / max(1, bottom))
+        header.focus_set()
+
+    def suspend_audition(self):
+        try:
+            self.editor.set_eq_audition(None)
+        finally:
+            self.compare_mode.set('A')
+            if self.panel is not None:
+                self.update_compare()
+                self.update_summary('Compare')
+
+    def discard_eq(self):
+        self.suspend_audition()
+        self.candidate = None
+        self.update_compare()
+
+    def save_eq(self):
+        if self.context.get() != 'Project' or self.candidate is None or self.candidate.base != self.editor.key:
+            raise ValueError('Stage an EQ from the current arrangement first')
+        if self.editor.recording:
+            raise ValueError('Finish recording before saving an alternative')
+        self.suspend_audition()
+        candidate = self.candidate
+        key = candidate.save(self.editor.store)
+        self.saved_alternative = candidate.base, key
+        self.candidate = None
+        self.update_compare()
+        self.editor.status.configure(text=f'Alternative saved · {candidate.label}')
+
+    def open_saved_eq(self):
+        if self.editor.recording or self.editor.job:
+            raise ValueError('Finish recording or exporting before opening another version')
+        if self.saved_alternative is not None:
+            self.editor.open_key(self.saved_alternative[1])
 
     def remember(self, collection):
         if self.selection in self.rows:
@@ -379,33 +477,63 @@ class CreativeDock:
     def compare(self, page):
         bar = ttk.Frame(page, style=f'{STYLE}.TFrame')
         bar.pack(fill='x')
+        self.compare_choices = []
         for label in ('A', 'B'):
-            ttk.Radiobutton(bar, style=f'{STYLE}.TRadiobutton', text=label, variable=self.compare_mode, value=label,
-                            command=self.change_comparison).pack(side='left', padx=4)
-        ttk.Checkbutton(bar, style=f'{STYLE}.TCheckbutton', text='Match loudness',
-                        state='disabled').pack(side='left', padx=10)
-        for label in ('Save as alternative', 'Discard candidate'):
-            ttk.Button(bar, text=label, state='disabled').pack(side='right', padx=3)
-        self.comparison = ttk.Label(page, style=f'{STYLE}.TLabel', padding=(4, 10))
-        self.comparison.pack(fill='x')
-        self.comparison_graph = tk.Canvas(page, height=56, bg=SHELL, highlightthickness=0)
-        self.comparison_graph.pack(fill='both', expand=True)
-        self.comparison_graph.bind('<Configure>', lambda _: self.update_compare())
-        self.update_compare()
+            choice = ttk.Radiobutton(bar, style=f'{STYLE}.TRadiobutton', text=label,
+                                     variable=self.compare_mode, value=label, command=self.change_comparison)
+            choice.pack(side='left', padx=4)
+            self.compare_choices.append(choice)
+        self.compare_play = ttk.Button(bar, text='Play / Pause', command=lambda: self.editor.safe(
+            lambda: self.editor.midi_transport('Play / Pause')))
+        self.compare_play.pack(side='left', padx=4)
+        self.compare_actions = []
+        for label, action in (('Save as alternative', self.save_eq), ('Discard candidate', self.discard_eq)):
+            button = ttk.Button(bar, text=label, command=lambda run=action: self.editor.safe(run))
+            button.pack(side='right', padx=3)
+            self.compare_actions.append(button)
+        detail = ttk.Frame(page, style=f'{STYLE}.TFrame')
+        detail.pack(fill='x', pady=(7, 0))
+        self.comparison = ttk.Label(detail, style=f'{STYLE}.TLabel', wraplength=480)
+        self.comparison.pack(side='left', fill='x', expand=True)
+        self.open_alternative = ttk.Button(detail, text='Open saved alternative',
+                                          command=lambda: self.editor.safe(self.open_saved_eq))
+        self.open_alternative.pack(side='right', padx=4)
 
     def change_comparison(self):
-        self.update_compare()
-        self.update_summary('Compare')
+        def apply():
+            try:
+                if self.compare_mode.get() == 'B':
+                    if self.context.get() != 'Project' or self.candidate is None:
+                        raise ValueError('Stage an EQ alternative first')
+                    self.editor.set_eq_audition(self.candidate)
+                else:
+                    self.editor.set_eq_audition(None)
+            finally:
+                self.compare_mode.set('B' if self.editor.eq_audition is not None else 'A')
+                self.update_compare()
+                self.update_summary('Compare')
+        self.editor.safe(apply)
 
     def update_compare(self):
-        name = 'Saved state' if self.compare_mode.get() == 'A' else 'Audition candidate'
-        self.comparison.configure(text=f'{self.context.get()}  ·  {name}   |   Comparison layout preview')
-        graph = self.comparison_graph
-        graph.delete('all')
-        width, height = graph.winfo_width(), graph.winfo_height()
-        for fraction in (.25, .5, .75):
-            graph.create_line(0, height*fraction, width, height*fraction, fill='#465970')
-        graph.create_text(width/2, height/2, text='Waveform / spectrum', fill='#b4c7db')
+        project = self.context.get() == 'Project'
+        ready = project and self.candidate is not None
+        for button in (*self.compare_choices, self.compare_play, *self.compare_actions):
+            button.configure(state='normal' if ready else 'disabled')
+        self.open_alternative.configure(state='normal' if project and self.saved_alternative else 'disabled')
+        if ready:
+            candidate = self.candidate
+            spec = CATALOG[candidate.device['type']]
+            value = candidate.device['parameters'][spec.parameter]
+            bypassed = ' · Bypassed' if candidate.device['bypassed'] else ''
+            text = f'A · Original mix     B · {candidate.label} ({value:+g} {spec.unit}{bypassed})'
+            if candidate.target_track not in self.editor.state['membership'].values():
+                text += '\nThe destination has no audio regions.'
+        elif project and self.saved_alternative:
+            text = 'Alternative saved. Open it now or find it in File → Open snapshot.'
+        else:
+            text = 'Select a high-shelf EQ in Library and stage it on another track.' if project else (
+                'EQ alternatives are available in Project.')
+        self.comparison.configure(text=text)
 
     def capture(self, page):
         self.capture_actions.clear()

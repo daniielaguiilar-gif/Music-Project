@@ -34,6 +34,12 @@ def reopen(store, key):
 
 def validate(store, s):
     a = ar.reopen(store, s['arrangement'])
+    if 'alternative' in s:
+        info = s['alternative']
+        if (not isinstance(info, dict) or not isinstance(info.get('base'), str)
+                or re.fullmatch(r'[0-9a-f]{64}', info['base']) is None
+                or not isinstance(info.get('label'), str) or not info['label']):
+            raise ValueError('Invalid alternative provenance')
     tracks = s['tracks']
     ids = {t['id'] for t in tracks}
     if not 0 <= len(tracks) <= 16 or len(ids) != len(tracks):

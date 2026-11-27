@@ -87,6 +87,7 @@ class WindowsEditor(WorkflowEditor):
         self.lane_widgets = []
         self.midi_effects = {}
         self.midi_effect_timer = None
+        self.eq_audition = None
         self.timeline_scale = 1
         self.timeline_end = 0
         self.assets = assets
@@ -332,6 +333,8 @@ class WindowsEditor(WorkflowEditor):
         if hasattr(self, 'mixer_overlay'):
             self.mixer_overlay.update_meters()
         mode = 'Playing' if state['playing'] else 'Stopped'
+        if self.eq_audition is not None:
+            mode += ' · B'
         self.transport_status.config(text=f'{arrangement_view.clock_text(self.playhead)}   {mode}')
         arrangement_view.draw_playhead(self)
 
@@ -359,9 +362,36 @@ class WindowsEditor(WorkflowEditor):
         if self.transport is None:
             self.show_transport({'position': 0, 'playing': False})
 
+    def set_eq_audition(self, candidate):
+        if candidate is not None:
+            if candidate.base != self.key:
+                raise ValueError('Stage the EQ again from the current arrangement')
+            if self.recording or (self.capture_window and self.capture_window.window.winfo_exists()):
+                raise ValueError('Finish recording before auditioning')
+        previous = self.eq_audition
+        if candidate is previous:
+            return
+        try:
+            if self.transport is not None:
+                if previous is not None:
+                    previous.audition(self.transport, False)
+                if candidate is not None:
+                    candidate.audition(self.transport, True)
+        except (RuntimeError, ValueError):
+            self.eq_audition = None
+            self.reset_transport()
+            raise
+        self.eq_audition = candidate
+        if self.transport is not None:
+            state = self.transport.status(retry_later=True)
+            if state is not None:
+                self.show_transport(state)
+
     def mutate(self, action, target=None, **values):
         if self.recording:
             raise ValueError('Finish recording before editing the arrangement')
+        if self.eq_audition is not None:
+            self.creative_dock.suspend_audition()
         updating_effect = action == 'track_devices' and values.get('operation') == 'update'
         live = self.transport and self.transport.live_graph
         if not live or not (action in ('track_controls', 'track_volumes', 'tempo') or updating_effect):
@@ -422,6 +452,9 @@ class WindowsEditor(WorkflowEditor):
                                 parameters={spec.parameter: value}, bypassed=node['bypassed'])
 
     def refresh(self):
+        if self.eq_audition is not None and self.eq_audition.base != self.key:
+            self.eq_audition = None
+            self.reset_transport()
         super().refresh()
         if getattr(self, 'audio_window', None) and self.audio_window.winfo_exists():
             self.mapping.refresh_targets()
@@ -468,6 +501,7 @@ class WindowsEditor(WorkflowEditor):
         if self.capture_window and self.capture_window.window.winfo_exists():
             self.capture_window.window.lift()
             return
+        self.creative_dock.suspend_audition()
         workspace, track = self.key, self.selected_track_id()
         self.capture_window = CaptureDialog(self, self.root, mode,
             lambda path, report: self.import_capture(path, report, workspace, track), limit=30)
@@ -731,7 +765,16 @@ class WindowsEditor(WorkflowEditor):
             self.effect_test.stop()
         if not self.output_config:
             raise ValueError('Scan for audio devices and select ASIO / Model Mixer ASIO')
-        return super().prepare_transport()
+        new_transport = self.transport is None
+        session = super().prepare_transport()
+        if new_transport and self.eq_audition is not None:
+            try:
+                self.eq_audition.audition(session, True)
+            except (RuntimeError, ValueError):
+                self.eq_audition = None
+                self.reset_transport()
+                raise
+        return session
 
     def start_recording(self, *, place=True, microphone=False, note_receiver=None):
         track = self.selected_track_id() if place else self.labels.get(self.track.get())
@@ -741,6 +784,7 @@ class WindowsEditor(WorkflowEditor):
             raise ValueError('Wait for the current operation to finish')
         if self.audio_window and self.audio_window.winfo_exists():
             self.effect_test.stop()
+        self.creative_dock.suspend_audition()
         self.reset_transport()
         api, device, buffer, rate = self.output_config
         folder = tempfile.TemporaryDirectory()
@@ -1027,8 +1071,17 @@ def main():
             if library[2].winfo_manager() or compare[2].winfo_manager() != 'pack':
                 raise RuntimeError('Closing Library changed the Compare section')
             library[0].invoke()
+            editor.add_typed('Audio')
+            key = editor.key
+            source = next(identity for identity, (_, _, spec, device) in dock.rows.items()
+                          if spec is not None and device['type'] == 'high_shelf')
+            dock.assets.selection_set(source)
+            root.update()
+            dock.stage_selected_eq()
             dock.compare_mode.set('B')
             dock.change_comparison()
+            if editor.eq_audition is not dock.candidate:
+                raise RuntimeError('Compare did not arm the staged EQ')
             dock.remember('clipboard')
             dock.context.set('Playground')
             dock.change_context()
@@ -1046,9 +1099,19 @@ def main():
                 visible = {name for name, (_, _, body, _) in dock.sections.items()
                            if body.winfo_manager() == 'pack'}
                 if ((dock.window is not None) != detached or visible != expected_sections
-                        or dock.context.get() != 'Playground' or dock.compare_mode.get() != 'B'
+                        or dock.context.get() != 'Playground' or dock.compare_mode.get() != 'A'
                         or (1, 1) not in dock.steps):
                     raise RuntimeError('Moving the dock lost its expanded sections or context')
+            if editor.eq_audition is not None:
+                raise RuntimeError('Playground did not return the mix to A')
+            dock.context.set('Project')
+            dock.change_context()
+            dock.save_eq()
+            alternative = dock.saved_alternative[1]
+            dock.open_saved_eq()
+            if editor.key != alternative or ws.reopen(editor.store, alternative)['parent'] != key:
+                raise RuntimeError('Saved EQ alternative could not reopen')
+            editor.open_key(key)
             dock.close()
             if editor.key != key or dock.window is not None:
                 raise RuntimeError('Dock changed the saved arrangement or did not close')

@@ -31,8 +31,10 @@ def catalog(store):
         except (OSError, ValueError, TypeError, KeyError, EOFError):
             errors += 1
     parents = {state['parent'] for state, _, _ in found.values()}
-    rows = [(key, a['session'], len(s['tracks']), len(a['clips']), mtime)
-            for key, (s, a, mtime) in found.items() if key not in parents]
+    originals = {s['alternative']['base'] for s, _, _ in found.values() if 'alternative' in s}
+    rows = [(key, a['session'], len(s['tracks']), len(a['clips']), mtime,
+             s.get('alternative', {}).get('label', ''))
+            for key, (s, a, mtime) in found.items() if key not in parents or key in originals]
     return sorted(rows, key=lambda row: (-row[4], row[0])), errors
 
 
@@ -227,10 +229,11 @@ class WorkflowEditor(Editor):
         rows, errors = catalog(self.store)
         dialog = tk.Toplevel(self.root); dialog.title('Saved sessions and branches')
         dialog.geometry('680x340'); dialog.transient(self.root)
-        ttk.Label(dialog, text=f'{len(rows)} saved branch tips • {errors} unreadable snapshots', padding=8).pack(fill='x')
+        ttk.Label(dialog, text=f'{len(rows)} saved versions • {errors} unreadable snapshots', padding=8).pack(fill='x')
         listing = tk.Listbox(dialog, height=10, exportselection=False); listing.pack(fill='both', expand=True, padx=8)
-        for key, session, tracks, clips, _ in rows:
-            listing.insert('end', f'Session {session[:8]} | {tracks} tracks | {clips} clips | version {key[:12]}')
+        for key, session, tracks, clips, _, alternative in rows:
+            label = f'Alternative · {alternative}' if alternative else f'Session {session[:8]}'
+            listing.insert('end', f'{label} | {tracks} tracks | {clips} clips | version {key[:12]}')
         def choose():
             selection = listing.curselection()
             if selection:

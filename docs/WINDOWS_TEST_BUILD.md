@@ -79,3 +79,9 @@ Use the Transport strip to play or pause, stop, jump to the start or end, or sna
 ## Creative Dock preview
 
 Open **Creative Dock** next to the Arrangement controls. **Detach** moves it into a separate window, and **Reattach** returns it below the timeline. **Project** shows current arrangement clips and device settings in Library. Select or hover an item for details. Pins and clipboard references are kept for the app session. Click a section header or its chevron to expand or collapse that tool. Several sections can stay open together. Scroll inside the dock to reach the remaining controls. The dock remembers your open sections and scroll position during the app session. The Capture and Notes sections open existing tools. **Playground** offers a silent step sketch with its own state. Instrument, comparison, retrospective capture and energy-map panels illustrate future layouts. Open **Help → Find command** or press **Ctrl+Shift+P** to search and run existing menu actions.
+
+### Try a saved EQ on another track
+
+In Creative Dock → Library, select a saved High-shelf EQ and choose a different audio track under **Copy EQ to**. Click **Stage alternative** to open Compare. Press **Play / Pause**, then use **A** for the original mix or **B** for the mix with the copied EQ at the end of the destination chain. This batch supports the two high-shelf EQ types. It copies the saved amount and bypass state. A destination with no audio regions has nothing to process.
+
+**Discard candidate** returns playback to A. **Save as alternative** writes a separate workspace revision without switching your active version. Reopen it from Compare or **File → Open snapshot**. The saved original remains available. Ordinary WAV export uses the active saved version, including while B is playing.
