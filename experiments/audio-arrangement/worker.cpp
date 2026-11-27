@@ -9,7 +9,7 @@ int main(int argc,char** argv){try{
     if(argc!=3)throw std::invalid_argument("expected manifest and output path");
     std::ifstream in(argv[1]);in.imbue(std::locale::classic());
     int rate,mediaCount,clipCount;mp::Frame count;
-    if(!(in>>rate>>mediaCount>>clipCount>>count)||rate!=48000||mediaCount<0||mediaCount>16||clipCount<0||clipCount>64||count<0||count>rate*30)throw std::invalid_argument("invalid manifest header");
+    if(!(in>>rate>>mediaCount>>clipCount>>count)||rate!=48000||mediaCount<0||mediaCount>32||clipCount<0||clipCount>128||count<0||count>rate*30)throw std::invalid_argument("invalid manifest header");
     mp::Session session{rate,"audio-arrangement",{}, {}};
     for(int m=0;m<mediaCount;++m){
         int n;if(!(in>>n)||n<1||n>rate*30)throw std::invalid_argument("invalid media length");

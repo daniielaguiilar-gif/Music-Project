@@ -164,11 +164,15 @@ def change(store, key, action, target=None, **v):
 
 
 def waveform(store, clip, bins=96):
-    samples = ar.audio(store.get('media', clip['media']))
-    samples = samples[clip['offset']:clip['offset'] + clip['length']]
-    count = min(len(samples), max(1, min(512, bins)))
-    return [(min(part)/32768, max(part)/32768) for i in range(count)
-            for part in [samples[i*len(samples)//count:(i+1)*len(samples)//count]]]
+    start = clip['offset']
+    channels = [ar.audio(store.get('media', source))[start:start + clip['length']]
+                for source in (clip['media'], clip.get('right_media')) if source is not None]
+    count = min(clip['length'], max(1, min(512, bins)))
+    peaks = []
+    for i in range(count):
+        parts = [samples[i*len(samples)//count:(i+1)*len(samples)//count] for samples in channels]
+        peaks.append((min(map(min, parts))/32768, max(map(max, parts))/32768))
+    return peaks
 
 
 def mix_gains(track, any_solo):
@@ -209,7 +213,7 @@ def preview_track(store, key, track_id):
         raise ValueError('Put an audio clip on this track to render a preview')
     dry = [0.0] * max(clip['position'] + clip['length'] for clip in clips)
     sources = {}
-    for clip in clips:
+    for clip in ar.channel_placements(clips):
         media = clip['media']
         if media not in sources:
             sources[media] = ar.audio(store.get('media', media))

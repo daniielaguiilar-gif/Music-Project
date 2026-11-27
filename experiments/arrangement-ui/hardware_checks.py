@@ -11,10 +11,27 @@ from panel_layouts import LAYOUTS
 from front_panels import PANELS
 from mininova_rows import FIRST_ROW, PROFILE, ROWS
 from windows_app import WindowsEditor
+from audio_routes import audio_devices, audio_preferences
 
 
 def rms(samples):
     return math.sqrt(sum(value * value for value in samples) / len(samples))
+
+
+class AudioRouteChecks(unittest.TestCase):
+    def test_monitor_output_and_duplex_input_are_separate(self):
+        report = ('API: ASIO\nInput devices\n  0: Model Mixer ASIO\n'
+                  'Output devices\n  0: Model Mixer ASIO\n'
+                  'API: Windows Audio\nInput devices\n  0: Microphone\n'
+                  'Output devices\n  0: Display (NVIDIA High Definition Audio)\n')
+        routes = audio_devices(report)
+        self.assertEqual(routes['input'], [('ASIO', 'Model Mixer ASIO')])
+        self.assertIn(('Windows Audio', 'Display (NVIDIA High Definition Audio)'), routes['output'])
+        old = ['ASIO', 'Model Mixer ASIO', 64, 44100]
+        self.assertEqual(audio_preferences(old), {'input': tuple(old), 'output': tuple(old)})
+        monitor = ['Windows Audio', 'Display (NVIDIA High Definition Audio)', 256, 48000]
+        self.assertEqual(audio_preferences({'input': old, 'output': monitor}),
+                         {'input': tuple(old), 'output': tuple(monitor)})
 
 
 class HardwareChecks(unittest.TestCase):

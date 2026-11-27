@@ -15,6 +15,7 @@ from slice import Store, canonical, decode
 
 RATE = 48000
 LIMIT = RATE * 30
+MAX_SOURCES = 16
 KIND = 'audio-arrangements'
 
 
@@ -43,17 +44,23 @@ def validate(store, state):
         raise ValueError('unsupported session')
     if len(state['clips']) > 64:
         raise ValueError('too many clips')
-    ids, sources = set(), {}
+    ids, pairs, sources = set(), set(), {}
     for c in state['clips']:
         if not c['id'] or c['id'] in ids:
             raise ValueError('duplicate or missing clip ID')
         ids.add(c['id'])
-        if c['media'] not in sources:
-            if len(sources) >= 16:
-                raise ValueError('too many sources')
-            sources[c['media']] = audio(store.get('media', c['media']))
-        offset = integer(c['offset'], 0, len(sources[c['media']]) - 1)
-        length = integer(c['length'], 1, len(sources[c['media']]) - offset)
+        pair = c['media'], c.get('right_media')
+        pairs.add(pair)
+        if len(pairs) > MAX_SOURCES:
+            raise ValueError('too many sources')
+        for media in pair:
+            if media is not None and media not in sources:
+                sources[media] = audio(store.get('media', media))
+        frames = len(sources[c['media']])
+        if pair[1] is not None and len(sources[pair[1]]) != frames:
+            raise ValueError('stereo channels must have the same number of frames')
+        offset = integer(c['offset'], 0, frames - 1)
+        length = integer(c['length'], 1, frames - offset)
         integer(c['position'], 0, LIMIT - length)
         for channel in ('left', 'right'):
             gain = c[channel]
@@ -84,6 +91,13 @@ def edit(store, key, operation, clip_id=None, **values):
         clips.append({'id': uuid.uuid4().hex, 'media': media, 'offset': 0,
                       'length': len(samples), 'position': values.get('position', 0),
                       'left': 1.0, 'right': 1.0})
+        if 'right_data' in values:
+            right = values['right_data']
+            if len(audio(right)) != len(samples):
+                raise ValueError('stereo channels must have the same number of frames')
+            clips[-1]['right_media'] = store.put('media', right)
+        if 'original' in values:
+            clips[-1]['source_import'] = store.put('source-imports', values['original'])
         if 'capture' in values:
             capture = values['capture']
             store.get('source-captures', capture)
@@ -118,20 +132,31 @@ def edit(store, key, operation, clip_id=None, **values):
     return commit(store, state)
 
 
+def channel_placements(clips):
+    """Expose mono or the two routed stereo channels to the native mixer."""
+    for clip in clips:
+        if 'right_media' in clip:
+            yield {**clip, 'right': 0.0}
+            yield {**clip, 'media': clip['right_media'], 'left': 0.0}
+        else:
+            yield clip
+
+
 def render(store, key, worker, output):
     state = reopen(store, key)
     sources = validate(store, state)
     indices = {k: i for i, k in enumerate(sources)}
+    placements = list(channel_placements(state['clips']))
     count = max((c['position'] + c['length'] for c in state['clips']), default=0)
     with tempfile.TemporaryDirectory() as folder:
         manifest, raw = Path(folder) / 'mix.txt', Path(folder) / 'mix.pcm'
         with manifest.open('w', encoding='ascii') as f:
-            f.write(f'{RATE} {len(sources)} {len(state["clips"])} {count}\n')
+            f.write(f'{RATE} {len(sources)} {len(placements)} {count}\n')
             for samples in sources.values():
                 f.write(f'{len(samples)}\n')
                 for i in range(0, len(samples), 4096):
                     f.write(' '.join(map(str, samples[i:i+4096])) + '\n')
-            for c in state['clips']:
+            for c in placements:
                 f.write(f'{indices[c["media"]]} {c["offset"]} {c["length"]} {c["position"]} {c["left"]} {c["right"]}\n')
         result = subprocess.run([str(Path(worker).resolve()), str(manifest), str(raw)],
                                 check=True, capture_output=True, text=True, timeout=45)

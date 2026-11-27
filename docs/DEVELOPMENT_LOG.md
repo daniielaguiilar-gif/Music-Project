@@ -217,3 +217,7 @@ Replaced the dock's tabbed navigation with a single scrollable stack of independ
 ### Saved EQ audition and alternatives
 
 Connected Library's high-shelf EQ preview to Compare with a destination selector. Generated native tests cover cursor continuity during A/B, original export isolation during B, settings and provenance after reopening, and source-track preservation. The GUI smoke stages an EQ, switches context, retains the candidate, saves and reopens the alternative. Physical listening remains unverified.
+
+### Stereo WAV import and separate playback output
+
+Expanded Windows WAV import with common PCM and float formats, 48 kHz placement conversion, stereo-preserving playback and export, and original-file provenance. Split Audio Settings into recording input and playback output with independent sample rates and buffers. Generated tests cover stereo routing, float validation, original bytes, legacy preferences, an NVIDIA-style output-only endpoint and saved split settings. The 30-second arrangement limit and physical validation constraints still apply.

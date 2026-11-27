@@ -128,3 +128,7 @@ A single desktop controller owns the Creative Dock's temporary view state. One s
 ### Transient EQ audition
 
 A staged high-shelf copy pins the current saved workspace, source device and destination track. The controller allocates an independent device ID and reserves the next available slot on the destination. Compare applies or bypasses that slot in the prepared session through the existing block-boundary effect command. Only the explicit Save operation writes an alternative revision and its provenance. The audio export graph always prepares from the committed key. Changing versions or editing the arrangement ends B so a candidate cannot follow an incompatible graph.
+
+### Imported audio channels and independent audio routes
+
+Windows WAV import retains original bytes and stores each normalized 48 kHz PCM16 channel as an immutable media blob. A stereo clip takes one lane placement and emits separate left-only and right-only placements to the native mixer. Mono clips retain their existing behavior. The recording interface and playback endpoint have independent saved driver formats. Legacy single-endpoint settings load into both fields. Capture retains the existing input-1 bridge, and playback opens the selected output separately.

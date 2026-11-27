@@ -62,3 +62,7 @@ Use stable decision IDs and record status, date, context, decision, and conseque
 ## Saved EQ audition increment
 
 **Accepted for the Windows experiment.** Compare a pinned original against a temporary high-shelf copy in an unused playback slot. Saving creates a sibling choice in the saved-version browser through the immutable revision chain and retains the original base as a visible choice. Reuse the native device command for audition and the existing prepared graph for playback and export.
+
+## WAV import and hardware endpoint separation
+
+**Accepted for the Windows experiment.** Normalize uncompressed mono and stereo WAV files to one or two existing media-format blobs while retaining the original WAV separately. Keep the 48 kHz timeline and existing clip and source bounds. Select the recording interface independently of the playback endpoint and preserve the legacy single-route settings on load.

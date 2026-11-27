@@ -19,7 +19,7 @@ static Core* prepare(const char* context,const Source* sources,std::uint32_t ns,
     try {
         if (rate != 44100 && rate != 48000) return nullptr;
         const auto limit = static_cast<std::uint32_t>(rate * 30);
-        if(!context||std::strlen(context)!=64||ns>16||nc>64||(ns&&!sources)||(nc&&!clips)||!capacity||capacity>limit)return nullptr;
+        if(!context||std::strlen(context)!=64||ns>32||nc>128||(ns&&!sources)||(nc&&!clips)||!capacity||capacity>limit)return nullptr;
         if(tracks>16||end<0||end>limit||(tracks&&nc&&!routes))return nullptr;
         mp::Session s{rate,context,{}, {},tracks,end};
         for(std::uint32_t i=0;i<ns;++i){const auto& m=sources[i];

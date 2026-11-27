@@ -22,6 +22,8 @@ from mininova_rows import PROFILE as MININOVA, ROWS
 from devices import CATALOG
 from bridge import EFFECT_KINDS
 from arrangement_export import export
+from wav_import import read_wav
+from audio_routes import RoutePicker, audio_devices, audio_preferences
 from hardware import MappingPanel
 from notes_desktop import DesktopNotes
 from mix_workspace import MixWorkspace
@@ -35,26 +37,6 @@ from placement import attach, cs
 from sample_rate import DEVICE_RATES
 
 CREATE_NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
-
-
-def duplex_devices(report):
-    devices = []
-    api, inputs, outputs = None, set(), []
-    section = None
-    for line in report.splitlines() + ['API: ']:
-        if line.startswith('API: '):
-            if api:
-                devices.extend((api, name) for name in outputs if name in inputs)
-            api, inputs, outputs = line[5:], set(), []
-        elif line in ('Input devices', 'Output devices'):
-            section = line
-        elif line.startswith('  ') and ': ' in line and api:
-            name = line.split(': ', 1)[1]
-            if section == 'Input devices':
-                inputs.add(name)
-            elif section == 'Output devices':
-                outputs.append(name)
-    return devices
 
 
 def record_worker(request, log):
@@ -111,18 +93,16 @@ class WindowsEditor(WorkflowEditor):
                    command=self.creative_dock.toggle).pack(side='right')
         self.root.minsize(810, 500)
         self.status.config(text='Choose an audio device in Audio Settings.')
-        self.devices = []
+        self.devices = {'input': [], 'output': []}
+        self.input_config = None
         self.audio_window = None
         self.audio_preferences = self.store.root / 'audio-settings.json'
         if self.audio_preferences.exists():
             try:
-                saved = json.loads(self.audio_preferences.read_text(encoding='utf-8'))
-                api, device, buffer, rate = saved
-                if isinstance(api, str) and isinstance(device, str) and rate in DEVICE_RATES and 0 < buffer <= 4096:
-                    self.output_config = (api, device, buffer, rate)
-                    self.devices = [(api, device)]
-                    self.show_transport({'position': 0, 'playing': False})
-                    self.status.config(text=f'Audio ready • {rate} Hz • requested {buffer} samples')
+                routes = audio_preferences(json.loads(self.audio_preferences.read_text(encoding='utf-8')))
+                self.input_config, self.output_config = routes['input'], routes['output']
+                self.show_transport({'position': 0, 'playing': False})
+                self.show_audio_settings()
             except (OSError, ValueError, TypeError):
                 pass
         self.reports_dir = self.store.root / 'diagnostics'
@@ -297,8 +277,14 @@ class WindowsEditor(WorkflowEditor):
         return export(self.store, key, self.transport_library, path)
 
     def import_audio(self):
-        self.selected_track_id()
-        super().import_audio()
+        track = self.selected_track_id()
+        path = filedialog.askopenfilename(filetypes=[('WAV', '*.wav')], parent=self.root)
+        if path:
+            original, channels = read_wav(path)
+            fields = {'right_data': channels[1]} if len(channels) == 2 else {}
+            self.mutate('import', track_id=track, data=channels[0], original=original, **fields)
+            layout = 'Stereo' if len(channels) == 2 else 'Mono'
+            self.status.configure(text=f'{layout} WAV imported · {Path(path).name}')
 
     def set_color(self, color):
         self.mutate('track_controls', self.labels[self.track.get()], color=color)
@@ -583,35 +569,17 @@ class WindowsEditor(WorkflowEditor):
         self.microphone_result.pack(anchor='w', pady=14)
         self.effect_test = EffectTest(self.audio_tabs, self)
         self.audio_tabs.add(self.effect_test, text='Effects test')
-        settings.columnconfigure(1, weight=1)
-        ttk.Label(settings, text='Audio device').grid(row=0, column=0, sticky='w', pady=8)
-        self.device = ttk.Combobox(settings, state='readonly', width=38)
-        self.device.grid(row=0, column=1, sticky='ew', padx=8)
-        self.device.bind('<<ComboboxSelected>>', lambda _: self.safe(self.inspect))
-        ttk.Button(settings, text='Scan devices', command=lambda: self.safe(self.scan)).grid(row=0, column=2)
-        ttk.Label(settings, text='Sample rate (Hz)').grid(row=1, column=0, sticky='w', pady=8)
-        self.rate = ttk.Combobox(settings, state='readonly', values=DEVICE_RATES)
-        self.rate.grid(row=1, column=1, sticky='ew', padx=8)
-        ttk.Label(settings, text='Buffer (samples)').grid(row=2, column=0, sticky='w', pady=8)
-        self.buffer = ttk.Combobox(settings, state='readonly', values=('Driver default',))
-        self.buffer.grid(row=2, column=1, sticky='ew', padx=8)
-        ttk.Button(settings, text='Apply', command=lambda: self.safe(self.apply_audio)).grid(row=3, column=1, sticky='e', padx=8, pady=12)
-        self.detected = ttk.Label(settings, wraplength=620, justify='left')
-        self.detected.grid(row=4, column=0, columnspan=3, sticky='w', pady=10)
-        self.rate.set(48000)
-        self.buffer.set('Driver default')
-        self.preferred_buffer = 256
-        self.set_devices()
-        if self.output_config:
-            if self.output_config[:2] not in self.devices:
-                self.devices.append(self.output_config[:2])
-                self.set_devices()
-            self.device.current(self.devices.index(self.output_config[:2]))
-            self.rate.set(self.output_config[3])
-            self.buffer.set(self.output_config[2])
-            self.detected.config(text='Applied settings shown. Reselect the device to refresh detection.')
-        else:
-            self.detected.config(text='Scan for devices, select your interface, then apply its settings.')
+        bar = ttk.Frame(settings)
+        bar.pack(fill='x', pady=(0, 8))
+        self.device_count = ttk.Label(bar, text='Scan to find recording interfaces and playback outputs.')
+        self.device_count.pack(side='left')
+        ttk.Button(bar, text='Scan devices', command=lambda: self.safe(self.scan)).pack(side='right')
+        self.route_pickers = {
+            direction: RoutePicker(settings, direction, lambda name: self.safe(lambda: self.inspect(name)))
+            for direction in ('input', 'output')
+        }
+        self.set_devices(initial=True)
+        ttk.Button(settings, text='Apply', command=lambda: self.safe(self.apply_audio)).pack(anchor='e')
         ttk.Button(diagnostics, text='Run input test • 10 s',
                    command=lambda: self.safe(lambda: self.start_recording(place=False))).pack(anchor='w')
         self.history = ttk.Combobox(diagnostics, state='readonly')
@@ -634,55 +602,42 @@ class WindowsEditor(WorkflowEditor):
             raise RuntimeError(result.stderr.strip() or 'Audio device scan failed')
         return result.stdout
 
-    def set_devices(self):
-        self.device['values'] = [f'{api} / {name}' for api, name in self.devices]
+    def set_devices(self, *, initial=False):
+        configs = {'input': self.input_config, 'output': self.output_config}
+        for direction, picker in self.route_pickers.items():
+            picker.show_devices(self.devices[direction], configs[direction], initial=initial)
 
     def scan(self):
-        self.reset_transport()
-        self.devices = duplex_devices(self.diagnostic_command('list'))
-        self.device.set('')
-        self.output_config = None
+        self.devices = audio_devices(self.diagnostic_command('list'))
         self.set_devices()
-        self.detected.config(text=f'{len(self.devices)} duplex devices found. Select an interface to detect its settings.')
+        self.device_count.configure(text=f'{len(self.devices["input"])} recording interfaces · '
+                                         f'{len(self.devices["output"])} playback outputs')
 
-    def inspect(self):
-        self.reset_transport()
-        index = self.device.current()
-        if index < 0:
-            raise ValueError('Select an audio device')
-        api, name = self.devices[index]
-        report = self.diagnostic_command('inspect', api, name, name)
-        values = dict(line.split(':', 1) for line in report.splitlines() if ': ' in line)
-        def numbers(label):
-            return [int(float(value)) for value in values.get(label, '').split()]
+    def inspect(self, direction):
+        picker = self.route_pickers[direction]
+        selected = picker.selected_endpoint()
+        picker.reset_format()
+        picker.detected.configure(text='')
+        if selected:
+            api, name = selected
+            picker.show_format(self.diagnostic_command('inspect', api, name if direction == 'input' else '-', name))
 
-        rates = [rate for rate in numbers('Advertised rates') if rate in DEVICE_RATES]
-        buffers = [size for size in numbers('Advertised buffer sizes') if 0 < size <= 4096]
-        current = (numbers('Detected rate') or [0])[0]
-        preferred = (numbers('Preferred buffer') or [0])[0]
-        self.preferred_buffer = preferred if 0 < preferred <= 4096 else 256
-        if current in DEVICE_RATES and current not in rates:
-            rates.append(current)
-        self.rate['values'] = rates or DEVICE_RATES
-        self.rate.set(current if current in (rates or DEVICE_RATES) else (rates or DEVICE_RATES)[0])
-        self.buffer['values'] = ('Driver default', *buffers)
-        self.buffer.set('Driver default')
-        self.detected.config(text=f'Driver reports {current or "unknown"} Hz and a preferred buffer of '
-                                  f'{preferred or "unknown"} samples. Run Diagnostics to measure the actual callback.')
+    def show_audio_settings(self):
+        input_name = self.input_config[1] if self.input_config else 'None'
+        output_name = self.output_config[1] if self.output_config else 'None'
+        self.status.configure(text=f'Input · {input_name}   |   Output · {output_name}')
 
     def apply_audio(self):
-        index = self.device.current()
-        if index < 0:
-            raise ValueError('Scan and select an audio device')
-        self.reset_transport()
-        rate = int(self.rate.get())
-        buffer = self.preferred_buffer if self.buffer.get() == 'Driver default' else int(self.buffer.get())
-        self.output_config = (*self.devices[index], buffer, rate)
+        if self.recording:
+            raise ValueError('Finish recording before changing audio settings')
+        routes = {direction: picker.apply() for direction, picker in self.route_pickers.items()}
         temporary = self.audio_preferences.with_suffix('.tmp')
-        temporary.write_text(json.dumps(self.output_config), encoding='utf-8')
+        temporary.write_text(json.dumps(routes), encoding='utf-8')
         temporary.replace(self.audio_preferences)
-        self.show_transport({'position': 0, 'playing': False})
-        self.status.config(text=f'Audio ready • {rate} Hz • requested {buffer} samples')
+        if routes['output'] != self.output_config:
+            self.reset_transport()
+        self.input_config, self.output_config = routes['input'], routes['output']
+        self.show_audio_settings()
 
     def refresh_reports(self):
         if not self.audio_window or not self.audio_window.winfo_exists():
@@ -723,9 +678,8 @@ class WindowsEditor(WorkflowEditor):
     def rerun(self):
         report = self.selected_report()
         if report:
-            self.reset_transport()
-            self.output_config = (report['api'], report['device'], report['buffer'], report['rate'])
-            self.start_recording(place=False, microphone=report.get('microphone', False))
+            config = (report['api'], report['device'], report['buffer'], report['rate'])
+            self.start_recording(place=False, microphone=report.get('microphone', False), config=config)
 
     def midi_transport(self, action):
         if self.recording:
@@ -764,7 +718,7 @@ class WindowsEditor(WorkflowEditor):
         if self.audio_window and self.audio_window.winfo_exists():
             self.effect_test.stop()
         if not self.output_config:
-            raise ValueError('Scan for audio devices and select ASIO / Model Mixer ASIO')
+            raise ValueError('Select a playback output in Audio Settings')
         new_transport = self.transport is None
         session = super().prepare_transport()
         if new_transport and self.eq_audition is not None:
@@ -776,17 +730,18 @@ class WindowsEditor(WorkflowEditor):
                 raise
         return session
 
-    def start_recording(self, *, place=True, microphone=False, note_receiver=None):
+    def start_recording(self, *, place=True, microphone=False, note_receiver=None, config=None):
         track = self.selected_track_id() if place else self.labels.get(self.track.get())
-        if not self.output_config:
-            raise ValueError('Scan for audio devices and select ASIO / Model Mixer ASIO')
+        config = config or self.input_config
+        if not config:
+            raise ValueError('Select a recording input in Audio Settings')
         if self.job or self.recording or self.update_job:
             raise ValueError('Wait for the current operation to finish')
         if self.audio_window and self.audio_window.winfo_exists():
             self.effect_test.stop()
         self.creative_dock.suspend_audition()
         self.reset_transport()
-        api, device, buffer, rate = self.output_config
+        api, device, buffer, rate = config
         folder = tempfile.TemporaryDirectory()
         request, log = (Path(folder.name) / name for name in ('request.json', 'record.log'))
         manual = place or note_receiver is not None
@@ -816,7 +771,7 @@ class WindowsEditor(WorkflowEditor):
                 command=lambda: self.safe(lambda: self.request_recording_stop(stop_file)))
             self.stop_recording_button.pack(pady=(0, 14))
         window.grab_set()
-        self.recording = process, folder, log, window, self.key, track, place, self.output_config, microphone, note_receiver
+        self.recording = process, folder, log, window, self.key, track, place, config, microphone, note_receiver
         self.root.after(100, lambda: self.safe(self.poll_recording))
 
     def request_recording_stop(self, stop_file):
@@ -1016,6 +971,20 @@ def main():
             if editor.notes_window.window.title() != 'Music Project | Notes':
                 raise RuntimeError('Notes window did not open')
             editor.notes_window.close()
+            editor.open_audio(0)
+            editor.devices = {'input': [('ASIO', 'Model Mixer ASIO')],
+                              'output': [('Windows Audio', 'Display (NVIDIA High Definition Audio)')]}
+            editor.set_devices()
+            editor.route_pickers['input'].device.current(1)
+            editor.route_pickers['input'].rate.set(44100)
+            editor.route_pickers['input'].buffer.set(64)
+            editor.route_pickers['output'].device.current(1)
+            editor.apply_audio()
+            restored = audio_preferences(json.loads(editor.audio_preferences.read_text(encoding='utf-8')))
+            if (restored['input'] != ('ASIO', 'Model Mixer ASIO', 64, 44100)
+                    or restored['output'] != ('Windows Audio', 'Display (NVIDIA High Definition Audio)', 256, 48000)):
+                raise RuntimeError('Independent input and output did not persist')
+            editor.input_config = editor.output_config = None
             editor.open_audio(1)
             root.update()
             if editor.audio_tabs.index('current') != 1:

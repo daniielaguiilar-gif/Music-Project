@@ -10,6 +10,7 @@ from eq_alternative import stage_eq
 from workflow import catalog
 from placement import attach, origin
 from slice import encode
+from wav_import import wav_channels
 
 LIB = Path(sys.argv.pop(1)).resolve()
 
@@ -198,6 +199,38 @@ class Checks(unittest.TestCase):
             self.assertGreater(player.process(2)[1][0], 8000/32768)
         with self.assertRaises(ValueError):
             stage_eq(self.store, key, source['id'], self.track)
+
+    def test_stereo_import_preserves_channels_and_original_at_different_device_rates(self):
+        fmt = struct.pack('<HHIIHH', 1, 2, 44100, 44100*6, 6, 24)
+        samples = (0x200000, -0x400000)
+        frame = b''.join(sample.to_bytes(3, 'little', signed=True) for sample in samples)
+        data = frame * 441
+        chunks = b'fmt ' + struct.pack('<I', len(fmt)) + fmt + b'data' + struct.pack('<I', len(data)) + data
+        original = b'RIFF' + struct.pack('<I', len(chunks)+4) + b'WAVE' + chunks
+        left, right = wav_channels(original)
+        key = ws.change(self.store, self.empty, 'import', track_id=self.track, data=left,
+                        right_data=right, original=original)
+        state = ws.reopen(self.store, key)
+        clip = ws.ar.reopen(self.store, state['arrangement'])['clips'][0]
+        self.assertEqual(clip['length'], 480)
+        self.assertEqual(self.store.get('source-imports', clip['source_import']), original)
+        self.assertEqual(ws.waveform(self.store, clip, 1), [(-.5, .25)])
+        for rate in (44100, 48000):
+            with Prepared(self.store, key, LIB, rate=rate) as player:
+                player.command('play')
+                self.assertEqual(player.process(3), (True, [.25]*3, [-.5]*3))
+        path = self.store.root / 'stereo.wav'
+        self.assertEqual(export(self.store, key, LIB, path)['frames'], 480)
+        with wave.open(str(path), 'rb') as wav:
+            self.assertEqual(struct.unpack('<hh', wav.readframes(1)), (8192, -16384))
+
+    def test_float_wav_import_handles_values_and_errors(self):
+        converted, = wav_channels(float_wav([.5, -.25, 1.5]))
+        self.assertEqual(ws.ar.audio(converted), [16384, -8192, 32767])
+        with self.assertRaisesRegex(ValueError, 'non-finite'):
+            wav_channels(float_wav([float('nan')]))
+        with self.assertRaisesRegex(ValueError, 'incomplete'):
+            wav_channels(float_wav([.5])[:-1])
 
     def test_export_matches_saved_playback_effects_and_mix_across_blocks(self):
         source = encode([12000, -14000, 13000, -6000] * 1100)

@@ -44,7 +44,7 @@ class PeakCache:
         self.items = OrderedDict()
 
     def get(self, clip, bins):
-        key = (clip['media'], clip['offset'], clip['length'], bins)
+        key = (clip['media'], clip.get('right_media'), clip['offset'], clip['length'], bins)
         if key not in self.items:
             self.items[key] = tuple(ws.waveform(self.store, clip, bins))
             if len(self.items) > self.capacity:

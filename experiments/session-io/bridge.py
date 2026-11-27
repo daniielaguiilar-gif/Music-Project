@@ -90,7 +90,8 @@ class Prepared:
         source_array = (Source * len(sources))(*(Source(k.encode('ascii'), b, len(b)) for k,b in zip(sources, buffers)))
         indices = {key: index for index, key in enumerate(sources)}
         placements = []
-        for clip in a['clips']:
+        routed_clips = list(ws.ar.channel_placements(a['clips']))
+        for clip in routed_clips:
             index = indices[clip['media']]
             source = min(len(buffers[index]) - 1, convert_frames(clip['offset'], TIMELINE_RATE, rate))
             end = convert_frames(clip['offset'] + clip['length'], TIMELINE_RATE, rate)
@@ -101,7 +102,7 @@ class Prepared:
         args = (key.encode('ascii'), source_array, len(sources), clips, len(clips), capacity)
         if self.live_graph:
             route = (C.c_uint32 * len(clips))(*(self.track_indices[state['membership'][clip['id']]]
-                                               for clip in a['clips']))
+                                               for clip in routed_clips))
             end = max((clip['position'] + clip['length'] for clip in state.get('midi_clips', [])), default=0)
             self.handle = self.lib.mp_prepare_graph(*args, rate, route, len(self.track_indices),
                                                    convert_frames(end, TIMELINE_RATE, rate))
