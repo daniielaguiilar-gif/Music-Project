@@ -1,0 +1,36 @@
+name: iOS Notes compile and shared format
+
+on:
+  pull_request:
+    paths:
+      - 'experiments/mobile-notes/**'
+      - 'experiments/shared-notes/**'
+      - 'experiments/arrangement-ui/notes_desktop.py'
+      - '.github/workflows/mobile-notes.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify Swift note export opens on Windows
+        run: |
+          swiftc experiments/mobile-notes/App/NoteStore.swift experiments/mobile-notes/checks/main.swift -o /tmp/music-notes-check
+          mkdir -p /tmp/music-notes-fixture
+          /tmp/music-notes-check /tmp/music-notes-fixture
+          PYTHONPATH=experiments/arrangement-ui python3 -c 'from pathlib import Path; from notes_desktop import list_notes; notes = list_notes(Path("/tmp/music-notes-fixture/shared")); assert len(notes) == 1 and notes[0]["text"] == "Cross-device note"'
+      - name: Generate Xcode project
+        working-directory: experiments/mobile-notes
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Compile iOS app
+        working-directory: experiments/mobile-notes
+        run: xcodebuild -project MusicProjectNotes.xcodeproj -scheme MusicProjectNotes -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

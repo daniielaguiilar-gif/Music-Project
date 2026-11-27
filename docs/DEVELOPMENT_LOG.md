@@ -169,3 +169,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-27 — Front-panel MIDI Learn layouts
 
 - Replaced control rows with original device outlines and approximate front-panel positions for the Model 12, MiniNova and KeyLab Essential 49. Removed piano keys from the mapping diagrams. Kept stable control names for existing maps and added hover labels, an armed highlight and panel section navigation. Tests cover all retained controls, representative section placement and shared transport.
+
+## 2026-11-27 — iOS Notes and Windows folder exchange
+
+- Added an iOS/iPadOS Notes prototype for local audio, voice, text and video, input and channel selection with capture diagnostics, and MIDI Learn for Record and Stop. The desktop Notes window reads and publishes the same immutable note format. Shared-folder exchange uses a user-selected file provider and preserves local copies. Hardware routing, camera permissions, provider sync and full mobile mapping parity still need physical verification. See [iOS Notes](../experiments/mobile-notes/README.md).

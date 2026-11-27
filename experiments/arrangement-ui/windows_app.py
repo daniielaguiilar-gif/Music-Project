@@ -15,6 +15,7 @@ from tkinter import ttk, messagebox
 
 from workflow import WorkflowEditor, ar
 from hardware import MappingPanel
+from notes_desktop import DesktopNotes
 from panel_layouts import TRANSPORT
 from effect_test import EffectTest
 import updates
@@ -73,6 +74,8 @@ class WindowsEditor(WorkflowEditor):
         self.assets = assets
         self.recording = None
         self.record_stop_file = None
+        self.last_note_audio = None
+        self.notes_window = None
         self.update_job = None
         self.update_pool = ThreadPoolExecutor(max_workers=1)
         super().__init__(root, store, assets / 'arrangement-worker.exe',
@@ -103,6 +106,7 @@ class WindowsEditor(WorkflowEditor):
         ttk.Button(nav, text='Audio Settings', command=lambda: self.open_audio(0)).pack(side='left', padx=4)
         ttk.Button(nav, text='Diagnostics', command=lambda: self.open_audio(1)).pack(side='left', padx=4)
         ttk.Button(nav, text='Hardware Settings', command=lambda: self.open_audio(2)).pack(side='left', padx=4)
+        ttk.Button(nav, text='Notes', command=self.open_notes).pack(side='left', padx=4)
         transport = ttk.Menubutton(nav, text='Transport')
         menu = tk.Menu(transport, tearoff=False)
         for action in TRANSPORT:
@@ -116,6 +120,12 @@ class WindowsEditor(WorkflowEditor):
             self.update_timer = self.root.after(5000, self.scan_updates)
         else:
             self.update_timer = None
+
+    def open_notes(self):
+        if self.notes_window and self.notes_window.window.winfo_exists():
+            self.notes_window.window.lift()
+            return
+        self.notes_window = DesktopNotes(self)
 
     def scan_updates(self, interactive=False):
         if self.update_job or self.recording:
@@ -458,6 +468,8 @@ class WindowsEditor(WorkflowEditor):
                 self.open_audio(1)
                 raise RuntimeError(report['result'])
             if place_take:
+                raw = self.store.get('capture-originals', state['original'])
+                self.last_note_audio = (raw, None)
                 key, clip = attach(self.store, workspace, take, track, 0)
                 self.open_key(key)
                 self.select(clip)

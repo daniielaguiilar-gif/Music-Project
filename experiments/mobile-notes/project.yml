@@ -1,0 +1,16 @@
+name: MusicProjectNotes
+options:
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  MusicProjectNotes:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.musicproject.notes
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Record audio and voice notes on the selected input.
+        INFOPLIST_KEY_NSCameraUsageDescription: Record a video attachment for a note.
+        SWIFT_VERSION: "5.0"
