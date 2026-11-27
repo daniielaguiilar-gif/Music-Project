@@ -24,8 +24,9 @@ jobs:
         run: |
           swiftc experiments/mobile-notes/App/NoteStore.swift experiments/mobile-notes/checks/main.swift -o /tmp/music-notes-check
           mkdir -p /tmp/music-notes-fixture
+          PYTHONPATH=experiments/arrangement-ui python3 experiments/mobile-notes/checks/exchange.py /tmp/music-notes-fixture write
           /tmp/music-notes-check /tmp/music-notes-fixture
-          PYTHONPATH=experiments/arrangement-ui python3 -c 'from pathlib import Path; from note_exchange import list_notes; notes = list_notes(Path("/tmp/music-notes-fixture/shared")); assert len(notes) == 1 and notes[0]["text"] == "Cross-device note"'
+          PYTHONPATH=experiments/arrangement-ui python3 experiments/mobile-notes/checks/exchange.py /tmp/music-notes-fixture read
       - name: Generate Xcode project
         working-directory: experiments/mobile-notes
         run: |

@@ -520,6 +520,11 @@ def main():
     if smoke:
         with tempfile.TemporaryDirectory() as directory:
             editor = WindowsEditor(root, ar.Store(directory), assets)
+            editor.open_notes()
+            root.update_idletasks()
+            if editor.notes_window.window.title() != 'Music Project | Notes':
+                raise RuntimeError('Notes window did not open')
+            editor.notes_window.window.destroy()
             editor.open_audio(1)
             root.update()
             if editor.audio_tabs.index('current') != 1:

@@ -1,5 +1,6 @@
 """Cross-device note directories and shared-folder exchange."""
 import json
+from pathlib import Path
 import re
 import shutil
 import tempfile
