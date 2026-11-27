@@ -79,6 +79,7 @@ public:
         engine.pull(l,r,n);
         for(std::size_t i=0;i<n;++i){l[i]=std::clamp(l[i],-1.f,1.f);r[i]=std::clamp(r[i],-1.f,1.f);}
     }
+    int sampleRate() const noexcept { return rate; }
     Take state() const noexcept {return take;}
     bool failed() const noexcept {return fault;}
     bool playing() const noexcept {return engine.isPlaying();}

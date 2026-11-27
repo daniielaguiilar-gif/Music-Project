@@ -1,17 +1,20 @@
 """Portable Windows entry point for the Model 12 recording test."""
 import contextlib
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import uuid
 import tkinter as tk
 from tkinter import ttk
 
 from workflow import WorkflowEditor, ar
 from recording import Journal, Prepared, record, recover
 from placement import attach, cs
+from sample_rate import DEVICE_RATES
 
 CREATE_NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 
@@ -40,8 +43,13 @@ def record_worker(request, log):
     args = json.loads(Path(request).read_text(encoding='utf-8'))
     with Path(log).open('w', encoding='utf-8') as stream, contextlib.redirect_stdout(stream):
         try:
+            rate = args['rate']
+            def report(info):
+                print('Hardware ' + json.dumps(info), flush=True)
+
             take = record(ar.Store(args['store']), args['workspace'], args['library'],
-                          args['api'], args['device'], 256, 480000)
+                          args['api'], args['device'], args['buffer'], rate * 10,
+                          rate=rate, report=report)
             print('Take ' + take, flush=True)
         except Exception as exc:
             print(str(exc), flush=True)
@@ -56,56 +64,209 @@ class WindowsEditor(WorkflowEditor):
         super().__init__(root, store, assets / 'arrangement-worker.exe',
                          transport_library=assets / 'session_bridge.dll')
         self.root.title('Music Project')
-        self.status.config(text='Select a Model 12 device to record or play.')
-        bar = ttk.Frame(root, padding=8)
-        bar.pack(fill='x', before=self.canvas.master)
-        self.device = ttk.Combobox(bar, state='readonly', width=40)
-        self.device.pack(side='left')
-        self.device.bind('<<ComboboxSelected>>', lambda _: self.select_device())
-        ttk.Button(bar, text='Scan audio devices', command=lambda: self.safe(self.scan)).pack(side='left', padx=4)
-        self.record_button = ttk.Button(bar, text='Record input 1 • 10 s',
-                                        command=lambda: self.safe(self.start_recording))
-        self.record_button.pack(side='left', padx=4)
+        self.status.config(text='Choose an audio device in Audio Settings.')
         self.devices = []
+        self.audio_window = None
+        self.audio_preferences = self.store.root / 'audio-settings.json'
+        if self.audio_preferences.exists():
+            try:
+                saved = json.loads(self.audio_preferences.read_text(encoding='utf-8'))
+                api, device, buffer, rate = saved
+                if isinstance(api, str) and isinstance(device, str) and rate in DEVICE_RATES and 0 < buffer <= 4096:
+                    self.output_config = (api, device, buffer, rate)
+                    self.devices = [(api, device)]
+                    self.show_transport({'position': 0, 'playing': False})
+                    self.status.config(text=f'Audio ready • {rate} Hz • requested {buffer} samples')
+            except (OSError, ValueError, TypeError):
+                pass
+        self.reports_dir = self.store.root / 'diagnostics'
+        self.reports_dir.mkdir(exist_ok=True)
+        revision = assets.parent / 'BUILD-REVISION.txt'
+        self.revision = revision.read_text(encoding='utf-8-sig').strip() if revision.exists() else 'source'
+        nav = ttk.Frame(root, padding=(8, 6))
+        nav.pack(fill='x', before=root.winfo_children()[0])
+        ttk.Label(nav, text='Arrangement', font=('Segoe UI', 13, 'bold')).pack(side='left', padx=(4, 16))
+        ttk.Button(nav, text='Audio Settings', command=lambda: self.open_audio(0)).pack(side='left', padx=4)
+        ttk.Button(nav, text='Diagnostics', command=lambda: self.open_audio(1)).pack(side='left', padx=4)
+        ttk.Button(nav, text='Record input 1 • 10 s',
+                   command=lambda: self.safe(self.start_recording)).pack(side='right', padx=4)
 
-    def scan(self):
-        self.reset_transport()
-        result = subprocess.run([str(self.assets / 'music_device_diagnostic.exe'), 'list'],
-                                capture_output=True, text=True, errors='replace', timeout=15,
+    def open_audio(self, tab):
+        if self.audio_window and self.audio_window.winfo_exists():
+            self.audio_window.lift()
+            self.audio_tabs.select(tab)
+            return
+        self.audio_window = tk.Toplevel(self.root)
+        self.audio_window.title('Music Project | Audio')
+        self.audio_window.geometry('710x460')
+        self.audio_window.transient(self.root)
+        self.audio_tabs = ttk.Notebook(self.audio_window)
+        self.audio_tabs.pack(fill='both', expand=True, padx=12, pady=12)
+        settings = ttk.Frame(self.audio_tabs, padding=16)
+        diagnostics = ttk.Frame(self.audio_tabs, padding=16)
+        self.audio_tabs.add(settings, text='Audio Settings')
+        self.audio_tabs.add(diagnostics, text='Diagnostics')
+        settings.columnconfigure(1, weight=1)
+        ttk.Label(settings, text='Audio device').grid(row=0, column=0, sticky='w', pady=8)
+        self.device = ttk.Combobox(settings, state='readonly', width=38)
+        self.device.grid(row=0, column=1, sticky='ew', padx=8)
+        self.device.bind('<<ComboboxSelected>>', lambda _: self.safe(self.inspect))
+        ttk.Button(settings, text='Scan devices', command=lambda: self.safe(self.scan)).grid(row=0, column=2)
+        ttk.Label(settings, text='Sample rate (Hz)').grid(row=1, column=0, sticky='w', pady=8)
+        self.rate = ttk.Combobox(settings, state='readonly', values=DEVICE_RATES)
+        self.rate.grid(row=1, column=1, sticky='ew', padx=8)
+        ttk.Label(settings, text='Buffer (samples)').grid(row=2, column=0, sticky='w', pady=8)
+        self.buffer = ttk.Combobox(settings, state='readonly', values=('Driver default',))
+        self.buffer.grid(row=2, column=1, sticky='ew', padx=8)
+        ttk.Button(settings, text='Apply', command=lambda: self.safe(self.apply_audio)).grid(row=3, column=1, sticky='e', padx=8, pady=12)
+        self.detected = ttk.Label(settings, wraplength=620, justify='left')
+        self.detected.grid(row=4, column=0, columnspan=3, sticky='w', pady=10)
+        self.rate.set(48000)
+        self.buffer.set('Driver default')
+        self.preferred_buffer = 256
+        self.set_devices()
+        if self.output_config:
+            if self.output_config[:2] not in self.devices:
+                self.devices.append(self.output_config[:2])
+                self.set_devices()
+            self.device.current(self.devices.index(self.output_config[:2]))
+            self.rate.set(self.output_config[3])
+            self.buffer.set(self.output_config[2])
+            self.detected.config(text='Applied settings shown. Reselect the device to refresh detection.')
+        else:
+            self.detected.config(text='Scan for devices, select your interface, then apply its settings.')
+        ttk.Button(diagnostics, text='Run input test • 10 s',
+                   command=lambda: self.safe(lambda: self.start_recording(place=False))).pack(anchor='w')
+        self.history = ttk.Combobox(diagnostics, state='readonly')
+        self.history.pack(fill='x', pady=(12, 4))
+        self.history.bind('<<ComboboxSelected>>', lambda _: self.show_report())
+        self.report_text = tk.Text(diagnostics, height=11, wrap='word', state='disabled')
+        self.report_text.pack(fill='both', expand=True)
+        buttons = ttk.Frame(diagnostics)
+        buttons.pack(fill='x', pady=(8, 0))
+        ttk.Button(buttons, text='Copy report', command=self.copy_report).pack(side='left')
+        ttk.Button(buttons, text='Run selected settings again', command=lambda: self.safe(self.rerun)).pack(side='left', padx=8)
+        self.refresh_reports()
+        self.audio_tabs.select(tab)
+
+    def diagnostic_command(self, *args):
+        result = subprocess.run([str(self.assets / 'music_device_diagnostic.exe'), *args],
+                                capture_output=True, encoding='utf-8', errors='replace', timeout=15,
                                 creationflags=CREATE_NO_WINDOW)
         if result.returncode:
             raise RuntimeError(result.stderr.strip() or 'Audio device scan failed')
-        self.devices = duplex_devices(result.stdout)
+        return result.stdout
+
+    def set_devices(self):
         self.device['values'] = [f'{api} / {name}' for api, name in self.devices]
+
+    def scan(self):
+        self.reset_transport()
+        self.devices = duplex_devices(self.diagnostic_command('list'))
         self.device.set('')
         self.output_config = None
-        self.select_device()
-        self.status.config(text=f'{len(self.devices)} duplex devices found')
+        self.set_devices()
+        self.detected.config(text=f'{len(self.devices)} duplex devices found. Select an interface to detect its settings.')
 
-    def select_device(self):
+    def inspect(self):
         self.reset_transport()
         index = self.device.current()
-        self.output_config = (*self.devices[index], 256) if index >= 0 else None
+        if index < 0:
+            raise ValueError('Select an audio device')
+        api, name = self.devices[index]
+        report = self.diagnostic_command('inspect', api, name, name)
+        values = dict(line.split(':', 1) for line in report.splitlines() if ': ' in line)
+        def numbers(label):
+            return [int(float(value)) for value in values.get(label, '').split()]
+
+        rates = [rate for rate in numbers('Advertised rates') if rate in DEVICE_RATES]
+        buffers = [size for size in numbers('Advertised buffer sizes') if 0 < size <= 4096]
+        current = (numbers('Detected rate') or [0])[0]
+        preferred = (numbers('Preferred buffer') or [0])[0]
+        self.preferred_buffer = preferred if 0 < preferred <= 4096 else 256
+        if current in DEVICE_RATES and current not in rates:
+            rates.append(current)
+        self.rate['values'] = rates or DEVICE_RATES
+        self.rate.set(current if current in (rates or DEVICE_RATES) else (rates or DEVICE_RATES)[0])
+        self.buffer['values'] = ('Driver default', *buffers)
+        self.buffer.set('Driver default')
+        self.detected.config(text=f'Driver reports {current or "unknown"} Hz and a preferred buffer of '
+                                  f'{preferred or "unknown"} samples. Run Diagnostics to measure the actual callback.')
+
+    def apply_audio(self):
+        index = self.device.current()
+        if index < 0:
+            raise ValueError('Scan and select an audio device')
+        self.reset_transport()
+        rate = int(self.rate.get())
+        buffer = self.preferred_buffer if self.buffer.get() == 'Driver default' else int(self.buffer.get())
+        self.output_config = (*self.devices[index], buffer, rate)
+        temporary = self.audio_preferences.with_suffix('.tmp')
+        temporary.write_text(json.dumps(self.output_config), encoding='utf-8')
+        temporary.replace(self.audio_preferences)
         self.show_transport({'position': 0, 'playing': False})
+        self.status.config(text=f'Audio ready • {rate} Hz • requested {buffer} samples')
+
+    def refresh_reports(self):
+        if not self.audio_window or not self.audio_window.winfo_exists():
+            return
+        self.history_paths = sorted(self.reports_dir.glob('*.json'), reverse=True)
+        self.history['values'] = [path.stem.split('_')[0].replace('T', ' ') for path in self.history_paths]
+        if self.history_paths:
+            self.history.current(0)
+        self.show_report()
+
+    def selected_report(self):
+        index = self.history.current()
+        return json.loads(self.history_paths[index].read_text(encoding='utf-8')) if index >= 0 else None
+
+    def show_report(self):
+        report = self.selected_report()
+        text = 'Run a test to measure the stream and save a report.'
+        if report:
+            actual = report['actual'] or {}
+            text = (f'{report["device"]} ({report["api"]})\n'
+                    f'Requested: {report["rate"]} Hz, {report["buffer"]} samples\n'
+                    f'Opened: {actual.get("rate", "—")} Hz, {actual.get("buffer", "—")} samples\n'
+                    f'Last callback: {actual.get("callback_frames") or "—"} samples per channel\n'
+                    f'Total input frames: {report["frames"]}\n'
+                    f'Result: {report["result"]}\n'
+                    f'Build: {report["build"]}')
+        self.report_text.config(state='normal')
+        self.report_text.delete('1.0', 'end')
+        self.report_text.insert('1.0', text)
+        self.report_text.config(state='disabled')
+
+    def copy_report(self):
+        if self.selected_report():
+            self.root.clipboard_clear()
+            self.root.clipboard_append(self.report_text.get('1.0', 'end-1c'))
+
+    def rerun(self):
+        report = self.selected_report()
+        if report:
+            self.reset_transport()
+            self.output_config = (report['api'], report['device'], report['buffer'], report['rate'])
+            self.start_recording(place=False)
 
     def prepare_transport(self):
         if not self.output_config:
             raise ValueError('Scan for audio devices and select ASIO / Model Mixer ASIO')
         return super().prepare_transport()
 
-    def start_recording(self):
+    def start_recording(self, *, place=True):
         if not self.output_config:
             raise ValueError('Scan for audio devices and select ASIO / Model Mixer ASIO')
         if self.job or self.recording:
             raise ValueError('Wait for the current operation to finish')
         self.reset_transport()
-        api, device, _ = self.output_config
+        api, device, buffer, rate = self.output_config
         folder = tempfile.TemporaryDirectory()
         request, log = (Path(folder.name) / name for name in ('request.json', 'record.log'))
         try:
             request.write_text(json.dumps({'store': str(self.store.root), 'workspace': self.key,
                                            'library': str(self.transport_library), 'api': api,
-                                           'device': device}), encoding='utf-8')
+                                           'device': device, 'buffer': buffer, 'rate': rate}), encoding='utf-8')
             command = [sys.executable]
             if not getattr(sys, 'frozen', False):
                 command.append(__file__)
@@ -120,11 +281,11 @@ class WindowsEditor(WorkflowEditor):
         window.protocol('WM_DELETE_WINDOW', lambda: None)
         ttk.Label(window, text='Recording input 1 for 10 seconds…', padding=24).pack()
         window.grab_set()
-        self.recording = process, folder, log, window, self.key, self.labels[self.track.get()]
+        self.recording = process, folder, log, window, self.key, self.labels[self.track.get()], place, self.output_config
         self.root.after(100, lambda: self.safe(self.poll_recording))
 
     def poll_recording(self):
-        process, folder, log, window, workspace, track = self.recording
+        process, folder, log, window, workspace, track, place_take, configuration = self.recording
         if process.poll() is None:
             self.root.after(100, lambda: self.safe(self.poll_recording))
             return
@@ -133,13 +294,30 @@ class WindowsEditor(WorkflowEditor):
         try:
             lines = log.read_text(encoding='utf-8').splitlines() if log.exists() else []
             take = next((line[5:] for line in lines if line.startswith('Take ')), None)
-            if process.returncode or not take:
-                raise RuntimeError('\n'.join(lines) or 'The recorder exited before saving a take')
-            state = cs.reopen(self.store, take)
-            key, clip = attach(self.store, workspace, take, track, 0)
-            self.open_key(key)
-            self.select(clip)
-            self.status.config(text=f'Take placed at frame 0 • {state["frames"] / 48000:.2f} s • {state["status"]}')
+            info = next((json.loads(line[9:]) for line in lines if line.startswith('Hardware ')), None)
+            error = '\n'.join(line for line in lines if not line.startswith(('Hardware ', 'Journal ')))
+            failed = bool(process.returncode or not take)
+            state = cs.reopen(self.store, take) if take and not failed else None
+            api, device, buffer, rate = configuration
+            now = datetime.now(timezone.utc)
+            report = {'api': api, 'device': device, 'buffer': buffer, 'rate': rate, 'actual': info,
+                      'frames': state['frames'] if state else 0, 'build': self.revision,
+                      'result': (error or 'Recorder exited before saving a take') if failed else state['status']}
+            path = self.reports_dir / f'{now:%Y-%m-%dT%H-%M-%S}_{uuid.uuid4().hex}.json'
+            temporary = path.with_suffix('.tmp')
+            temporary.write_text(json.dumps(report), encoding='utf-8')
+            temporary.replace(path)
+            self.refresh_reports()
+            if failed:
+                self.open_audio(1)
+                raise RuntimeError(report['result'])
+            if place_take:
+                key, clip = attach(self.store, workspace, take, track, 0)
+                self.open_key(key)
+                self.select(clip)
+                self.status.config(text=f'Take placed at frame 0 • {state["frames"] / state["rate"]:.2f} s')
+            else:
+                self.open_audio(1)
         finally:
             folder.cleanup()
 
@@ -153,7 +331,11 @@ def main():
     if smoke:
         with tempfile.TemporaryDirectory() as directory:
             editor = WindowsEditor(root, ar.Store(directory), assets)
+            editor.open_audio(1)
             root.update()
+            if editor.audio_tabs.index('current') != 1:
+                raise RuntimeError('Diagnostics navigation failed')
+            editor.audio_window.destroy()
             with Prepared(editor.store, editor.key, editor.transport_library, capacity=2) as session:
                 with Journal(editor.store, editor.key) as journal:
                     session.command('record')

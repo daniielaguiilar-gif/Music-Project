@@ -3,6 +3,7 @@ import ctypes as C
 import struct
 from pathlib import Path
 from placement import ws, cs, origin
+from sample_rate import TIMELINE_RATE, DEVICE_RATES, convert_frames, resample
 
 
 class Source(C.Structure):
@@ -39,32 +40,53 @@ def library(path):
     return lib
 
 
-def float_wav(values):
+def float_wav(values, rate=TIMELINE_RATE):
     n = len(values); size = n * 4
     return struct.pack('<4sI4s4sIHHIIHH4sII4sI', b'RIFF', 48+size, b'WAVE', b'fmt ',
-                       16, 3, 1, 48000, 192000, 4, 32, b'fact', 4, n, b'data', size) + struct.pack(f'<{n}f', *values)
+                       16, 3, 1, rate, rate * 4, 4, 32, b'fact', 4, n, b'data', size) + struct.pack(f'<{n}f', *values)
 
 
 class Prepared:
     ACTIONS = {'play': 0, 'pause': 1, 'stop': 2, 'seek': 3, 'record': 4, 'finish': 5}
     STATES = ('idle', 'recording', 'finished', 'interrupted', 'full')
 
-    def __init__(self, store, key, libpath, capacity=48000):
+    def __init__(self, store, key, libpath, capacity=48000, rate=TIMELINE_RATE):
+        if rate not in DEVICE_RATES:
+            raise ValueError('supported device rates are 44100 and 48000 Hz')
+        self.rate = rate
         self.handle = None
         self.output = None
         self.store, self.key, self.lib = store, key, library(libpath)
-        ws.ar.integer(capacity, 1, ws.ar.LIMIT)
+        ws.ar.integer(capacity, 1, rate * 30)
         a = ws.effective(store, key)
         for clip in a['clips']:
             if 'take' in clip:
                 origin(store, clip)
         sources = ws.ar.validate(store, a)
         # Keep arrays alive until native prepare has copied them.
-        buffers = [(C.c_float * len(v))(*(x/32768 for x in v)) for v in sources.values()]
+        buffers = []
+        for samples in sources.values():
+            converted = resample(samples, TIMELINE_RATE, rate)
+            buffers.append((C.c_float * len(converted))(*(sample / 32768 for sample in converted)))
         source_array = (Source * len(sources))(*(Source(k.encode('ascii'), b, len(b)) for k,b in zip(sources, buffers)))
-        indices = {k:i for i,k in enumerate(sources)}
-        clips = (Placement * len(a['clips']))(*(Placement(indices[c['media']], c['offset'], c['length'], c['position'], c['left'], c['right']) for c in a['clips']))
-        self.handle = self.lib.mp_prepare(key.encode('ascii'), source_array, len(sources), clips, len(clips), capacity)
+        indices = {key: index for index, key in enumerate(sources)}
+        placements = []
+        for clip in a['clips']:
+            index = indices[clip['media']]
+            source = min(len(buffers[index]) - 1, convert_frames(clip['offset'], TIMELINE_RATE, rate))
+            end = convert_frames(clip['offset'] + clip['length'], TIMELINE_RATE, rate)
+            length = max(1, end - source)
+            position = min(rate * 30 - length, convert_frames(clip['position'], TIMELINE_RATE, rate))
+            placements.append(Placement(index, source, length, position, clip['left'], clip['right']))
+        clips = (Placement * len(placements))(*placements)
+        args = (key.encode('ascii'), source_array, len(sources), clips, len(clips), capacity)
+        if rate == TIMELINE_RATE:
+            self.handle = self.lib.mp_prepare(*args)
+        else:
+            prepare = self.lib.mp_prepare_rate
+            prepare.argtypes = [*self.lib.mp_prepare.argtypes, C.c_int]
+            prepare.restype = C.c_void_p
+            self.handle = prepare(*args, rate)
         if not self.handle:
             raise ValueError('native prepare rejected workspace')
         self.saved = None
@@ -102,6 +124,15 @@ class Prepared:
     def output_active(self):
         return bool(self.output and self.lib.mp_output_active(self.output))
 
+    def hardware_info(self):
+        info = self.lib.mp_output_info
+        info.argtypes = [C.c_void_p, C.POINTER(C.c_int)]
+        info.restype = C.c_int
+        values = (C.c_int * 3)()
+        if not info(self.output, values):
+            return None
+        return dict(zip(('rate', 'buffer', 'callback_frames'), values))
+
     def dispatch_output_events(self):
         if not self.output:
             raise RuntimeError('no open device')
@@ -121,7 +152,10 @@ class Prepared:
             self.lib.mp_destroy(self.handle); self.handle = None
 
     def command(self, action, value=0):
-        if not self.lib.mp_command(self.require(), self.ACTIONS[action], ws.ar.integer(value, 0, ws.ar.LIMIT)):
+        value = ws.ar.integer(value, 0, ws.ar.LIMIT)
+        if action == 'seek':
+            value = convert_frames(value, TIMELINE_RATE, self.rate)
+        if not self.lib.mp_command(self.require(), self.ACTIONS[action], value):
             raise RuntimeError('command rejected: queue full, stop pending, or fault')
 
     def process(self, frames, generated=None, connected=True):
@@ -142,7 +176,7 @@ class Prepared:
             if retry_later:
                 return None
             raise RuntimeError('status busy; retry on next update')
-        return {'position': snapshot.position, 'take': self.STATES[snapshot.take],
+        return {'position': convert_frames(snapshot.position, self.rate, TIMELINE_RATE), 'take': self.STATES[snapshot.take],
                 'rejected': snapshot.rejected, 'discarded': snapshot.discarded,
                 'captured': snapshot.captured, 'playing': bool(snapshot.playing),
                 'failed': bool(snapshot.failed), 'stop_pending': bool(self.lib.mp_stop_pending(h))}
@@ -151,7 +185,7 @@ class Prepared:
         self.lib.mp_disconnect_quiesced(self.require())
 
     def captured_since(self, offset):
-        offset = ws.ar.integer(offset, 0, ws.ar.LIMIT)
+        offset = ws.ar.integer(offset, 0, self.rate * 30)
         buffer = (C.c_float * 4096)()
         copy = self.lib.mp_copy_published
         copy.argtypes = [C.c_void_p, C.POINTER(C.c_float), C.c_uint32, C.c_uint32]
@@ -170,5 +204,5 @@ class Prepared:
             output = (C.c_float * n)()
             if self.lib.mp_copy_take(h, output, n) != n:
                 raise RuntimeError('take copy failed')
-            self.saved = cs.save(self.store, float_wav(output), self.key, 0, self.status()['take'])
+            self.saved = cs.save(self.store, float_wav(output, self.rate), self.key, 0, self.status()['take'])
         return self.saved

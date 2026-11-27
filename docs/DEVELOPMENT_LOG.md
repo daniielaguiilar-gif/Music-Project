@@ -157,3 +157,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-27 — Windows-only desktop and portable test build
 
 - Removed macOS from the active desktop target and artifact pipeline. Historical experiment results remain in the log. Added a private Windows x64 ZIP with the Tk editor, ASIO bridge, diagnostic, arrangement worker and bundled Python runtime. The launcher can scan, select a device, record and place a ten-second test take, and play the arrangement. See [Windows test instructions](WINDOWS_TEST_BUILD.md).
+
+## 2026-11-27 — Audio settings and diagnostic history
+
+- Added explicit 44.1/48 kHz device settings, driver buffer selection, and local diagnostic history with build and error details. Device callbacks report the negotiated buffer and measured frame count. Original takes preserve device-rate samples. The 48 kHz timeline uses a separate converted derivative; generated tests verify 44.1 kHz capture, placement and playback at both rates. Conversion uses linear interpolation for this test increment.

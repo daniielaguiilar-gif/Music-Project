@@ -16,7 +16,7 @@ namespace {
 class DeviceOutput final : public juce::AudioIODeviceCallback {
 public:
     DeviceOutput(mp::io::Controlled& session, int block, bool capture)
-        : callback(session, capture), block(block) {
+        : callback(session, capture), rate(session.sampleRate()), block(block) {
         if (capture) inputs.setBit(0);
         channels.setRange(0, 2, true);
     }
@@ -51,14 +51,14 @@ public:
                 }
             }
         }
-        const auto error = device->open(inputs, channels, mp::io::OutputCallback::rate, block);
+        const auto error = device->open(inputs, channels, rate, block);
         if (error.isNotEmpty()) {
             throw std::runtime_error("Could not open " + deviceName.toStdString() + ": " +
                                      error.toStdString());
         }
-        if (device->getCurrentSampleRate() != mp::io::OutputCallback::rate)
+        if (device->getCurrentSampleRate() != rate)
             throw std::runtime_error("The driver opened at " + std::to_string(device->getCurrentSampleRate()) +
-                                     " Hz. This build requires 48000 Hz.");
+                                     " Hz. Choose " + std::to_string(static_cast<int>(device->getCurrentSampleRate())) + " Hz in Audio Settings if supported.");
         if (!validBlock(device->getCurrentBufferSizeSamples()))
             throw std::runtime_error("The driver opened with an unsupported buffer of " +
                                      std::to_string(device->getCurrentBufferSizeSamples()) + " frames.");
@@ -66,6 +66,7 @@ public:
             throw std::runtime_error("The driver did not open the requested input channel configuration.");
         if (device->getActiveOutputChannels() != channels)
             throw std::runtime_error("The driver did not open output channels 1 and 2.");
+        actualBlock = device->getCurrentBufferSizeSamples();
         device->start(this);
         if (!active()) throw std::runtime_error("Output callback did not start with the requested configuration");
     }
@@ -76,6 +77,12 @@ public:
             device->close();
             callback.disconnectAfterQuiescence();
         }
+    }
+
+    void readInfo(int* values) const noexcept {
+        values[0] = rate;
+        values[1] = actualBlock;
+        values[2] = callback.framesReceived();
     }
 
     bool active() { return callback.active() && device && device->isPlaying(); }
@@ -95,7 +102,7 @@ public:
 
 private:
     bool matches(juce::AudioIODevice& running) const {
-        return running.getCurrentSampleRate() == mp::io::OutputCallback::rate &&
+        return running.getCurrentSampleRate() == rate &&
                running.getCurrentBufferSizeSamples() > 0 &&
                running.getCurrentBufferSizeSamples() <= mp::io::OutputCallback::maxBlock &&
                running.getActiveInputChannels() == inputs && running.getActiveOutputChannels() == channels;
@@ -104,7 +111,8 @@ private:
     juce::ScopedJuceInitialiser_GUI initialise;
     juce::AudioDeviceManager manager;
     mp::io::OutputCallback callback;
-    int block;
+    const int rate;
+    int block, actualBlock = 0;
     juce::BigInteger channels, inputs;
     std::unique_ptr<juce::AudioIODevice> device;
 };
@@ -142,6 +150,12 @@ MP_EXPORT DeviceOutput* mp_open_duplex(mp::io::Controlled* session, const char* 
 MP_EXPORT int mp_output_active(DeviceOutput* output) noexcept {
     try { return output && output->active(); }
     catch (...) { return 0; }
+}
+
+MP_EXPORT int mp_output_info(DeviceOutput* output, int* values) noexcept {
+    if (!output || !values) return 0;
+    output->readInfo(values);
+    return 1;
 }
 
 MP_EXPORT int mp_dispatch_output_events() noexcept {

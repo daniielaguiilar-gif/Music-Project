@@ -47,6 +47,7 @@ public:
         if(stopping.load()||failed.load())return false;
         return queue.push(c);
     }
+    int sampleRate() const noexcept { return core.sampleRate(); }
     bool stopPending() const noexcept {return stopping.load();}
     // Stop is block-boundary priority, not a promise of immediate hardware silence.
     void process(const float* const* in,std::size_t channels,float* l,float* r,std::size_t n,int rate,bool connected=true) noexcept {

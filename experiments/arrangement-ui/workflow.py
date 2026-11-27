@@ -88,10 +88,11 @@ class WorkflowEditor(Editor):
 
     def prepare_transport(self):
         if self.transport is None:
-            session = Prepared(self.store, self.key, self.transport_library, capacity=1)
+            rate = self.output_config[3] if self.output_config and len(self.output_config) == 4 else ar.RATE
+            session = Prepared(self.store, self.key, self.transport_library, capacity=1, rate=rate)
             if self.output_config:
                 try:
-                    session.open_output(*self.output_config)
+                    session.open_output(*self.output_config[:3])
                 except Exception:
                     session.close()
                     self.transport_status.config(text='Audio output unavailable')

@@ -14,10 +14,11 @@ int main() {
     std::array<float, 4> left{}, right{};
     float* stereo[]{left.data(), right.data()};
     callback.start(true);
-    assert(callback.active());
+    assert(callback.active() && callback.framesReceived() == 0);
     assert(core.submit({Action::seek, 1}));
     assert(core.submit({Action::play}));
     callback.render(stereo, 2, 2);
+    assert(callback.framesReceived() == 2);
     assert(left[0] == .25f && left[1] == .5f);
     assert(right[0] == .125f && right[1] == .25f);
     Status status;

@@ -9,6 +9,7 @@ import zlib
 
 from bridge import Prepared, float_wav
 from placement import attach, cs, ws
+from sample_rate import DEVICE_RATES
 
 HEADER = struct.Struct('<II')
 MAX_CHUNK = 4096 * 4
@@ -27,15 +28,17 @@ def sync(stream):
 
 
 class Journal:
-    def __init__(self, store, workspace):
+    def __init__(self, store, workspace, rate=cs.RATE):
         ws.reopen(store, workspace)
+        if rate not in DEVICE_RATES:
+            raise ValueError('unsupported recording sample rate')
         self.key = uuid.uuid4().hex
         path = journal_path(store, self.key)
         path.parent.mkdir(exist_ok=True)
         self.stream = path.open('xb')
         self.frames = 0
         try:
-            self.stream.write(cs.canonical({'schema': 1, 'workspace': workspace}) + b'\n')
+            self.stream.write(cs.canonical({'schema': 1, 'workspace': workspace, 'rate': rate}) + b'\n')
             sync(self.stream)
         except BaseException:
             self.stream.close()
@@ -64,6 +67,9 @@ def recover(store, key):
         if metadata['schema'] != 1:
             raise ValueError('unsupported journal version')
         workspace = metadata['workspace']
+        rate = metadata.get('rate', cs.RATE)
+        if rate not in DEVICE_RATES:
+            raise ValueError('unsupported journal sample rate')
         ws.reopen(store, workspace)
         raw_audio = bytearray()
         status = 'interrupted'
@@ -74,7 +80,7 @@ def recover(store, key):
                 if not status or stream.read(1):
                     raise ValueError('invalid journal ending')
                 break
-            if size > MAX_CHUNK or size % 4 or len(raw_audio) + size > ws.ar.LIMIT * 4:
+            if size > MAX_CHUNK or size % 4 or len(raw_audio) + size > rate * 30 * 4:
                 raise ValueError('invalid journal block size')
             block = stream.read(size)
             if len(block) < size:
@@ -85,17 +91,17 @@ def recover(store, key):
     if not raw_audio:
         raise ValueError('journal contains no complete audio block')
     frames = (value for value, in struct.iter_unpack('<f', raw_audio))
-    return cs.save(store, float_wav(tuple(frames)), workspace, 0, status, take_id=key)
+    return cs.save(store, float_wav(tuple(frames), rate), workspace, 0, status, take_id=key)
 
 
-def record(store, key, library, api, device, buffer, frames):
-    with Prepared(store, key, library, capacity=frames) as session:
+def record(store, key, library, api, device, buffer, frames, *, rate=cs.RATE, report=None):
+    with Prepared(store, key, library, capacity=frames, rate=rate) as session:
         session.open_output(api, device, buffer, capture=True)
-        with Journal(store, key) as journal:
+        with Journal(store, key, rate) as journal:
             print(f'Journal {journal.key}', flush=True)
             session.command('record')
             status = 'interrupted'
-            deadline = time.monotonic() + frames / cs.RATE + 5
+            deadline = time.monotonic() + frames / rate + 5
             try:
                 while session.output_active() and time.monotonic() < deadline:
                     journal.drain(session)
@@ -109,6 +115,8 @@ def record(store, key, library, api, device, buffer, frames):
                         break
             except KeyboardInterrupt:
                 print('Recording interrupted', flush=True)
+            if report is not None:
+                report(session.hardware_info())
             session.close_output()
             journal.drain(session)
             if session.status()['take'] == 'full':
@@ -124,6 +132,7 @@ def main():
     capture = commands.add_parser('record')
     for name in ('workspace', 'library', 'api', 'device'):
         capture.add_argument('--' + name, required=True)
+    capture.add_argument('--rate', type=int, choices=DEVICE_RATES, default=cs.RATE)
     capture.add_argument('--buffer', type=int, default=256)
     capture.add_argument('--seconds', type=int, default=10, choices=range(1, 31), metavar='1–30')
     recovery = commands.add_parser('recover')
@@ -140,7 +149,7 @@ def main():
     try:
         if args.action == 'record':
             print('Take', record(store, args.workspace, args.library, args.api, args.device,
-                                 args.buffer, args.seconds * cs.RATE))
+                                 args.buffer, args.seconds * args.rate, rate=args.rate))
         elif args.action == 'recover':
             print('Take', recover(store, args.journal))
         elif args.action == 'tracks':

@@ -94,6 +94,31 @@ with Prepared(ws.ar.Store(sys.argv[1]), sys.argv[2], sys.argv[3], capacity=8) as
         self.assertEqual(self.store.get('capture-originals', state['original'])[56:],
                          struct.pack('<2f', .25, -.5))
 
+    def test_44100_capture_preserves_original_and_timeline_duration(self):
+        with Prepared(self.store, self.workspace, LIB, capacity=441, rate=44100) as session:
+            with Journal(self.store, self.workspace, 44100) as journal:
+                session.command('record')
+                self.assertTrue(session.process(441, [.25] * 441)[0])
+                journal.drain(session)
+                journal.finish(session.status()['take'])
+        key = recover(self.store, journal.key)
+        take = cs.reopen(self.store, key)
+        self.assertEqual((take['rate'], take['frames']), (44100, 441))
+        self.assertEqual(self.store.get('capture-originals', take['original'])[56:],
+                         struct.pack('<441f', *([.25] * 441)))
+        from placement import attach
+        track = ws.reopen(self.store, self.workspace)['tracks'][0]['id']
+        placed, _ = attach(self.store, self.workspace, key, track, 480)
+        with Prepared(self.store, placed, LIB, rate=44100) as session:
+            session.command('seek', 480)
+            session.command('play')
+            self.assertEqual(session.process(442)[1], [.25] * 441 + [0])
+            self.assertEqual(session.status()['position'], 960)
+        with Prepared(self.store, placed, LIB) as session:
+            session.command('seek', 480)
+            session.command('play')
+            self.assertEqual(session.process(481)[1], [.25] * 480 + [0])
+
     def test_complete_corrupted_block_is_rejected(self):
         with Prepared(self.store, self.workspace, LIB) as session:
             with Journal(self.store, self.workspace) as journal:

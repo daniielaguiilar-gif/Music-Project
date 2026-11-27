@@ -89,6 +89,9 @@ int main(int argc, char** argv) {
         if (!device) throw std::runtime_error("could not construct selected device");
         const auto ins = device->getInputChannelNames(), outs = device->getOutputChannelNames();
         channels("Input channels", ins); channels("Output channels", outs);
+        if (mode == "inspect")
+            std::cout << "Detected rate: " << device->getCurrentSampleRate()
+                      << "\nPreferred buffer: " << device->getDefaultBufferSize() << "\n";
         std::cout << "Advertised rates:";
         for (auto r : device->getAvailableSampleRates()) std::cout << " " << r;
         std::cout << "\nAdvertised buffer sizes:";

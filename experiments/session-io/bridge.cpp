@@ -13,12 +13,13 @@ struct Placement { std::uint32_t media; std::int64_t source,length,position; flo
 using Core = mp::io::Controlled;
 struct NativeStatus { std::int64_t position; std::uint64_t captured; std::uint32_t rejected,discarded; std::int32_t take,playing,failed; };
 using mp::io::Action;
-MP_EXPORT Core* mp_prepare(const char* context,const Source* sources,std::uint32_t ns,
-                           const Placement* clips,std::uint32_t nc,std::uint32_t capacity) noexcept {
+MP_EXPORT Core* mp_prepare_rate(const char* context,const Source* sources,std::uint32_t ns,
+                           const Placement* clips,std::uint32_t nc,std::uint32_t capacity, int rate) noexcept {
     try {
-        constexpr std::uint32_t limit=48000*30;
+        if (rate != 44100 && rate != 48000) return nullptr;
+        const auto limit = static_cast<std::uint32_t>(rate * 30);
         if(!context||std::strlen(context)!=64||ns>16||nc>64||(ns&&!sources)||(nc&&!clips)||!capacity||capacity>limit)return nullptr;
-        mp::Session s{48000,context,{}, {}};
+        mp::Session s{rate,context,{}, {}};
         for(std::uint32_t i=0;i<ns;++i){const auto& m=sources[i];
             if(!m.revision||std::strlen(m.revision)!=64||!m.samples||!m.length||m.length>limit)return nullptr;
             s.media.push_back({m.revision,{m.samples,m.samples+m.length}});
@@ -30,6 +31,10 @@ MP_EXPORT Core* mp_prepare(const char* context,const Source* sources,std::uint32
         return new Core(std::move(s),0,capacity,4096);
     }catch(...){return nullptr;}
 }
+MP_EXPORT Core* mp_prepare(const char* context, const Source* sources, std::uint32_t ns,
+                           const Placement* clips, std::uint32_t nc, std::uint32_t capacity) noexcept {
+    return mp_prepare_rate(context, sources, ns, clips, nc, capacity, 48000);
+}
 MP_EXPORT void mp_destroy(Core* c) noexcept {delete c;}
 MP_EXPORT int mp_command(Core* c,int action,std::int64_t value) noexcept {
     if(!c||action<0||action>5)return 0;
@@ -38,7 +43,7 @@ MP_EXPORT int mp_command(Core* c,int action,std::int64_t value) noexcept {
 MP_EXPORT int mp_process(Core* c,const float* input,float* l,float* r,std::uint32_t n,int connected) noexcept {
     if(!c||!l||!r||l==r||n>4096)return 0;
     const float* channels[]{input};
-    c->process(channels,input?1:0,l,r,n,48000,connected!=0);
+    c->process(channels,input?1:0,l,r,n,c->sampleRate(),connected!=0);
     mp::io::Status s;return c->read(s)&&!s.failed?1:0;
 }
 MP_EXPORT int mp_read_status(Core* c,NativeStatus* out) noexcept {
