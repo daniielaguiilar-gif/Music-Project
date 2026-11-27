@@ -12,6 +12,7 @@ on:
       - 'experiments/session-slice/**'
       - 'docs/WINDOWS_TEST_BUILD.md'
       - '.github/workflows/native-diagnostic.yml'
+      - '.github/pyinstaller-hooks/**'
   workflow_dispatch:
 
 permissions:
@@ -59,7 +60,7 @@ jobs:
           $worker = (Get-ChildItem build-session -Recurse -Filter arrangement-worker.exe | Select-Object -First 1).FullName
           & $diagnostic help
           python -m pip install pyinstaller==6.16.0
-          python -m PyInstaller --noconfirm --onedir --windowed --name MusicProject `
+          python -m PyInstaller --noconfirm --onedir --windowed --name MusicProject --additional-hooks-dir .github/pyinstaller-hooks `
             --paths experiments/session-io --paths experiments/audio-arrangement --paths experiments/session-slice `
             --add-binary "$diagnostic;." --add-binary "$library;." --add-binary "$worker;." `
             experiments/arrangement-ui/windows_app.py
