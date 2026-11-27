@@ -1,6 +1,6 @@
 # Audio device reliability gate
 
-Owner identifies drivers as primary concern, 2026-11-25. Physical audio-device proof is an early gate before expanding the DAW UI. No custom kernel drivers. Windows: Model 12 manufacturer ASIO, WASAPI shared/exclusive as optional distinct paths. Mac: Core Audio. iOS: Core Audio/AVAudioSession with permission, route and interruption handling. JUCE first native adapter candidate; Tracktion comparison remains open. Verify SDK licensing before integration or distribution; no license accepted or dependency installed.
+Owner identifies drivers as primary concern, 2026-11-25. Physical audio-device proof is an early gate before expanding the DAW UI. No custom kernel drivers. Windows: Model 12 manufacturer ASIO, WASAPI shared/exclusive as optional distinct paths. iOS: Core Audio/AVAudioSession with permission, route and interruption handling. JUCE first native adapter candidate; Tracktion comparison remains open. Verify SDK licensing before integration or distribution; no license accepted or dependency installed.
 
 Model 12 multichannel target: up to 12 inputs (10 input channels plus main mix L/R) and 10 outputs at 44.1/48 kHz; verify mode, actual channel labels and USB return configuration, driver/firmware, control surface coexistence. Query actual supported formats and buffers. Single clock/interface first. Keep MIDI/control separate.
 
@@ -10,7 +10,7 @@ Separate device negotiation, lifecycle and notifications from the processing gra
 ## Physical test gate (proposed)
 - Native diagnostic build: enumerate device APIs, channels, sample rates and supported buffer sizes; display selected and actual settings. No auto playback or recording.
 - Verify low-level output signal and individual input channels, with monitor levels reduced and no automatic input-to-output loop; avoid main-mix feedback.
-- Test duplex capture/playback and exact frame count, driver-reported versus measured round-trip latency, 44.1/48 kHz and supported 64/128/256/512-frame settings. Compare existing DAW on same hardware. Proposed baseline 30 minutes without observed dropouts at stable settings on each primary desktop OS. Attempt 128 frames or lower only when stable. No guaranteed latency.
+- Test duplex capture/playback and exact frame count, driver-reported versus measured round-trip latency, 44.1/48 kHz and supported 64/128/256/512-frame settings. Compare existing DAW on same hardware. Proposed baseline 30 minutes without observed dropouts at stable settings on Windows. Attempt 128 frames or lower only when stable. No guaranteed latency.
 - Use proper line-level loopback only, never amplified speaker output into input; avoid feedback. Test busy device, disconnect, replug, format change, sleep/wake, interruption and recording failure. Log OS/driver/firmware, rates, channels, latency, xruns, duration and failures. No device exposed here.
 
 Sources: https://www.tascam.eu/en/downloads/model12 ; https://docs.juce.com/master/classjuce_1_1AudioIODeviceType.html ; https://docs.juce.com/develop/classjuce_1_1AudioDeviceManager.html ; https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/low-latency-audio ; https://developer.apple.com/documentation/avfaudio/avaudiosession ; https://developer.apple.com/documentation/avfaudio/responding-to-audio-route-changes ; https://www.steinberg.net/developers/ .
@@ -20,7 +20,7 @@ Sources: https://www.tascam.eu/en/downloads/model12 ; https://docs.juce.com/mast
 
 ## Diagnostic increment
 
-[Device diagnostic](../experiments/device-diagnostic/README.md) adds opt-in JUCE console source and build recipe, seven passing synthetic C++ groups and real read-only PortAudio enumeration (ALSA/OSS, zero devices). Native JUCE configuration failed due missing dependency and network DNS restriction. No native executable, ASIO/Core Audio proof or physical audio yet. Prioritize successful native build and device validation next.
+[Device diagnostic](../experiments/device-diagnostic/README.md) adds opt-in JUCE console source and build recipe, seven passing synthetic C++ groups and real read-only PortAudio enumeration (ALSA/OSS, zero devices). Native JUCE configuration failed due missing dependency and network DNS restriction. No native executable, ASIO proof or physical audio yet. Prioritize successful native build and device validation next.
 
 ## Owner deferral
 

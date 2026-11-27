@@ -8,7 +8,7 @@
 | Reuse | Assets have identity independent of projects and sessions. Reuse in a new context preserves access to the original asset and its history. |
 | History | Alternate creative paths can diverge from earlier states. Relationships between sounds, sessions, and projects remain queryable. |
 | Storage | Core workflows run offline against local storage. Storage and identity design must leave room for later synchronization. |
-| Platforms | Support Windows, macOS, and mobile. Define and verify the initial device and OS matrix during discovery. |
+| Platforms | Support Windows on desktop. Evaluate mobile separately. Define and verify the initial device and OS matrix during discovery. |
 | Modularity | Keep domain and persistence concerns separable from platform UI and from future recording, DSP, synthesis, sampling, and DAW adapters. |
 | Verification | Automate coverage of preservation, reuse, and branching. Exercise persistence against restart and interrupted writes once a storage prototype exists. |
 

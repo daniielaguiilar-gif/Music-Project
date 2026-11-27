@@ -1,15 +1,15 @@
-# Model 12 — first physical device check
+# Model 12 diagnostic reference
 
-This is a private experimental diagnostic, not the DAW, installer or driver update. The first task is read-only device discovery. Keep your existing manufacturer driver, firmware, and other DAW settings intact; nothing is installed or changed automatically. Do not distribute this package externally.
+This page covers the optional device diagnostic. For the application, start with the [Windows test build](WINDOWS_TEST_BUILD.md). The first task is read-only device discovery. Keep your existing manufacturer driver, firmware, and other DAW settings intact; nothing is installed or changed automatically. Do not distribute this package externally.
 
 ## Before testing
 
-Close DAWs using the interface, connect Model 12 by USB, and confirm the existing manufacturer driver (Windows) or Core Audio (Mac) works with your normal DAW. Record OS/build, Tascam firmware, Windows driver version if applicable, and the mixer USB audio mode. Do not change firmware or drivers solely for this experiment. Do not disable system security or bypass executable warnings. Unsigned developer binaries may be blocked; if so, report the warning and stop.
+Close DAWs using the interface, connect Model 12 by USB, and confirm the existing manufacturer driver works with your normal DAW. Record OS/build, Tascam firmware, Windows driver version, and the mixer USB audio mode. Do not change firmware or drivers solely for this experiment. Do not disable system security or bypass executable warnings. Unsigned developer binaries may be blocked; if so, report the warning and stop.
 
 ## Read-only discovery
 
-1. Download the matching archive from the successful native-diagnostic GitHub Actions run in your private repository. Extract it completely. Check manifest.json for the commit and SHA-256 file hashes. This is an experimental private build; no public release, licence election or code-signing certification.
-2. Windows: open a terminal in the extracted folder and run `./music_device_diagnostic.exe list`. macOS: open Terminal in the folder and run `./music_device_diagnostic list` (if the extracted file lacks its execute bit, `chmod u+x music_device_diagnostic` restores that permission; this is not a Gatekeeper bypass).
+1. For optional low-level discovery, use the diagnostic bundled with the Windows test application. Extract it completely. See BUILD-REVISION.txt for the commit. This is an experimental private build; no public release, licence election or code-signing certification.
+2. Run `./_internal/music_device_diagnostic.exe list` from the extracted app folder.
 3. Copy the output for review. Only share device information you intend to share. No audio recording or tone is requested by this command.
 4. If the named Model 12 is listed, inspect its actual API and exact input/output names using the CLI help. Use the exact names reported by list. No automatic default-device selection.
 

@@ -153,3 +153,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-27 — Recoverable recording and duplex input
 
 - Added [disk-backed recording](../experiments/session-io/README.md#disk-backed-recording-and-recovery), opt-in JUCE duplex input 1 and CLI capture/recover/place. A recorder reads the published immutable sample prefix and syncs checksummed blocks while capture proceeds. Linux checks exercise generated native input, silent monitoring, abrupt subprocess exit, torn-tail recovery, corruption rejection, idempotent promotion and placed audio replay. Added the generated recording round trip to CTest. Physical input and Model 12 recording confirmation remain open.
+
+## 2026-11-27 — Windows-only desktop and portable test build
+
+- Removed macOS from the active desktop target and artifact pipeline. Historical experiment results remain in the log. Added a private Windows x64 ZIP with the Tk editor, ASIO bridge, diagnostic, arrangement worker and bundled Python runtime. The launcher can scan, select a device, record and place a ten-second test take, and play the arrangement. See [Windows test instructions](WINDOWS_TEST_BUILD.md).

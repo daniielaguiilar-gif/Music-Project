@@ -39,3 +39,7 @@ if(MP_BUILD_OUTPUT)
     target_compile_definitions(session_bridge PRIVATE JUCE_ASIO=$<BOOL:${MP_ENABLE_ASIO}>)
   endif()
 endif()
+
+if(WIN32)
+  add_executable(arrangement-worker ../audio-arrangement/worker.cpp)
+endif()

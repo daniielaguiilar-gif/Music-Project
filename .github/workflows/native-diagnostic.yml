@@ -1,4 +1,4 @@
-name: Native diagnostic compile check
+name: Windows recording test build
 
 on:
   pull_request:
@@ -7,6 +7,10 @@ on:
       - 'experiments/device-diagnostic/**'
       - 'experiments/session-io/**'
       - 'experiments/native-session/**'
+      - 'experiments/arrangement-ui/**'
+      - 'experiments/audio-arrangement/**'
+      - 'experiments/session-slice/**'
+      - 'docs/WINDOWS_TEST_BUILD.md'
       - '.github/workflows/native-diagnostic.yml'
   workflow_dispatch:
 
@@ -19,16 +23,8 @@ concurrency:
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-2022
-            asio: 'ON'
-          - os: macos-15
-            asio: 'OFF'
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    runs-on: windows-2022
+    timeout-minutes: 20
     steps:
       - name: Check out project
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -42,50 +38,45 @@ jobs:
           path: .ci/juce
           persist-credentials: false
       - name: Configure
-        run: cmake -S experiments/device-diagnostic -B build -DMP_BUILD_NATIVE=ON -DMP_ENABLE_ASIO=${{ matrix.asio }} "-DMP_JUCE_SOURCE=${{ github.workspace }}/.ci/juce" -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S experiments/device-diagnostic -B build -DMP_BUILD_NATIVE=ON -DMP_ENABLE_ASIO=ON "-DMP_JUCE_SOURCE=${{ github.workspace }}/.ci/juce" -DCMAKE_BUILD_TYPE=Release
       - name: Compile
         run: cmake --build build --config Release --parallel 2
       - name: Synthetic core tests
         run: ctest --test-dir build -C Release --output-on-failure
       - name: Configure session output
-        run: cmake -S experiments/session-io -B build-session -DMP_BUILD_OUTPUT=ON -DMP_ENABLE_ASIO=${{ matrix.asio }} "-DMP_JUCE_SOURCE=${{ github.workspace }}/.ci/juce" -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S experiments/session-io -B build-session -DMP_BUILD_OUTPUT=ON -DMP_ENABLE_ASIO=ON "-DMP_JUCE_SOURCE=${{ github.workspace }}/.ci/juce" -DCMAKE_BUILD_TYPE=Release
       - name: Compile session output
         run: cmake --build build-session --config Release --parallel 2
       - name: Synthetic session output tests
         run: ctest --test-dir build-session -C Release --output-on-failure
-      - name: CLI help smoke test (Windows)
-        if: runner.os == 'Windows'
+      - name: Build and smoke-test the portable app
         shell: pwsh
         run: |
-          $exe = Get-ChildItem build -Recurse -Filter music_device_diagnostic.exe | Select-Object -First 1
-          if (-not $exe) { throw "Diagnostic executable not found" }
-          & $exe.FullName help
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: CLI help smoke test (macOS)
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          exe="$(find build -type f -name music_device_diagnostic -perm -111 -print -quit)"
-          test -n "$exe"
-          "$exe" help
-      - name: Prepare private evaluation archive
-        if: github.event.repository.private == true && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
-        shell: pwsh
-        run: |
-          $revision = (git rev-parse HEAD).Trim()
-          if ($IsWindows) {
-            python experiments/device-diagnostic/package_probe.py --root . --juce .ci/juce --build build --output dist/diagnostic-windows.zip --platform windows --revision $revision
-          } else {
-            python3 experiments/device-diagnostic/package_probe.py --root . --juce .ci/juce --build build --output dist/diagnostic-macos.zip --platform macos --revision $revision
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $diagnostic = (Get-ChildItem build -Recurse -Filter music_device_diagnostic.exe | Select-Object -First 1).FullName
+          $library = (Get-ChildItem build-session -Recurse -Filter session_bridge.dll | Select-Object -First 1).FullName
+          $worker = (Get-ChildItem build-session -Recurse -Filter arrangement-worker.exe | Select-Object -First 1).FullName
+          & $diagnostic help
+          python -m pip install pyinstaller==6.16.0
+          python -m PyInstaller --noconfirm --onedir --windowed --name MusicProject `
+            --paths experiments/session-io --paths experiments/audio-arrangement --paths experiments/session-slice `
+            --add-binary "$diagnostic;." --add-binary "$library;." --add-binary "$worker;." `
+            experiments/arrangement-ui/windows_app.py
+          $result = Join-Path $env:RUNNER_TEMP 'musicproject-smoke.txt'
+          $app = Start-Process -FilePath (Resolve-Path 'dist/MusicProject/MusicProject.exe').Path -ArgumentList @('--smoke-test', $result) -PassThru
+          if (-not $app.WaitForExit(30000)) { $app.Kill(); throw 'App smoke test timed out' }
+          if ($app.ExitCode -ne 0 -or -not (Test-Path $result) -or (Get-Content $result -Raw) -ne 'ok') {
+            throw 'App smoke test failed'
           }
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Retain private diagnostic archive
+          Copy-Item docs/WINDOWS_TEST_BUILD.md dist/MusicProject/START-HERE.md
+          Copy-Item .ci/juce/LICENSE.md dist/MusicProject/JUCE-LICENSE.md
+          git rev-parse HEAD | Set-Content dist/MusicProject/BUILD-REVISION.txt
+      - name: Upload private Windows test application
         if: github.event.repository.private == true && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: diagnostic-${{ matrix.os }}
-          path: dist/diagnostic-*.zip
+          name: MusicProject-Windows-x64
+          path: dist/MusicProject/
           if-no-files-found: error
-          retention-days: 7
-      # Internal private evaluation only. No release, driver install, stream
-      # opens, or external binary distribution. Licence and hardware gates remain.
+          retention-days: 30

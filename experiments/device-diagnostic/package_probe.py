@@ -13,12 +13,12 @@ FILES = ('CMakeLists.txt', 'native_main.cpp', 'probe_core.hpp', 'core_checks.cpp
 
 
 def package(root, dependency, build, output, platform, revision):
-    if platform not in ('windows', 'macos') or not re.fullmatch(r'[0-9a-f]{40}', revision):
+    if platform != 'windows' or not re.fullmatch(r'[0-9a-f]{40}', revision):
         raise ValueError('invalid platform or project revision')
     actual = subprocess.check_output(['git', '-C', str(dependency), 'rev-parse', 'HEAD'], text=True).strip()
     if actual != JUCE_REV:
         raise ValueError('unexpected JUCE revision')
-    name = 'music_device_diagnostic.exe' if platform == 'windows' else 'music_device_diagnostic'
+    name = 'music_device_diagnostic.exe'
     candidates = [p for p in build.rglob(name) if p.is_file()]
     if len(candidates) != 1:
         raise ValueError(f'expected one diagnostic executable, found {len(candidates)}')
@@ -28,7 +28,7 @@ def package(root, dependency, build, output, platform, revision):
                **{'source/' + f: src / f for f in FILES}}
     payload = {k: p.read_bytes() for k, p in entries.items()}
     manifest = {'project_revision': revision, 'juce_revision': actual, 'platform': platform,
-                'asio_enabled': platform == 'windows', 'purpose': 'private internal diagnostic only',
+                'asio_enabled': True, 'purpose': 'private internal diagnostic only',
                 'source_repository': 'https://github.com/daniielaguiilar-gif/Music-Project',
                 'juce_source': 'https://github.com/juce-framework/JUCE/tree/' + actual,
                 'files_sha256': {k: hashlib.sha256(v).hexdigest() for k, v in payload.items()}}
@@ -57,7 +57,7 @@ if __name__ == '__main__':
     p.add_argument('--juce', type=Path, required=True)
     p.add_argument('--build', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
-    p.add_argument('--platform', choices=['windows', 'macos'], required=True)
+    p.add_argument('--platform', choices=['windows'], required=True)
     p.add_argument('--revision', required=True)
     a = p.parse_args()
     print(json.dumps(package(a.root, a.juce, a.build, a.output, a.platform, a.revision), indent=2))

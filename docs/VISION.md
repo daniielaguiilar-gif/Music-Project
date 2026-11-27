@@ -6,7 +6,7 @@ A recording, sample, MIDI phrase, preset, instrument state or processed sound sh
 
 The DAW should capture meaningful creative footsteps without demanding constant manual organization. Preserve original material, independent asset identities, alternate creative paths, and pinned references. Distinguish reconstructible project state from rendered audio and crash recovery from independent backup.
 
-Core production and retrieval work offline. Windows, macOS and mobile remain targets; mobile is a creation surface, not merely a viewer. Future synchronization should preserve divergent work and provenance. Full device parity is not required.
+Core production and retrieval work offline. Windows is the desktop target. Mobile remains a separate target; mobile is a creation surface, not merely a viewer. Future synchronization should preserve divergent work and provenance. Full device parity is not required.
 
 [DAW context](DAW_CONTEXT.md) specifies the clarified product direction, Open with behavior and restoration requirements. Prior storage and graph experiments remain relevant supporting infrastructure, not the final product. Develop integrated audio workflows and the history system together in reviewable increments; preserve experimental findings, verify behavior, and keep implementation choices evidence-based.
 

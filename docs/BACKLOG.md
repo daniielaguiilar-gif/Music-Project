@@ -5,7 +5,7 @@ Keep IDs stable. Update status as work progresses and link relevant experiments,
 | ID | Status | Task | Dependencies | Done when |
 | --- | --- | --- | --- | --- |
 | MP-001 | Specified; review pending | Specify the first creative workflows and domain vocabulary. | None | Examples cover original import, derivative provenance, alternate history, cross-project reuse, and offline reopen. |
-| MP-002 | Specified; review pending | Define the initial Windows, macOS, and mobile evaluation matrix. | None | Candidate devices and OS baselines, file access, packaging, audio constraints, and test environments are documented. |
+| MP-002 | Specified; review pending | Define the initial Windows and mobile evaluation matrix. | None | Candidate devices and OS baselines, file access, packaging, audio constraints, and test environments are documented. |
 | MP-003 | Specified; review pending | Design platform-neutral acceptance scenarios and generated fixture requirements. | None | Scenarios specify expected original bytes, stable references, branch isolation, and recovery outcomes independently of a test runner. |
 | MP-004 | In progress | Compare identity, persistence, and history designs in isolated experiments. | MP-001, MP-003 | Results cover restart, interrupted writes, reference integrity, and backup portability, with a decision proposal linked. |
 | MP-005 | Documentary comparison underway | Compare implementation stacks and select a test harness and CI baseline. | MP-001, MP-002 | A recorded proposal compares viable candidates against the platform and workflow criteria. |
@@ -88,7 +88,7 @@ See [system blueprint](SYSTEM_BLUEPRINT.md). IDs MP-001–019 remain unchanged. 
 
 | ID | Status | Task | Dependencies | Done when |
 | --- | --- | --- | --- | --- |
-| MP-038 | Native compile passed; physical testing deferred | Audio-device diagnostic and Model 12 driver proof | MP-005, MP-007 | Physical Windows ASIO/macOS Core Audio enumeration, duplex channel mapping, latency and interruption tests documented. |
+| MP-038 | Native compile passed; physical testing deferred | Audio-device diagnostic and Model 12 driver proof | MP-005, MP-007 | Physical Windows ASIO enumeration, duplex channel mapping, latency and interruption tests documented. |
 
 MP-038 is an early gate for physical MP-006 acceptance; offline work can continue. See [audio device gate](AUDIO_DEVICE_GATE.md).
 

@@ -51,7 +51,7 @@ cmake --build build-session --config Release
 ctest --test-dir build-session -C Release --output-on-failure
 ```
 
-Use the existing [device diagnostic](../device-diagnostic/README.md) to list exact API and output device names. Launch the editor with the native bridge shared library for your OS (.dll, .dylib or .so):
+Use the existing [device diagnostic](../device-diagnostic/README.md) to list exact API and output device names. Launch the editor with the native bridge shared library for Windows (`session_bridge.dll`):
 
 ```sh
 python experiments/arrangement-ui/workflow.py --store ./local-session-store --worker ./arrangement-worker --transport-library /path/to/session_bridge --output-api "API name" --output-device "Device name" --output-buffer 256
