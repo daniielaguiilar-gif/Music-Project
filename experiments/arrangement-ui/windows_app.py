@@ -861,7 +861,14 @@ def main():
             header = editor.canvas.find_withtag('track-0')[0]
             if editor.canvas.itemcget(header, 'fill') != '#ee2222':
                 raise RuntimeError('Track color did not fill the header')
-            timeline = (editor.canvas.winfo_x(), editor.canvas.winfo_width(), editor.canvas.yview())
+            # Process pending Windows geometry and theme events before sampling the viewport.
+            root.update()
+            canvas = editor.canvas
+
+            def timeline_position():
+                return canvas.winfo_x(), canvas.canvasx(0), canvas.canvasy(0), canvas.winfo_manager()
+
+            timeline = timeline_position()
             overlay = editor.mixer_overlay
             for opened in (True, False):
                 finished = tk.BooleanVar(root)
@@ -870,8 +877,11 @@ def main():
                 root.wait_variable(finished)
                 if overlay.fraction != float(opened) or (overlay.cover.winfo_manager() == 'place') != opened:
                     raise RuntimeError('Mixer overlay did not complete its animation')
-                if (editor.canvas.winfo_x(), editor.canvas.winfo_width(), editor.canvas.yview()) != timeline:
-                    raise RuntimeError('Mixer overlay moved the timeline')
+                # Fractions returned by yview depend on window height. The origin is
+                # the scroll position and remains meaningful across native resize events.
+                current = timeline_position()
+                if current != timeline:
+                    raise RuntimeError(f'Mixer overlay changed the timeline origin from {timeline} to {current}')
             editor.add_typed('MIDI')
             midi = editor.selected_track_id()
             if editor.state['tracks'][-1]['type'] != 'midi' or len(editor.lane_widgets) != 4:

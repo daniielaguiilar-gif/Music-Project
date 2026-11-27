@@ -133,3 +133,7 @@ Eight new check groups in [musical typing](../experiments/musical-typing/README.
 - MP-006/007/013/031: Live gain, high-shelf EQ and compression, block-boundary settings, per-track peak metering and effect-instance MIDI targets are in the desktop experiment. Reversible track removal, typed track creation and lane controls are in Arrangement. Physical hardware verification, live structural edits and export parity remain open.
 
 - MP-006/007/031: Arrangement mixer overlay, RGB track colors, precise fader entry, pan knob and compressor metering implemented. Per-track I/O routing, sends, grouping and automation remain open.
+
+### Creative workflow handoff reconciliation
+
+See the [creative workflow roadmap review](CREATIVE_WORKFLOW_ROADMAP_REVIEW.md) for current evidence, superseded directions, the mapping to existing items and proposed acceptance gates. MP-028 uses project presets and the dock-wide Project/Playground direction in place of a dedicated workshop.

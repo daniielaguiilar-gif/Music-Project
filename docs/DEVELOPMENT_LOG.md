@@ -197,3 +197,7 @@ Moved app commands into a Windows menu, added a dedicated transport with nearest
 ### Arrangement mixer reveal and track colors
 
 Added a sliding mixer panel and traveling arrow rail over the fixed timeline. Colors fill track headers and clips directly, with lightly tinted lanes. The overlay exposes channel settings, EQ, FX, shared I/O settings, compressor attenuation, pan and precise fader entry, with routing and automation slots visible for future work. Generated fixture coverage checks colors, attenuation and persistence. The packaged smoke test opens and closes the mixer and checks timeline geometry and scroll position.
+
+### Creative workflow handoff review
+
+Reviewed the consolidated handoff and revision ledger against the blueprint, backlog, decisions and running prototype. The [roadmap review](CREATIVE_WORKFLOW_ROADMAP_REVIEW.md) records existing evidence, shared foundations, superseded proposals and the first production translation slice. Broader handoff implementation remains separate from mixer release work.
