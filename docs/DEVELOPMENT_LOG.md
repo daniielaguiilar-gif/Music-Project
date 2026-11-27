@@ -193,3 +193,7 @@ Added the Windows arrangement transport and playhead, selectable color-coded tra
 ### Transport, track controls and native playback effects
 
 Moved app commands into a Windows menu, added a dedicated transport with nearest-bar, start and end navigation, and moved sliders, mute, solo, color and removal into track lanes. Added typed track creation and reversible removal. Native stereo track processing runs the initial effect stages with live updates and peak metering. The MIDI mapping target includes the track and device identity. Generated fixtures check live edits and bypass, isolated track processing at 44.1 kHz, priority Stop behavior, stable mapping targets and reversible track removal. Physical testing remains deferred.
+
+### Arrangement mixer reveal and track colors
+
+Added a sliding mixer panel and traveling arrow rail over the fixed timeline. Colors fill track headers and clips directly, with lightly tinted lanes. The overlay exposes channel settings, EQ, FX, shared I/O settings, compressor attenuation, pan and precise fader entry, with routing and automation slots visible for future work. Generated fixture coverage checks colors, attenuation and persistence. The packaged smoke test opens and closes the mixer and checks timeline geometry and scroll position.

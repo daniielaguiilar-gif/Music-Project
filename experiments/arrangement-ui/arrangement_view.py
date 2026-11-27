@@ -5,9 +5,35 @@ from tkinter import ttk
 
 from workspace import ar, TRACK_COLORS
 
-HEADER = 274
+RAIL = 28
+CHANNEL = 274
+HEADER = CHANNEL + RAIL
 RULER = 32
 LANE = 88
+
+
+def rgb(color):
+    return tuple(int(color[i:i+2], 16) for i in (1, 3, 5))
+
+
+def foreground(color):
+    def linear(channel):
+        value = channel / 255
+        return value / 12.92 if value <= .04045 else ((value + .055) / 1.055) ** 2.4
+
+    luminance = sum(linear(channel) * weight
+                    for channel, weight in zip(rgb(color), (.2126, .7152, .0722)))
+    return '#000000' if luminance >= .179 else '#ffffff'
+
+
+def lane_tint(color):
+    return '#%02x%02x%02x' % tuple(
+        round(base * .86 + accent * .14)
+        for base, accent in zip(rgb('#202a35'), rgb(color)))
+
+
+def track_color(track, index):
+    return track.get('color', TRACK_COLORS[index % len(TRACK_COLORS)])
 
 
 def clock_text(frame):
@@ -35,12 +61,12 @@ def nearest_bar(frame, bpm, end):
 
 def track_controls(editor, track, color):
     identity = track['id']
-    row = ttk.Frame(editor.canvas, padding=(4, 1))
+    row = tk.Frame(editor.canvas, bg=color, padx=4, pady=1)
     for column, (label, field, lo, hi) in enumerate(
             (('Volume', 'volume', 0, 1), ('Pan', 'pan', -1, 1))):
-        group = ttk.Frame(row)
+        group = tk.Frame(row, bg=color)
         group.grid(row=0, column=column, padx=3)
-        ttk.Label(group, text=label).pack(anchor='w')
+        tk.Label(group, text=label, bg=color, fg=foreground(color)).pack(anchor='w')
         scale = ttk.Scale(group, from_=lo, to=hi, length=56, value=track[field])
         scale.pack()
         def save(_event, name=field, control=scale):
@@ -56,8 +82,8 @@ def track_controls(editor, track, color):
         button.grid(row=0, column=column, padx=2, sticky='s')
         button.state(['!alternate'])
         button.track_variable = state
-    swatch = tk.Button(row, text='Color', bg=color, activebackground=color, width=4,
-                       command=lambda: editor.cycle_color(identity, color))
+    swatch = tk.Button(row, text='Color', bg=color, activebackground=color, fg=foreground(color), width=4,
+                       command=lambda: editor.pick_track_color(identity, color))
     swatch.grid(row=0, column=4, padx=3, sticky='s')
     return row
 
@@ -91,14 +117,13 @@ def draw(editor):
         y = RULER + i * LANE
         identity = track['id']
         active = editor.labels.get(editor.track.get()) == identity
-        color = track.get('color', TRACK_COLORS[i % len(TRACK_COLORS)])
+        color = track_color(track, i)
         heading = f'track-{i}'
-        canvas.create_rectangle(0, y, HEADER, y+LANE-1, fill='#30475e' if active else '#243447',
-                                outline='', tags=heading)
-        canvas.create_rectangle(0, y, 5, y+LANE-1, fill=color, outline='', tags=heading)
-        canvas.create_text(15, y+17, anchor='w', text=track['name'][:20], fill='#f5f8fc', tags=heading)
+        canvas.create_rectangle(0, y, HEADER, y+LANE-1, fill=color,
+                                outline=foreground(color) if active else '', tags=heading)
+        canvas.create_text(15, y+17, anchor='w', text=track['name'][:20], fill=foreground(color), tags=heading)
         canvas.create_text(235, y+17, anchor='e', text=track.get('type', 'audio').upper(),
-                           fill='#c8d7e7', tags=heading)
+                           fill=foreground(color), tags=heading)
         remove = ttk.Button(canvas, text='×', width=2,
                             command=lambda tid=identity: editor.safe(lambda: editor.remove_track(tid)))
         controls = track_controls(editor, track, color)
@@ -106,7 +131,7 @@ def draw(editor):
         canvas.create_window(247, y+5, anchor='nw', window=remove)
         canvas.create_window(11, y+39, anchor='nw', window=controls)
         canvas.tag_bind(heading, '<Button-1>', lambda _, tid=identity: editor.select_track(tid))
-        canvas.create_rectangle(HEADER, y, width, y+LANE-1, fill=('#202d3b', '#233243')[i % 2], outline='')
+        canvas.create_rectangle(HEADER, y, width, y+LANE-1, fill=lane_tint(color), outline='')
 
     for frame, label in ruler_ticks(end, area, editor.ruler_mode.get(), editor.state.get('tempo', 120)):
         x = HEADER + frame * scale
@@ -123,19 +148,19 @@ def draw(editor):
         y = RULER + i * LANE
         x = HEADER + clip['position'] * scale
         w = max(4, clip['length'] * scale)
-        color = tracks[i].get('color', TRACK_COLORS[i % len(TRACK_COLORS)])
+        color = track_color(tracks[i], i)
         tag = 'clip_' + identity
         canvas.create_rectangle(x, y+5, x+w, y+LANE-5, fill=color,
                                 outline='#ffe194' if editor.selected == identity else '#9bb4c7', tags=tag)
         if w > 35:
             label = 'Audio' if is_audio else clip['name']
             canvas.create_text(x+5, y+15, anchor='w', text=label[:max(1, int((w-10)/8))],
-                               fill='#ffffff', tags=tag)
+                               fill=foreground(color), tags=tag)
         if is_audio:
             peaks = editor.peaks(clip, min(96, max(1, int(w))))
             for j, (lo, hi) in enumerate(peaks):
                 xx = x+(j+.5)*w/len(peaks)
-                canvas.create_line(xx, y+39-hi*17, xx, y+39-lo*17, fill='#ebf5ff', tags=tag)
+                canvas.create_line(xx, y+39-hi*17, xx, y+39-lo*17, fill=foreground(color), tags=tag)
         editor.bind_clip(tag, clip, scale)
     canvas.configure(scrollregion=(0, 0, width, height))
     draw_playhead(editor)

@@ -140,10 +140,13 @@ class Checks(unittest.TestCase):
             p.update_effect(self.track, 0, shelf)
             p.process(120)
             self.assertGreater(p.peaks(self.track)[1], dry*1.4)
+            self.assertAlmostEqual(p.gain_reduction(self.track), 0)
             compressor['parameters']['threshold_db'] = -30
             p.update_effect(self.track, 1, compressor)
             p.process(256)
             self.assertLess(p.peaks(self.track)[1], dry)
+            self.assertGreater(p.gain_reduction(self.track), 6)
+            self.assertAlmostEqual(p.gain_reduction(second), 0)
             self.assertAlmostEqual(p.peaks(second)[0], p.peaks(second)[1], places=5)
             state['tracks'][0]['mute'] = True
             p.update_mix(state)

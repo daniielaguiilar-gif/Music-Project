@@ -23,7 +23,7 @@ struct Effect {
     float value=1;
     bool bypass=false;
     double memory[2]{};
-    float process(float input, unsigned ch, double smooth) noexcept {
+    float process(float input, unsigned ch, double smooth, float& compressorGain) noexcept {
         if (bypass || !kind) return input;
         if (kind==1) return input*value;
         auto& level=memory[ch];
@@ -33,7 +33,10 @@ struct Effect {
         }
         const double magnitude=std::abs(input);
         level+=(magnitude>level ? smooth : smooth*.025)*(magnitude-level);
-        return level>value ? float(input*std::pow(value/level,.75)) : input;
+        if (level<=value) return input;
+        const auto gain=float(std::pow(value/level,.75));
+        compressorGain*=gain;
+        return input*gain;
     }
 };
 
@@ -41,7 +44,7 @@ struct Track {
     float left=1, right=1;
     std::array<Effect,16> effects{};
     std::size_t effectCount=0;
-    float inputPeak=0, outputPeak=0;
+    float inputPeak=0, outputPeak=0, compressorGain=1;
 };
 
 class Engine {
@@ -96,6 +99,9 @@ public:
         if (track>=tracks.size()) return {};
         return {tracks[track].inputPeak,tracks[track].outputPeak};
     }
+    float compressorGain(std::size_t track) const noexcept {
+        return track<tracks.size() ? tracks[track].compressorGain : 1.f;
+    }
     std::size_t trackCount() const noexcept { return tracks.size(); }
     bool setLoop(Frame first, Frame last) noexcept {
         if (first < 0 || first >= last || last > end) return false;
@@ -123,7 +129,7 @@ public:
     bool pull(float* left, float* right, std::size_t n) noexcept {
         if (!left || !right || left==right) return false;
         std::fill_n(left,n,0.f); std::fill_n(right,n,0.f);
-        for (auto& track:tracks) { track.inputPeak=0; track.outputPeak=0; }
+        for (auto& track:tracks) { track.inputPeak=0; track.outputPeak=0; track.compressorGain=1; }
         std::size_t written=0;
         while (playing && written<n) {
             const Frame boundary=looping?hi:end;
@@ -140,12 +146,14 @@ public:
                 for (std::size_t j=0;j<count;++j) {
                     float l=scratchLeft[j], r=scratchRight[j];
                     track.inputPeak=std::max({track.inputPeak,std::abs(l),std::abs(r)});
+                    float gainLeft=1, gainRight=1;
                     for (std::size_t slot=0;slot<track.effectCount;++slot) {
                         auto& effect=track.effects[slot];
                         const double coefficient=effect.kind==2 ? shelf : follower;
-                        l=effect.process(l,0,coefficient);
-                        r=effect.process(r,1,coefficient);
+                        l=effect.process(l,0,coefficient,gainLeft);
+                        r=effect.process(r,1,coefficient,gainRight);
                     }
+                    track.compressorGain=std::min({track.compressorGain,gainLeft,gainRight});
                     track.outputPeak=std::max({track.outputPeak,std::abs(l),std::abs(r)});
                     left[written+j]+=l*track.left;
                     right[written+j]+=r*track.right;

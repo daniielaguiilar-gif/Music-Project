@@ -11,13 +11,13 @@ import sys
 import tempfile
 import uuid
 import tkinter as tk
-from tkinter import ttk, filedialog, messagebox, simpledialog
+from tkinter import ttk, colorchooser, filedialog, messagebox, simpledialog
 
 from workflow import WorkflowEditor, ar, ws
 import arrangement_view
+from mixer_overlay import MixerOverlay
 from midi_regions import MAX_BYTES
 from mininova_rows import PROFILE as MININOVA, ROWS
-from workspace import TRACK_COLORS
 from devices import CATALOG
 from bridge import EFFECT_KINDS
 from hardware import MappingPanel
@@ -98,6 +98,7 @@ class WindowsEditor(WorkflowEditor):
         self.update_pool = ThreadPoolExecutor(max_workers=1)
         super().__init__(root, store, assets / 'arrangement-worker.exe',
                          transport_library=assets / 'session_bridge.dll')
+        self.mixer_overlay = MixerOverlay(self)
         self.root.title('Music Project | Arrangement')
         for widget in (self.info, self.snapshot, self.session_bar, self.track_bar, self.edit_bar):
             widget.pack_forget()
@@ -140,7 +141,7 @@ class WindowsEditor(WorkflowEditor):
                          ('Move clip…', 'move'), ('Trim clip…', 'trim'), ('Split clip…', 'split'),
                          ('Duplicate clip…', 'duplicate'), ('Remove clip', 'remove'),
                          ('Assign clip to selected track', 'assign')))],
-            'View': [('Mixer', lambda: self.open_mix(0)), ('Devices', lambda: self.open_mix(1)),
+            'View': [('Mixer', self.mixer_overlay.toggle), ('Devices', lambda: self.open_mix(1)),
                      ('Notes', self.open_notes)],
             'Transport': [(action, lambda name=action: self.midi_transport(name))
                           for action in (*TRANSPORT, 'Nearest bar', 'Go to end')],
@@ -228,9 +229,10 @@ class WindowsEditor(WorkflowEditor):
         if any(track.get(key) != value for key, value in fields.items()):
             self.safe(lambda: self.mutate('track_controls', identity, **fields))
 
-    def cycle_color(self, identity, color):
-        index = TRACK_COLORS.index(color)
-        self.set_lane_control(identity, color=TRACK_COLORS[(index+1) % len(TRACK_COLORS)])
+    def pick_track_color(self, identity, color):
+        _, chosen = colorchooser.askcolor(color=color, title='Track color', parent=self.root)
+        if chosen and any(track['id'] == identity for track in self.state['tracks']):
+            self.set_lane_control(identity, color=chosen.lower())
 
     def selected_track_id(self):
         identity = self.labels.get(self.track.get())
@@ -272,6 +274,8 @@ class WindowsEditor(WorkflowEditor):
         self.play_button.configure(text='Ⅱ  Pause' if state['playing'] else '▶  Play')
         if self.mix_window and self.mix_window.window.winfo_exists():
             self.mix_window.update_meters()
+        if hasattr(self, 'mixer_overlay'):
+            self.mixer_overlay.update_meters()
         mode = 'Playing' if state['playing'] else 'Stopped'
         self.transport_status.config(text=f'{arrangement_view.clock_text(self.playhead)}   {mode}')
         arrangement_view.draw_playhead(self)
@@ -366,6 +370,8 @@ class WindowsEditor(WorkflowEditor):
         super().refresh()
         if getattr(self, 'audio_window', None) and self.audio_window.winfo_exists():
             self.mapping.refresh_targets()
+        if hasattr(self, 'mixer_overlay'):
+            self.mixer_overlay.refresh()
         if hasattr(self, 'tempo_button'):
             self.tempo_button.config(text=f'{self.state.get("tempo", 120)} BPM')
         if self.mix_window and self.mix_window.window.winfo_exists():
@@ -375,6 +381,23 @@ class WindowsEditor(WorkflowEditor):
         if not self.mix_window or not self.mix_window.window.winfo_exists():
             self.mix_window = MixWorkspace(self)
         self.mix_window.open(tab)
+
+    def open_channel(self, identity, tab, *, eq=None, add_eq=False):
+        def show():
+            self.select_track(identity)
+            if add_eq:
+                self.mutate('track_devices', identity, operation='add', kind='high_shelf')
+            self.open_mix(tab)
+            mixer = self.mix_window
+            mixer.mix_list.selection_set(identity)
+            mixer.load_mix()
+            if tab == 1:
+                mixer.open_selected_devices()
+                if eq is not None:
+                    mixer.refresh_chain(eq['id'])
+                elif add_eq:
+                    mixer.refresh_chain(mixer.chain.get_children()[-1])
+        self.safe(show)
 
     def open_notes(self):
         if self.notes_window and self.notes_window.window.winfo_exists():
@@ -827,7 +850,21 @@ def main():
             editor.draw()
             if not editor.canvas.find_withtag('ruler') or not editor.canvas.find_withtag('playhead'):
                 raise RuntimeError('Arrangement ruler or playhead did not render')
-            editor.set_lane_control(editor.selected_track_id(), color=TRACK_COLORS[2])
+            editor.set_lane_control(editor.selected_track_id(), color='#ee2222')
+            header = editor.canvas.find_withtag('track-0')[0]
+            if editor.canvas.itemcget(header, 'fill') != '#ee2222':
+                raise RuntimeError('Track color did not fill the header')
+            timeline = (editor.canvas.winfo_x(), editor.canvas.winfo_width(), editor.canvas.yview())
+            overlay = editor.mixer_overlay
+            for opened in (True, False):
+                finished = tk.BooleanVar(root)
+                overlay.arrow.invoke()
+                root.after(330, lambda: finished.set(True))
+                root.wait_variable(finished)
+                if overlay.fraction != float(opened) or bool(overlay.cover.winfo_ismapped()) != opened:
+                    raise RuntimeError('Mixer overlay did not complete its animation')
+                if (editor.canvas.winfo_x(), editor.canvas.winfo_width(), editor.canvas.yview()) != timeline:
+                    raise RuntimeError('Mixer overlay moved the timeline')
             editor.add_typed('MIDI')
             midi = editor.selected_track_id()
             if editor.state['tracks'][-1]['type'] != 'midi' or len(editor.lane_widgets) != 4:
@@ -893,8 +930,11 @@ def main():
                     journal.drain(session)
                     journal.finish(session.status()['take'])
             take = recover(editor.store, journal.key)
-            key, _ = attach(editor.store, editor.key, take, editor.labels[editor.track.get()], 0)
+            key, clip = attach(editor.store, editor.key, take, editor.labels[editor.track.get()], 0)
             editor.open_key(key)
+            region = editor.canvas.find_withtag(f'clip_{clip}')[0]
+            if editor.canvas.itemcget(region, 'fill') != '#ee2222':
+                raise RuntimeError('Audio region did not match the track fill')
             with Prepared(editor.store, key, editor.transport_library) as session:
                 session.command('play')
                 if session.process(2) != (True, [.25, -.5], [.25, -.5]):

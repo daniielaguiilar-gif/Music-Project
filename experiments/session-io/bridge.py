@@ -1,5 +1,6 @@
 """Pinned native session bridge with simulated and optional device output."""
 import ctypes as C
+import math
 import struct
 from pathlib import Path
 from placement import ws, cs, origin
@@ -48,6 +49,8 @@ def library(path):
         bind('mp_track_effect', [ptr, u, u, C.c_int, C.c_float, C.c_int, C.c_int], C.c_int)
         bind('mp_track_mix', [ptr, u, C.c_float, C.c_float, C.c_int], C.c_int)
         bind('mp_track_peaks', [ptr, u, f, f], C.c_int)
+    if hasattr(lib, 'mp_track_compressor_gain'):
+        bind('mp_track_compressor_gain', [ptr, u], C.c_float)
     return lib
 
 
@@ -142,6 +145,13 @@ class Prepared:
             if gains != old.get(identity) and not self.lib.mp_track_mix(
                     self.require(), self.track_indices[identity], *gains, setup):
                 raise RuntimeError('Audio engine could not accept the mix change')
+
+    def gain_reduction(self, track):
+        index = self.track_indices.get(track)
+        if index is None or not hasattr(self.lib, 'mp_track_compressor_gain'):
+            return 0.
+        gain = self.lib.mp_track_compressor_gain(self.require(), index)
+        return max(0., -20 * math.log10(max(1e-12, gain)))
 
     def peaks(self, track):
         index = self.track_indices.get(track)

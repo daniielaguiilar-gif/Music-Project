@@ -112,3 +112,7 @@ The device catalog groups versioned parameter definitions by front-panel family.
 The prepared session retains per-clip channel gains and routes clips to bounded stereo track buffers. Each track sums its audio before applying the versioned Gain, High-shelf EQ and Compressor stages in chain order. Mute, solo, volume and pan apply after the chain. The audio callback reads validated settings through bounded commands and publishes peak pairs without allocating or accessing storage. An accepted parameter or bypass edit leaves the prepared playback position intact. Structural edits prepare a new playback snapshot on the next start. The offline mix export inherits the existing mixer and still requires graph integration.
 
 Track type defaults to Audio for legacy snapshots. An empty arrangement is valid. Removing a track omits its audio and MIDI placements from the new workspace while preserving earlier snapshots and source bytes. Learned effect targets use stable track and device IDs.
+
+### Arrangement mixer overlay
+
+The Windows mixer is a clipped sibling of the timeline. Its right edge and control rail animate together without repacking or scrolling the timeline. Track colors accept RGB hex values and remain optional in old snapshots. The exact fill is shared by headers and clips. The lane blends that color with the neutral background. The mixer converts hundredth-decibel attenuation to the existing linear fader setting. The callback reports maximum compressor attenuation per track over the current block, independently of EQ and gain.

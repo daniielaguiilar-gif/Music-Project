@@ -63,6 +63,9 @@ MP_EXPORT Core* mp_prepare(const char* context, const Source* sources, std::uint
                            const Placement* clips, std::uint32_t nc, std::uint32_t capacity) noexcept {
     return mp_prepare_rate(context, sources, ns, clips, nc, capacity, 48000);
 }
+MP_EXPORT float mp_track_compressor_gain(Core* c,unsigned track) noexcept {
+    return c ? c->compressorGain(track) : 1.f;
+}
 MP_EXPORT void mp_destroy(Core* c) noexcept {delete c;}
 MP_EXPORT int mp_command(Core* c,int action,std::int64_t value) noexcept {
     if(!c||action<0||action>5)return 0;

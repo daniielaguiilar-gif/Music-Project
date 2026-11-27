@@ -4,7 +4,8 @@ from tempfile import TemporaryDirectory
 import unittest
 
 import workspace as ws
-from arrangement_view import ruler_ticks
+from arrangement_view import foreground, lane_tint, ruler_ticks
+from mixer_overlay import format_volume, rail_position, volume_from_db
 from devices import CATALOG, FAMILIES, STAGES
 from midi_regions import length_in_frames
 from slice import encode
@@ -104,6 +105,23 @@ class DeviceChecks(unittest.TestCase):
         self.assertEqual(self.store.get('media', clip['media']), encode([2048] * 100))
         empty = ws.change(self.store, removed, 'remove_track', state['tracks'][0]['id'])
         self.assertEqual(ws.reopen(self.store, empty)['tracks'], [])
+
+    def test_track_color_and_precise_fader_persist(self):
+        self.assertEqual(foreground('#ffffff'), '#000000')
+        self.assertEqual(foreground('#111111'), '#ffffff')
+        self.assertEqual(lane_tint('#ee2222'), '#3d2932')
+        volume = volume_from_db('-12.34')
+        self.assertEqual(format_volume(volume), '-12.34')
+        self.assertEqual(volume_from_db('-inf'), 0)
+        for value in ('1', '-121', 'NaN'):
+            with self.assertRaises(ValueError):
+                volume_from_db(value)
+        key = ws.change(self.store, self.key, 'track_controls', self.track,
+                        color='#ee2222', volume=volume)
+        track = ws.reopen(self.store, key)['tracks'][0]
+        self.assertEqual((track['color'], track['volume']), ('#ee2222', volume))
+        self.assertEqual(rail_position(0, 900), 274)
+        self.assertEqual(rail_position(1, 900), 872)
 
 
 if __name__ == '__main__':

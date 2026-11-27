@@ -2,6 +2,7 @@
 import copy
 import json
 import math
+import re
 import sys
 import uuid
 from pathlib import Path
@@ -14,6 +15,10 @@ from midi_regions import length_in_frames
 TRACK_COLORS = ('#4a7f9c', '#597cb4', '#846bae', '#ab697d', '#a8774c', '#428677')
 COLOR_NAMES = ('Ocean', 'Blue', 'Violet', 'Rose', 'Amber', 'Jade')
 KIND = 'track-workspaces'
+
+
+def valid_track_color(color):
+    return isinstance(color, str) and re.fullmatch(r'#[0-9a-fA-F]{6}', color) is not None
 
 
 def commit(store, s):
@@ -51,7 +56,7 @@ def validate(store, s):
     for t in tracks:
         if t.get('type', 'audio') not in ('audio', 'midi'):
             raise ValueError('Unknown track type')
-        if t.get('color', TRACK_COLORS[0]) not in TRACK_COLORS:
+        if not valid_track_color(t.get('color', TRACK_COLORS[0])):
             raise ValueError('Unknown track color')
         found = validate_chain(t.get('devices', []))
         if not device_ids.isdisjoint(found):

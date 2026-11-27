@@ -22,6 +22,8 @@ class Controlled {
     std::atomic<int> take{0};
     std::atomic<bool> playing{false};
     std::array<std::atomic<std::uint64_t>,16> meters{};
+    std::array<std::atomic<float>,16> compressorGains{};
+    static_assert(std::atomic<float>::is_always_lock_free);
     unsigned discarded=0;
     static_assert(std::atomic<std::uint64_t>::is_always_lock_free &&
                   std::atomic<Frame>::is_always_lock_free &&
@@ -37,6 +39,7 @@ class Controlled {
         for (std::size_t i=0;i<core.trackCount();++i) {
             auto [input,output]=core.failed() ? std::pair<float,float>{} : core.peaks(i);
             auto encode=[](float v){return std::uint64_t(std::min(v,4095.f)*1000000.f);};
+            compressorGains[i].store(core.failed() ? 1.f : core.compressorGain(i), std::memory_order_relaxed);
             meters[i].store((encode(input)<<32)|encode(output),std::memory_order_relaxed);
         }
         generation.fetch_add(1);
@@ -61,6 +64,9 @@ public:
         const auto packed=track<core.trackCount() ? meters[track].load(std::memory_order_relaxed) : 0;
         return std::pair<float,float>{float(packed>>32)/1000000.f,
                                       float(packed&0xffffffffu)/1000000.f};
+    }
+    float compressorGain(unsigned track) const noexcept {
+        return track<core.trackCount() ? compressorGains[track].load(std::memory_order_relaxed) : 1.f;
     }
     int sampleRate() const noexcept { return core.sampleRate(); }
     bool stopPending() const noexcept {return stopping.load();}

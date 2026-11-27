@@ -50,3 +50,7 @@ Use stable decision IDs and record status, date, context, decision, and conseque
 ## Live track processing increment
 
 **Accepted for the desktop experiment.** Insert a bounded native track stage into the prepared session, with graph preparation outside the callback and validated block-boundary updates on its existing command path. Track meter readings are published independently of the transport state. Keep snapshot-based history and stable device IDs as the persistence and mapping contracts. Export parity and structural edits during playback remain open.
+
+## Mixer overlay and track colors
+
+**Accepted for the Windows experiment.** Use a clipped overlay to keep the timeline's geometry and viewport fixed. Store the exact RGB color in the existing optional field and derive display contrast and lane tint at draw time. Keep the fader's existing linear gain contract and convert the entered dB value at the UI boundary. The current fader range tops out at unity.

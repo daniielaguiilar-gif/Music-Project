@@ -89,6 +89,7 @@ public:
         return false;
     }
     auto peaks(std::size_t track) const noexcept {return engine.peaks(track);}
+    float compressorGain(std::size_t track) const noexcept {return engine.compressorGain(track);}
     auto trackCount() const noexcept {return engine.trackCount();}
     int sampleRate() const noexcept { return rate; }
     Take state() const noexcept {return take;}
