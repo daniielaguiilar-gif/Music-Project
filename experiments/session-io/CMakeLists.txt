@@ -46,5 +46,5 @@ endif()
 
 if(WIN32)
   add_executable(notes-camera ../desktop-capture/camera.cpp)
-  target_link_libraries(notes-camera PRIVATE windowsapp)
+  target_link_libraries(notes-camera PRIVATE windowsapp ole32)
 endif()

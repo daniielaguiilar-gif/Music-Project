@@ -144,8 +144,14 @@ def duration_ms(path, helper):
             with wave.open(str(path), 'rb') as audio:
                 return audio.getnframes() * 1000 // audio.getframerate()
         except wave.Error:
-            # Float WAV originals are supported by the Windows media-properties reader.
-            pass
+            # The ASIO recorder writes an IEEE float WAV, which older Python wave readers reject.
+            if path.stat().st_size <= 48000 * 30 * 4 + 56:
+                from capture_store import decode_capture
+                try:
+                    rate, samples = decode_capture(path.read_bytes())
+                    return len(samples) * 1000 // rate
+                except ValueError:
+                    pass
     result = subprocess.run([str(helper), 'duration', str(path)], capture_output=True,
                             text=True, timeout=10, creationflags=NO_WINDOW)
     if result.returncode or not result.stdout.strip().isdigit():
