@@ -94,6 +94,35 @@ with Prepared(ws.ar.Store(sys.argv[1]), sys.argv[2], sys.argv[3], capacity=8) as
         self.assertEqual(self.store.get('capture-originals', state['original'])[56:],
                          struct.pack('<2f', .25, -.5))
 
+    def test_manual_stop_saves_exact_prefix_and_reports_capture_progress(self):
+        class GeneratedDevice(Prepared):
+            def open_output(self, api, name, block, *, capture=False):
+                self.callbacks = 0
+                if not capture:
+                    raise AssertionError('controller did not request input')
+
+            def output_active(self):
+                return True
+
+            def dispatch_output_events(self):
+                if self.callbacks > 1:
+                    raise AssertionError('recording did not stop after the finish callback')
+                value = .25 if self.callbacks == 0 else -.5
+                self.process(64, [value] * 64)
+                self.callbacks += 1
+                return True
+
+        events = []
+        with patch('recording.Prepared', GeneratedDevice), patch('builtins.print'):
+            take = record(self.store, self.workspace, LIB, 'ASIO', 'Duplex', 64, 441,
+                          rate=44100, progress=lambda state, frames: events.append((state, frames)),
+                          stop_requested=lambda: True)
+        self.assertEqual(events, [('idle', 0), ('recording', 64), ('finished', 64), ('saving', 64)])
+        state = cs.reopen(self.store, take)
+        self.assertEqual((state['status'], state['frames']), ('finished', 64))
+        self.assertEqual(self.store.get('capture-originals', state['original'])[56:],
+                         struct.pack('<64f', *([.25] * 64)))
+
     def test_44100_capture_preserves_original_and_timeline_duration(self):
         with Prepared(self.store, self.workspace, LIB, capacity=441, rate=44100) as session:
             with Journal(self.store, self.workspace, 44100) as journal:

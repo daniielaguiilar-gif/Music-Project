@@ -94,23 +94,36 @@ def recover(store, key):
     return cs.save(store, float_wav(tuple(frames), rate), workspace, 0, status, take_id=key)
 
 
-def record(store, key, library, api, device, buffer, frames, *, rate=cs.RATE, report=None):
+def record(store, key, library, api, device, buffer, frames, *, rate=cs.RATE, report=None, progress=None, stop_requested=None):
     with Prepared(store, key, library, capacity=frames, rate=rate) as session:
         session.open_output(api, device, buffer, capture=True)
         with Journal(store, key, rate) as journal:
             print(f'Journal {journal.key}', flush=True)
             session.command('record')
             status = 'interrupted'
+            finish_sent = False
+            last_progress = None
             deadline = time.monotonic() + frames / rate + 5
             try:
                 while session.output_active() and time.monotonic() < deadline:
                     journal.drain(session)
                     state = session.status(retry_later=True)
-                    if state and state['take'] == 'full':
-                        status = 'full'
-                        break
-                    if state and state['failed']:
-                        break
+                    if state:
+                        phase = state['take']
+                        captured = state['captured']
+                        progress_key = phase, bool(captured), captured * 10 // rate
+                        if progress and progress_key != last_progress:
+                            progress(phase, captured)
+                            last_progress = progress_key
+                        if phase in ('full', 'finished'):
+                            status = phase
+                            break
+                        if state['failed']:
+                            break
+                        if (captured and phase == 'recording' and not finish_sent
+                                and stop_requested and stop_requested()):
+                            session.command('finish')
+                            finish_sent = True
                     if not session.dispatch_output_events():
                         break
             except KeyboardInterrupt:
@@ -119,8 +132,11 @@ def record(store, key, library, api, device, buffer, frames, *, rate=cs.RATE, re
                 report(session.hardware_info())
             session.close_output()
             journal.drain(session)
-            if session.status()['take'] == 'full':
-                status = 'full'
+            phase = session.status()['take']
+            if phase in ('full', 'finished'):
+                status = phase
+            if progress:
+                progress('saving', journal.frames)
             journal.finish(status)
     return recover(store, journal.key)
 

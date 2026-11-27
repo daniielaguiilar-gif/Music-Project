@@ -44,12 +44,17 @@ def record_worker(request, log):
     with Path(log).open('w', encoding='utf-8') as stream, contextlib.redirect_stdout(stream):
         try:
             rate = args['rate']
+            def progress(phase, frames):
+                print(f'Progress {phase} {frames}', flush=True)
+
+            stop_file = Path(request).with_name('stop')
             def report(info):
                 print('Hardware ' + json.dumps(info), flush=True)
 
             take = record(ar.Store(args['store']), args['workspace'], args['library'],
-                          args['api'], args['device'], args['buffer'], rate * 10,
-                          rate=rate, report=report)
+                          args['api'], args['device'], args['buffer'], rate * (30 if args['manual'] else 10),
+                          rate=rate, report=report, progress=progress,
+                          stop_requested=stop_file.exists if args['manual'] else None)
             print('Take ' + take, flush=True)
         except Exception as exc:
             print(str(exc), flush=True)
@@ -88,7 +93,7 @@ class WindowsEditor(WorkflowEditor):
         ttk.Label(nav, text='Arrangement', font=('Segoe UI', 13, 'bold')).pack(side='left', padx=(4, 16))
         ttk.Button(nav, text='Audio Settings', command=lambda: self.open_audio(0)).pack(side='left', padx=4)
         ttk.Button(nav, text='Diagnostics', command=lambda: self.open_audio(1)).pack(side='left', padx=4)
-        ttk.Button(nav, text='Record input 1 • 10 s',
+        ttk.Button(nav, text='Record input 1',
                    command=lambda: self.safe(self.start_recording)).pack(side='right', padx=4)
 
     def open_audio(self, tab):
@@ -266,7 +271,7 @@ class WindowsEditor(WorkflowEditor):
         try:
             request.write_text(json.dumps({'store': str(self.store.root), 'workspace': self.key,
                                            'library': str(self.transport_library), 'api': api,
-                                           'device': device, 'buffer': buffer, 'rate': rate}), encoding='utf-8')
+                                           'device': device, 'buffer': buffer, 'rate': rate, 'manual': place}), encoding='utf-8')
             command = [sys.executable]
             if not getattr(sys, 'frozen', False):
                 command.append(__file__)
@@ -279,23 +284,53 @@ class WindowsEditor(WorkflowEditor):
         window.title('Recording input 1')
         window.transient(self.root)
         window.protocol('WM_DELETE_WINDOW', lambda: None)
-        ttk.Label(window, text='Recording input 1 for 10 seconds…', padding=24).pack()
+        self.recording_status = ttk.Label(window, text='Opening audio device…', padding=24, width=48)
+        self.recording_status.pack()
+        self.stop_recording_button = None
+        stop_file = request.with_name('stop')
+        if place:
+            self.stop_recording_button = ttk.Button(window, text='Stop recording', state='disabled',
+                command=lambda: self.safe(lambda: self.request_recording_stop(stop_file)))
+            self.stop_recording_button.pack(pady=(0, 14))
         window.grab_set()
         self.recording = process, folder, log, window, self.key, self.labels[self.track.get()], place, self.output_config
         self.root.after(100, lambda: self.safe(self.poll_recording))
 
+    def request_recording_stop(self, stop_file):
+        stop_file.touch()
+        self.stop_recording_button.config(state='disabled')
+        self.recording_status.config(text='Stopping capture…')
+
     def poll_recording(self):
         process, folder, log, window, workspace, track, place_take, configuration = self.recording
+        lines = log.read_text(encoding='utf-8', errors='replace').splitlines() if log.exists() else []
         if process.poll() is None:
-            self.root.after(100, lambda: self.safe(self.poll_recording))
+            progress = next((line.split() for line in reversed(lines)
+                             if line.startswith('Progress ') and len(line.split()) == 3
+                             and line.split()[-1].isdigit()), None)
+            if progress:
+                _, phase, count = progress
+                seconds = int(count) / configuration[3]
+                if phase == 'recording' and seconds > 0:
+                    if not log.with_name('stop').exists():
+                        limit = 30 if place_take else 10
+                        self.recording_status.config(text=f'Recording input 1   {seconds:.1f} / {limit} s')
+                        if self.stop_recording_button:
+                            self.stop_recording_button.config(state='normal')
+                elif phase in ('saving', 'finished', 'full', 'interrupted'):
+                    self.recording_status.config(text=f'Saving {seconds:.1f} s of audio…')
+                    if self.stop_recording_button:
+                        self.stop_recording_button.config(state='disabled')
+            self.root.after(50, lambda: self.safe(self.poll_recording))
             return
         self.recording = None
         window.destroy()
         try:
-            lines = log.read_text(encoding='utf-8').splitlines() if log.exists() else []
+            # The worker may have exited and flushed another line after the live read.
+            lines = log.read_text(encoding='utf-8', errors='replace').splitlines() if log.exists() else []
             take = next((line[5:] for line in lines if line.startswith('Take ')), None)
             info = next((json.loads(line[9:]) for line in lines if line.startswith('Hardware ')), None)
-            error = '\n'.join(line for line in lines if not line.startswith(('Hardware ', 'Journal ')))
+            error = '\n'.join(line for line in lines if not line.startswith(('Hardware ', 'Journal ', 'Progress ')))
             failed = bool(process.returncode or not take)
             state = cs.reopen(self.store, take) if take and not failed else None
             api, device, buffer, rate = configuration
