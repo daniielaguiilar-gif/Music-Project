@@ -123,8 +123,9 @@ class MixWorkspace:
                                  values=(f'{track["volume"]:.0%}', f'{track["pan"]:+.2f}',
                                          'On' if track['mute'] else '', 'On' if track['solo'] else '',
                                          len(track.get('devices', []))))
-        current = previous[0] if previous else self.editor.labels.get(self.editor.track.get(), '')
-        if self.mix_list.exists(current):
+        current = previous[0] if previous and self.mix_list.exists(previous[0]) else (
+            self.editor.labels.get(self.editor.track.get()))
+        if current:
             self.mix_list.selection_set(current)
         self.load_mix()
         self.track['values'] = list(self.tracks)

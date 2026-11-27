@@ -331,11 +331,11 @@ class WindowsEditor(WorkflowEditor):
             self.status.config(text=f'{error}. Settings saved. Press Play to resume.')
 
     def effect_targets(self):
-        for track in self.state['tracks']:
+        for index, track in enumerate(self.state['tracks'], 1):
             for slot, node in enumerate(track.get('devices', []), 1):
                 if node['type'] in EFFECT_KINDS:
                     spec = CATALOG[node['type']]
-                    name = f'{track["name"]} • {slot}. {spec.name} / {spec.label}'
+                    name = f'{index}. {track["name"]} • {slot}. {spec.name} / {spec.label}'
                     yield name, f'effect:{track["id"]}:{node["id"]}'
 
     def queue_midi_effect(self, target, value):
@@ -843,6 +843,10 @@ def main():
             root.update_idletasks()
             if not editor.mix_window.mix_list.get_children():
                 raise RuntimeError('Mixer workspace did not load')
+            editor.remove_track(editor.selected_track_id())
+            if editor.mix_window.mix_list.get_children() or editor.lane_widgets:
+                raise RuntimeError('Empty arrangement did not clear track controls')
+            editor.back()
             editor.open_mix(1)
             editor.mix_window.kind.current(1)
             editor.mix_window.add()
