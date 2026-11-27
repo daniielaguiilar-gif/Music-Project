@@ -15,6 +15,7 @@ from tkinter import ttk, messagebox
 
 from workflow import WorkflowEditor, ar
 from hardware import MappingPanel
+from panel_layouts import TRANSPORT
 from effect_test import EffectTest
 import updates
 from recording import Journal, Prepared, record, recover
@@ -71,6 +72,7 @@ class WindowsEditor(WorkflowEditor):
     def __init__(self, root, store, assets):
         self.assets = assets
         self.recording = None
+        self.record_stop_file = None
         self.update_job = None
         self.update_pool = ThreadPoolExecutor(max_workers=1)
         super().__init__(root, store, assets / 'arrangement-worker.exe',
@@ -101,6 +103,12 @@ class WindowsEditor(WorkflowEditor):
         ttk.Button(nav, text='Audio Settings', command=lambda: self.open_audio(0)).pack(side='left', padx=4)
         ttk.Button(nav, text='Diagnostics', command=lambda: self.open_audio(1)).pack(side='left', padx=4)
         ttk.Button(nav, text='Hardware Settings', command=lambda: self.open_audio(2)).pack(side='left', padx=4)
+        transport = ttk.Menubutton(nav, text='Transport')
+        menu = tk.Menu(transport, tearoff=False)
+        for action in TRANSPORT:
+            menu.add_command(label=action, command=lambda command=action: self.safe(lambda: self.midi_transport(command)))
+        transport.config(menu=menu)
+        transport.pack(side='left', padx=4)
         ttk.Button(nav, text='Scan for updates', command=lambda: self.scan_updates(interactive=True)).pack(side='left', padx=4)
         ttk.Button(nav, text='Record input 1',
                    command=lambda: self.safe(self.start_recording)).pack(side='right', padx=4)
@@ -322,6 +330,32 @@ class WindowsEditor(WorkflowEditor):
             self.output_config = (report['api'], report['device'], report['buffer'], report['rate'])
             self.start_recording(place=False, microphone=report.get('microphone', False))
 
+    def midi_transport(self, action):
+        if self.recording:
+            if action in ('Record', 'Stop') and self.record_stop_file is not None:
+                self.request_recording_stop(self.record_stop_file)
+            return
+        if action == 'Record':
+            self.start_recording()
+        elif action == 'Stop':
+            self.stop()
+        elif action == 'Play':
+            self.play()
+        elif action in ('Pause', 'Play / Pause'):
+            state = self.transport.status() if self.transport is not None else None
+            if state and state['playing']:
+                self.transport.command('pause')
+                self.schedule_transport()
+            elif action == 'Play / Pause':
+                self.play()
+        else:
+            offsets = {'Rewind': -5 * ar.RATE, 'Fast-forward': 5 * ar.RATE}
+            current = self.transport.status()['position'] if self.transport else 0
+            end = max((clip['position'] + clip['length'] for clip in self.arrangement['clips']), default=0)
+            frame = 0 if action == 'Return to start' else max(0, min(end, current + offsets[action]))
+            self.seek_frame.set(str(frame))
+            self.seek()
+
     def prepare_transport(self):
         if self.audio_window and self.audio_window.winfo_exists():
             self.effect_test.stop()
@@ -360,6 +394,7 @@ class WindowsEditor(WorkflowEditor):
         self.recording_status.pack()
         self.stop_recording_button = None
         stop_file = request.with_name('stop')
+        self.record_stop_file = stop_file if place else None
         if place:
             self.stop_recording_button = ttk.Button(window, text='Stop recording', state='disabled',
                 command=lambda: self.safe(lambda: self.request_recording_stop(stop_file)))
@@ -396,6 +431,7 @@ class WindowsEditor(WorkflowEditor):
             self.root.after(50, lambda: self.safe(self.poll_recording))
             return
         self.recording = None
+        self.record_stop_file = None
         window.destroy()
         try:
             # The worker may have exited and flushed another line after the live read.
@@ -477,7 +513,8 @@ def main():
             if editor.audio_tabs.index('current') != 1:
                 raise RuntimeError('Diagnostics navigation failed')
             editor.open_audio(2)
-            if not editor.mapping.chart.get_children():
+            root.update_idletasks()
+            if not editor.mapping.chart.get_children() or not editor.mapping.panel.find_all():
                 raise RuntimeError('Hardware mapping panel did not load')
             editor.open_audio(3)
             if editor.audio_tabs.index('current') != 3:

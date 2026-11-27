@@ -7,6 +7,8 @@ from unittest.mock import Mock
 from workflow import ws
 from hardware import MappingPanel
 from effect_test import fixture, process
+from panel_layouts import LAYOUTS
+from windows_app import WindowsEditor
 
 
 def rms(samples):
@@ -53,6 +55,51 @@ class HardwareChecks(unittest.TestCase):
             panel.handle_message(0x0100E1)
             panel.handle_message(0x4000E1)
             panel.editor.effect_test.set_control.assert_called_once_with('Test EQ high shelf', 8192 / 16383)
+
+    def test_two_mcu_ports_share_transport_and_release_does_not_retrigger(self):
+        panel = MappingPanel.__new__(MappingPanel)
+        panel.active_port = 'MIDIIN2 (Model 12 MIDI)'
+        panel.visual_pending = panel.pending = None
+        panel.controls, panel.previous, panel.bindings = {}, {}, {}
+        panel.status, panel.editor = Mock(), Mock()
+        panel.editor.safe.side_effect = lambda call: call()
+        tascam = 'MIDIIN2 (Model 12 MIDI)', 'Tascam Model 12'
+        keylab = 'KeyLab Essential DAW', 'Arturia KeyLab 49'
+        panel.handle_message(0x7F5E90, *tascam)
+        panel.handle_message(0x7F5E90, *tascam)
+        panel.handle_message(0x005E90, *tascam)
+        panel.handle_message(0x7F5E90, *keylab)
+        panel.handle_message(0x7F5B90, *keylab)
+        panel.handle_message(0x7F5F90, *tascam)
+        self.assertEqual([call.args[0] for call in panel.editor.midi_transport.call_args_list],
+                         ['Play / Pause', 'Play / Pause', 'Rewind', 'Record'])
+
+    def test_shared_transport_pause_seek_and_stop_recording(self):
+        editor = Mock()
+        editor.recording = None
+        editor.arrangement = {'clips': [{'position': 0, 'length': 480000}]}
+        editor.transport.status.return_value = {'playing': True, 'position': 300000}
+        WindowsEditor.midi_transport(editor, 'Play / Pause')
+        editor.transport.command.assert_called_once_with('pause')
+        WindowsEditor.midi_transport(editor, 'Rewind')
+        editor.seek_frame.set.assert_called_once_with('60000')
+        editor.seek.assert_called_once()
+        WindowsEditor.midi_transport(editor, 'Record')
+        editor.start_recording.assert_called_once()
+        editor.recording = object()
+        editor.record_stop_file = object()
+        WindowsEditor.midi_transport(editor, 'Stop')
+        editor.request_recording_stop.assert_called_once_with(editor.record_stop_file)
+
+    def test_profiles_contain_unique_controls(self):
+        for name, groups in LAYOUTS.items():
+            controls = [label for _, row in groups for label, _, _ in row]
+            self.assertEqual(len(controls), len(set(controls)), name)
+        tascam = {label for _, row in LAYOUTS['Tascam Model 12'] for label, _, _ in row}
+        self.assertTrue({'Gain 1', 'EQ low 9/10', '7/8', 'Record', 'Main mute'} <= tascam)
+        for profile, count in [('Novation MiniNova', 37), ('Arturia KeyLab 49', 49)]:
+            labels = [label for _, row in LAYOUTS[profile] for label, _, _ in row]
+            self.assertEqual(sum(label.startswith('Key ') for label in labels), count)
 
 
 if __name__ == '__main__':

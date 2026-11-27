@@ -161,3 +161,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-27 — Audio settings and diagnostic history
 
 - Added explicit 44.1/48 kHz device settings, driver buffer selection, and local diagnostic history with build and error details. Device callbacks report the negotiated buffer and measured frame count. Original takes preserve device-rate samples. The 48 kHz timeline uses a separate converted derivative; generated tests verify 44.1 kHz capture, placement and playback at both rates. Conversion uses linear interpolation for this test increment.
+
+## 2026-11-27 — Expanded device panels and shared transport
+
+- Added scrollable schematics for the supplied Model 12, MiniNova and KeyLab Essential 49 front panels, with local hardware controls identified and MIDI Learn on map-capable controls. The mapping view keeps multiple Windows MIDI ports connected. Generated tests verify transport dispatch from two different ports, release suppression, bounded seek, and stopping a take from the shared transport. Hardware verification is pending.
