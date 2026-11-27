@@ -13,9 +13,10 @@ import uuid
 import tkinter as tk
 from tkinter import ttk, messagebox
 
-from hardware import MappingPanel
-import updates
 from workflow import WorkflowEditor, ar
+from hardware import MappingPanel
+from effect_test import EffectTest
+import updates
 from recording import Journal, Prepared, record, recover
 from placement import attach, cs
 from sample_rate import DEVICE_RATES
@@ -152,7 +153,7 @@ class WindowsEditor(WorkflowEditor):
             return
         self.audio_window = tk.Toplevel(self.root)
         self.audio_window.title('Music Project | Hardware Settings')
-        self.audio_window.geometry('920x520')
+        self.audio_window.geometry('960x630')
         self.audio_window.minsize(740, 440)
         self.audio_window.protocol('WM_DELETE_WINDOW', self.audio_window.withdraw)
         self.audio_window.transient(self.root)
@@ -175,6 +176,8 @@ class WindowsEditor(WorkflowEditor):
         self.microphone_result = ttk.Label(microphone, justify='left', wraplength=700,
                                            text='Results include peak level, RMS level and near-full-scale samples.')
         self.microphone_result.pack(anchor='w', pady=14)
+        self.effect_test = EffectTest(self.audio_tabs, self)
+        self.audio_tabs.add(self.effect_test, text='Effects test')
         settings.columnconfigure(1, weight=1)
         ttk.Label(settings, text='Audio device').grid(row=0, column=0, sticky='w', pady=8)
         self.device = ttk.Combobox(settings, state='readonly', width=38)
@@ -320,6 +323,8 @@ class WindowsEditor(WorkflowEditor):
             self.start_recording(place=False, microphone=report.get('microphone', False))
 
     def prepare_transport(self):
+        if self.audio_window and self.audio_window.winfo_exists():
+            self.effect_test.stop()
         if not self.output_config:
             raise ValueError('Scan for audio devices and select ASIO / Model Mixer ASIO')
         return super().prepare_transport()
@@ -329,6 +334,8 @@ class WindowsEditor(WorkflowEditor):
             raise ValueError('Scan for audio devices and select ASIO / Model Mixer ASIO')
         if self.job or self.recording or self.update_job:
             raise ValueError('Wait for the current operation to finish')
+        if self.audio_window and self.audio_window.winfo_exists():
+            self.effect_test.stop()
         self.reset_transport()
         api, device, buffer, rate = self.output_config
         folder = tempfile.TemporaryDirectory()
@@ -451,6 +458,7 @@ class WindowsEditor(WorkflowEditor):
             self.update_pool.shutdown(wait=False)
         if not self.job and not self.recording and self.audio_window and self.audio_window.winfo_exists():
             self.mapping.disconnect()
+            self.effect_test.stop()
         if not self.recording:
             super().close()
 
@@ -474,6 +482,9 @@ def main():
             editor.open_audio(3)
             if editor.audio_tabs.index('current') != 3:
                 raise RuntimeError('Microphone navigation failed')
+            editor.open_audio(4)
+            if editor.audio_tabs.index('current') != 4:
+                raise RuntimeError('Effects navigation failed')
             editor.audio_window.destroy()
             with Prepared(editor.store, editor.key, editor.transport_library, capacity=2) as session:
                 with Journal(editor.store, editor.key) as journal:

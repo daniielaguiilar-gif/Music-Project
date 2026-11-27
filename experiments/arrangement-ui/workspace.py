@@ -62,6 +62,13 @@ def change(store, key, action, target=None, **v):
         if not set(v) <= {'volume', 'pan', 'mute', 'solo'}:
             raise ValueError('unknown track control')
         t.update(v)
+    elif action == 'track_volumes':
+        volumes = v['volumes']
+        if not set(volumes) <= {t['id'] for t in s['tracks']}:
+            raise ValueError('unknown track')
+        for t in s['tracks']:
+            if t['id'] in volumes:
+                t['volume'] = volumes[t['id']]
     elif action == 'assign':
         s['membership'][target] = v['track_id']
     else:

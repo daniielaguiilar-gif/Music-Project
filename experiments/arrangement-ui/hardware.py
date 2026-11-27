@@ -1,15 +1,18 @@
 """Windows MIDI observation and manufacturer-based control group references."""
 import ctypes as C
 import os
+import json
+import math
 from queue import Empty, Full, Queue
 import tkinter as tk
 from tkinter import ttk
 import webbrowser
+from effect_test import EFFECT_TARGETS
 
 CHARTS = {
     'Tascam Model 12': (
         'https://www.tascam.eu/en/docs/Model12_DAW_Control_RevC.pdf',
-        ('Channel strips 1–10', 'Faders, REC, MUTE and SOLO in DAW control mode'),
+        ('Channel faders', '1–6 plus stereo strips 7/8 and 9/10'),
         ('Master section', 'MAIN fader and assignable function controls'),
         ('Transport', 'Rewind, fast-forward, stop, play and record'),
         ('Screen and MULTI JOG', 'Navigation and control depend on the selected DAW mode'),
@@ -23,7 +26,7 @@ CHARTS = {
         ('Patch and edit controls', 'Data, patch arrows and menu controls. Use Learn to check MIDI output.'),
         ('Microphone and volume', 'Vocoder input and audio output level controls'),
     ),
-    'Arturia KeyLab family': (
+    'Arturia KeyLab 49': (
         'https://downloads.arturia.com/products/keylab-essential-49/manual/keylab-essential_Manual_1_0_0_EN.pdf',
         ('Keyboard and wheels', 'Keys, pitch bend and modulation'),
         ('Mixer controls', 'Faders and encoders in models that provide them'),
@@ -34,6 +37,12 @@ CHARTS = {
 }
 
 ACTIONS = ('Play', 'Stop', 'Selected track volume')
+PANEL_CONTROLS = {
+    'Tascam Model 12': ('Fader', ('1', '2', '3', '4', '5', '6', '7/8', '9/10', 'FX', 'SUB', 'MAIN')),
+    'Arturia KeyLab 49': ('Fader', tuple(str(n) for n in range(1, 10))),
+    'Novation MiniNova': ('Knob', ('Tweak 1', 'Tweak 2', 'Tweak 3', 'Tweak 4', 'Filter', 'Mod wheel')),
+}
+
 
 
 class MidiCaps(C.Structure):
@@ -125,14 +134,21 @@ class MappingPanel(ttk.Frame):
         self.previous = {}
         self.path = editor.store.root / 'midi-mappings.json'
         self.bindings = self.load()
+        self.panel_path = self.path.with_name('visual-mappings.json')
+        self.controls = json.loads(self.panel_path.read_text(encoding='utf-8')) if self.panel_path.exists() else {}
+        self.visual_pending = None
+        self.selected_control = None
+        self.preview_key = None
+        self.preview = {}
+        self.indicators = {}
         header = ttk.Frame(self)
         header.pack(fill='x')
         self.profile = ttk.Combobox(header, state='readonly', values=list(CHARTS), width=24)
         self.profile.current(0)
         self.profile.pack(side='left')
-        self.profile.bind('<<ComboboxSelected>>', lambda _: self.show_chart())
+        self.profile.bind('<<ComboboxSelected>>', lambda _: self.profile_changed())
         ttk.Button(header, text='Manufacturer diagram', command=self.diagram).pack(side='left', padx=6)
-        self.chart = ttk.Treeview(self, columns=('group', 'controls'), show='headings', height=5)
+        self.chart = ttk.Treeview(self, columns=('group', 'controls'), show='headings', height=3)
         self.chart.heading('group', text='Panel area')
         self.chart.heading('controls', text='Controls')
         self.chart.column('group', width=160)
@@ -153,6 +169,24 @@ class MappingPanel(ttk.Frame):
         self.action.pack(side='left')
         ttk.Button(actions, text='Learn next control', command=self.learn).pack(side='left', padx=4)
         ttk.Button(actions, text='Clear mapping', command=lambda: editor.safe(self.clear)).pack(side='left', padx=4)
+        controls = ttk.Frame(self)
+        controls.pack(fill='x', pady=(8, 0))
+        ttk.Label(controls, text='Control target').pack(side='left')
+        self.target = ttk.Combobox(controls, state='readonly', width=29)
+        self.target.pack(side='left', padx=6)
+        self.target.bind('<Button-1>', lambda _: self.refresh_targets())
+        ttk.Button(controls, text='Apply track volumes', command=lambda: editor.safe(self.apply_volumes)).pack(side='left', padx=4)
+        ttk.Button(controls, text='Clear visual mapping', command=lambda: editor.safe(self.clear_visual)).pack(side='left', padx=4)
+        self.panel = tk.Canvas(self, height=106, background='#18202a', highlightthickness=0, takefocus=True)
+        self.panel.pack(fill='x', pady=6)
+        self.panel.bind('<Configure>', lambda _: self.draw_panel())
+        self.panel.bind('<Left>', lambda _: self.move_selection(-1))
+        self.panel.bind('<Right>', lambda _: self.move_selection(1))
+        self.panel.bind('<Return>', lambda _: self.arm_visual(self.selected_control))
+        self.panel.bind('<space>', lambda _: self.arm_visual(self.selected_control))
+        self.panel_detail = ttk.Label(self, text='Choose a target, click a control, then move it on the hardware.')
+        self.panel_detail.pack(anchor='w')
+        self.refresh_targets()
         self.status = ttk.Label(self, text='Connect a MIDI port and move a control.')
         self.status.pack(anchor='w', pady=6)
         self.saved = ttk.Label(self, justify='left')
@@ -179,6 +213,116 @@ class MappingPanel(ttk.Frame):
         for group, controls in CHARTS[self.profile.get()][1:]:
             self.chart.insert('', 'end', values=(group, controls))
 
+    def profile_changed(self):
+        self.visual_pending = None
+        self.selected_control = None
+        self.show_chart()
+        self.draw_panel()
+
+    def panel_key(self, label):
+        return json.dumps([self.profile.get(), self.active_port, label])
+
+    def draw_panel(self):
+        kind, labels = PANEL_CONTROLS[self.profile.get()]
+        self.panel.delete('all')
+        self.indicators.clear()
+        width = self.panel.winfo_width()
+        if width < 100:
+            return
+        cell = width / len(labels)
+        for index, label in enumerate(labels):
+            x = cell * (index + .5)
+            tag = f'control{index}'
+            bound = self.panel_key(label) in self.controls
+            color = '#65d9bb' if bound else '#cbd5e1'
+            self.panel.create_rectangle(x-cell/2+3, 4, x+cell/2-3, 102, fill='#233041',
+                outline='#65d9bb' if self.selected_control == label else '', tags=tag)
+            if kind == 'Fader':
+                self.panel.create_line(x, 19, x, 66, fill='#0d131b', width=5, tags=tag)
+                indicator = self.panel.create_rectangle(x-10, 39, x+10, 47, fill=color, outline='', tags=tag)
+            else:
+                self.panel.create_oval(x-16, 26, x+16, 58, fill='#101923', outline=color, tags=tag)
+                indicator = self.panel.create_line(x, 42, x, 30, fill=color, width=2, tags=tag)
+            self.indicators[label] = (kind, x, indicator)
+            self.panel.create_text(x, 79, text=label, fill='#ffffff', tags=tag)
+            self.panel.create_text(x, 94, text='Mapped' if bound else 'Learn', fill=color, tags=tag)
+            self.panel.tag_bind(tag, '<Button-1>', lambda _, name=label: self.arm_visual(name))
+
+    def move_selection(self, delta):
+        labels = PANEL_CONTROLS[self.profile.get()][1]
+        current = labels.index(self.selected_control) if self.selected_control in labels else 0
+        self.selected_control = labels[(current + delta) % len(labels)]
+        self.draw_panel()
+
+    def refresh_targets(self):
+        self.targets = dict(self.editor.labels)
+        choices = (*self.targets, *EFFECT_TARGETS)
+        self.target['values'] = choices
+        if self.target.get() not in choices:
+            self.target.set(self.editor.track.get())
+
+    def arm_visual(self, label):
+        if not label:
+            return
+        self.panel.focus_set()
+        self.selected_control = label
+        self.draw_panel()
+        if not self.active_port:
+            self.panel_detail.config(text='Connect your MIDI port before learning.')
+            return
+        self.refresh_targets()
+        name = self.target.get()
+        self.pending = None
+        self.visual_pending = self.panel_key(label), label, self.targets.get(name, name)
+        self.panel_detail.config(text=f'Move {label} on the hardware to map it to {name}.')
+
+    def save_visual(self):
+        temporary = self.panel_path.with_suffix('.tmp')
+        temporary.write_text(json.dumps(self.controls), encoding='utf-8')
+        temporary.replace(self.panel_path)
+        self.draw_panel()
+
+    def clear_visual(self):
+        if self.selected_control:
+            self.visual_pending = None
+            self.controls.pop(self.panel_key(self.selected_control), None)
+            self.save_visual()
+            self.panel_detail.config(text=f'Cleared {self.selected_control}.')
+
+    def apply_volumes(self):
+        if not self.preview or self.preview_key != self.editor.key:
+            raise ValueError('Move a mapped track control in this arrangement first.')
+        if self.editor.recording:
+            raise ValueError('Stop recording before applying track volumes.')
+        self.editor.mutate('track_volumes', volumes=self.preview)
+        self.preview.clear()
+        self.panel_detail.config(text='Track volumes saved to the arrangement.')
+
+    def apply_visual(self, control, value):
+        target, label = control['target'], control['label']
+        if target in EFFECT_TARGETS:
+            self.editor.effect_test.set_control(target, value)
+            self.panel_detail.config(text=f'{label} → {target} • {value:.0%}. Use Hear processed to audition.')
+        else:
+            track = next((track for track in self.editor.state['tracks'] if track['id'] == target), None)
+            if not track:
+                self.panel_detail.config(text=f'{label} is mapped to a track outside this arrangement.')
+                return
+            if self.preview_key != self.editor.key:
+                self.preview.clear()
+                self.preview_key = self.editor.key
+            self.preview[target] = value
+            self.panel_detail.config(text=f'{label} → {track["name"]} • {value:.0%}. Apply to save.')
+        indicator = self.indicators.get(label)
+        if indicator:
+            kind, x, item = indicator
+            if kind == 'Fader':
+                y = 64 - 42 * value
+                self.panel.coords(item, x - 10, y - 4, x + 10, y + 4)
+            else:
+                angle = math.radians(135 + 270 * value)
+                self.panel.coords(item, x, 42, x + 12 * math.cos(angle), 42 + 12 * math.sin(angle))
+
     def diagram(self):
         webbrowser.open(CHARTS[self.profile.get()][0])
 
@@ -201,7 +345,9 @@ class MappingPanel(ttk.Frame):
         self.midi.open(index)
         self.active_port = name
         self.pending = None
+        self.visual_pending = None
         self.previous.clear()
+        self.draw_panel()
         self.status.config(text=f'Listening to {name}')
 
     def disconnect(self):
@@ -209,11 +355,14 @@ class MappingPanel(ttk.Frame):
             self.midi.close()
         self.active_port = None
         self.pending = None
+        self.visual_pending = None
         self.previous.clear()
+        self.draw_panel()
         self.status.config(text='MIDI disconnected')
 
     def learn(self):
         if self.active_port:
+            self.visual_pending = None
             self.pending = self.action.get()
             self.status.config(text=f'Waiting for a control for {self.pending}')
         else:
@@ -246,13 +395,23 @@ class MappingPanel(ttk.Frame):
         self.previous[identity] = value
         description = f'{kind} #{number} • channel {channel} • value {value}'
         self.status.config(text=description)
+        binding = [self.active_port, *identity]
+        if self.visual_pending:
+            if kind not in ('CC', 'Pitch bend'):
+                return
+            key, label, target = self.visual_pending
+            self.controls = {slot: control for slot, control in self.controls.items() if control['midi'] != binding}
+            self.controls[key] = {'midi': binding, 'target': target, 'label': label}
+            self.visual_pending = None
+            self.editor.safe(self.save_visual)
+            self.panel_detail.config(text=f'{label} learned. Move it again to test its target.')
+            return
         if self.pending:
             # Ignore release messages and centered pitch-bend on learn.
             if not value or (kind == 'Pitch bend' and value == 8192):
                 return
             if self.pending != 'Selected track volume' and kind == 'Pitch bend':
                 return
-            binding = [self.active_port, *identity]
             for action in [action for action, existing in self.bindings.items() if existing == binding]:
                 del self.bindings[action]
             self.bindings[self.pending] = binding
@@ -261,8 +420,12 @@ class MappingPanel(ttk.Frame):
             return
         if self.editor.recording:
             return
-        for action, binding in self.bindings.items():
-            if binding == [self.active_port, *identity]:
+        for key, control in self.controls.items():
+            if key == self.panel_key(control['label']) and control['midi'] == binding:
+                self.apply_visual(control, value / maximum)
+                return
+        for action, saved in self.bindings.items():
+            if saved == binding:
                 if action == 'Selected track volume':
                     self.editor.volume.set(value / maximum)
                     self.editor.status.config(text='MIDI volume set. Click Apply track to save.')
