@@ -51,6 +51,8 @@ jobs:
       - name: Synthetic session output tests
         run: ctest --test-dir build-session -C Release --output-on-failure
       - name: Build and smoke-test the portable app
+        env:
+          APP_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -72,7 +74,7 @@ jobs:
           }
           Copy-Item docs/WINDOWS_TEST_BUILD.md dist/MusicProject/START-HERE.md
           Copy-Item .ci/juce/LICENSE.md dist/MusicProject/JUCE-LICENSE.md
-          git rev-parse HEAD | Set-Content dist/MusicProject/BUILD-REVISION.txt
+          $env:APP_REVISION | Set-Content dist/MusicProject/BUILD-REVISION.txt
       - name: Upload private Windows test application
         if: github.event.repository.private == true && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

@@ -1,7 +1,9 @@
 """Portable Windows entry point for the Model 12 recording test."""
 import contextlib
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -9,8 +11,10 @@ import sys
 import tempfile
 import uuid
 import tkinter as tk
-from tkinter import ttk
+from tkinter import ttk, messagebox
 
+from hardware import MappingPanel
+import updates
 from workflow import WorkflowEditor, ar
 from recording import Journal, Prepared, record, recover
 from placement import attach, cs
@@ -66,6 +70,8 @@ class WindowsEditor(WorkflowEditor):
     def __init__(self, root, store, assets):
         self.assets = assets
         self.recording = None
+        self.update_job = None
+        self.update_pool = ThreadPoolExecutor(max_workers=1)
         super().__init__(root, store, assets / 'arrangement-worker.exe',
                          transport_library=assets / 'session_bridge.dll')
         self.root.title('Music Project')
@@ -93,17 +99,62 @@ class WindowsEditor(WorkflowEditor):
         ttk.Label(nav, text='Arrangement', font=('Segoe UI', 13, 'bold')).pack(side='left', padx=(4, 16))
         ttk.Button(nav, text='Audio Settings', command=lambda: self.open_audio(0)).pack(side='left', padx=4)
         ttk.Button(nav, text='Diagnostics', command=lambda: self.open_audio(1)).pack(side='left', padx=4)
+        ttk.Button(nav, text='Hardware Settings', command=lambda: self.open_audio(2)).pack(side='left', padx=4)
+        ttk.Button(nav, text='Scan for updates', command=lambda: self.scan_updates(interactive=True)).pack(side='left', padx=4)
         ttk.Button(nav, text='Record input 1',
                    command=lambda: self.safe(self.start_recording)).pack(side='right', padx=4)
+        if getattr(sys, 'frozen', False) and self.revision != 'source':
+            self.update_timer = self.root.after(5000, self.scan_updates)
+        else:
+            self.update_timer = None
+
+    def scan_updates(self, interactive=False):
+        if self.update_job or self.recording:
+            if not interactive:
+                self.update_timer = self.root.after(60000, self.scan_updates)
+            return
+        if self.update_timer is not None:
+            self.root.after_cancel(self.update_timer)
+            self.update_timer = None
+        self.update_job = self.update_pool.submit(updates.latest, self.revision)
+        self.root.after(100, lambda: self.poll_updates(interactive))
+
+    def poll_updates(self, interactive, installing=False):
+        if not self.update_job.done():
+            self.root.after(100, lambda: self.poll_updates(interactive, installing))
+            return
+        future, self.update_job = self.update_job, None
+        try:
+            result = future.result()
+        except Exception as exc:
+            if interactive:
+                messagebox.showerror('Music Project update', str(exc), parent=self.root)
+        else:
+            if installing:
+                subprocess.Popen([str(result)], cwd=result.parent)
+                self.close()
+                return
+            if result and not self.recording and not self.job:
+                if messagebox.askyesno('Update available', 'Download and open the latest Windows build?', parent=self.root):
+                    self.update_job = self.update_pool.submit(updates.install, result, self.store.root.parent / 'builds')
+                    self.root.after(100, lambda: self.poll_updates(True, installing=True))
+                    return
+            elif interactive and not result:
+                messagebox.showinfo('Music Project update', 'You have the latest available build.', parent=self.root)
+        if getattr(sys, 'frozen', False):
+            self.update_timer = self.root.after(3600000, self.scan_updates)
 
     def open_audio(self, tab):
         if self.audio_window and self.audio_window.winfo_exists():
+            self.audio_window.deiconify()
             self.audio_window.lift()
             self.audio_tabs.select(tab)
             return
         self.audio_window = tk.Toplevel(self.root)
-        self.audio_window.title('Music Project | Audio')
-        self.audio_window.geometry('710x460')
+        self.audio_window.title('Music Project | Hardware Settings')
+        self.audio_window.geometry('920x520')
+        self.audio_window.minsize(740, 440)
+        self.audio_window.protocol('WM_DELETE_WINDOW', self.audio_window.withdraw)
         self.audio_window.transient(self.root)
         self.audio_tabs = ttk.Notebook(self.audio_window)
         self.audio_tabs.pack(fill='both', expand=True, padx=12, pady=12)
@@ -111,6 +162,19 @@ class WindowsEditor(WorkflowEditor):
         diagnostics = ttk.Frame(self.audio_tabs, padding=16)
         self.audio_tabs.add(settings, text='Audio Settings')
         self.audio_tabs.add(diagnostics, text='Diagnostics')
+        self.mapping = MappingPanel(self.audio_tabs, self)
+        self.audio_tabs.add(self.mapping, text='Control mapping')
+        microphone = ttk.Frame(self.audio_tabs, padding=16)
+        self.audio_tabs.add(microphone, text='Microphones')
+        ttk.Label(microphone, text='Microphone signal test', font=('Segoe UI', 13, 'bold')).pack(anchor='w')
+        ttk.Label(microphone, wraplength=630, justify='left',
+                  text='Connect the microphone to input 1 on the selected audio interface. '
+                       'Wait for Recording, leave a short quiet gap, then speak at a normal level.').pack(anchor='w', pady=8)
+        ttk.Button(microphone, text='Test microphone input 1 • 10 s',
+                   command=lambda: self.safe(lambda: self.start_recording(place=False, microphone=True))).pack(anchor='w')
+        self.microphone_result = ttk.Label(microphone, justify='left', wraplength=700,
+                                           text='Results include peak level, RMS level and near-full-scale samples.')
+        self.microphone_result.pack(anchor='w', pady=14)
         settings.columnconfigure(1, weight=1)
         ttk.Label(settings, text='Audio device').grid(row=0, column=0, sticky='w', pady=8)
         self.device = ttk.Combobox(settings, state='readonly', width=38)
@@ -236,6 +300,7 @@ class WindowsEditor(WorkflowEditor):
                     f'Last callback: {actual.get("callback_frames") or "—"} samples per channel\n'
                     f'Total input frames: {report["frames"]}\n'
                     f'Result: {report["result"]}\n'
+                    + (report['signal'] + '\n' if report.get('signal') else '') +
                     f'Build: {report["build"]}')
         self.report_text.config(state='normal')
         self.report_text.delete('1.0', 'end')
@@ -252,17 +317,17 @@ class WindowsEditor(WorkflowEditor):
         if report:
             self.reset_transport()
             self.output_config = (report['api'], report['device'], report['buffer'], report['rate'])
-            self.start_recording(place=False)
+            self.start_recording(place=False, microphone=report.get('microphone', False))
 
     def prepare_transport(self):
         if not self.output_config:
             raise ValueError('Scan for audio devices and select ASIO / Model Mixer ASIO')
         return super().prepare_transport()
 
-    def start_recording(self, *, place=True):
+    def start_recording(self, *, place=True, microphone=False):
         if not self.output_config:
             raise ValueError('Scan for audio devices and select ASIO / Model Mixer ASIO')
-        if self.job or self.recording:
+        if self.job or self.recording or self.update_job:
             raise ValueError('Wait for the current operation to finish')
         self.reset_transport()
         api, device, buffer, rate = self.output_config
@@ -293,7 +358,7 @@ class WindowsEditor(WorkflowEditor):
                 command=lambda: self.safe(lambda: self.request_recording_stop(stop_file)))
             self.stop_recording_button.pack(pady=(0, 14))
         window.grab_set()
-        self.recording = process, folder, log, window, self.key, self.labels[self.track.get()], place, self.output_config
+        self.recording = process, folder, log, window, self.key, self.labels[self.track.get()], place, self.output_config, microphone
         self.root.after(100, lambda: self.safe(self.poll_recording))
 
     def request_recording_stop(self, stop_file):
@@ -302,7 +367,7 @@ class WindowsEditor(WorkflowEditor):
         self.recording_status.config(text='Stopping capture…')
 
     def poll_recording(self):
-        process, folder, log, window, workspace, track, place_take, configuration = self.recording
+        process, folder, log, window, workspace, track, place_take, configuration, microphone = self.recording
         lines = log.read_text(encoding='utf-8', errors='replace').splitlines() if log.exists() else []
         if process.poll() is None:
             progress = next((line.split() for line in reversed(lines)
@@ -338,6 +403,9 @@ class WindowsEditor(WorkflowEditor):
             report = {'api': api, 'device': device, 'buffer': buffer, 'rate': rate, 'actual': info,
                       'frames': state['frames'] if state else 0, 'build': self.revision,
                       'result': (error or 'Recorder exited before saving a take') if failed else state['status']}
+            if microphone and state:
+                report['signal'] = self.measure_microphone(state)
+            report['microphone'] = microphone
             path = self.reports_dir / f'{now:%Y-%m-%dT%H-%M-%S}_{uuid.uuid4().hex}.json'
             temporary = path.with_suffix('.tmp')
             temporary.write_text(json.dumps(report), encoding='utf-8')
@@ -351,10 +419,40 @@ class WindowsEditor(WorkflowEditor):
                 self.open_key(key)
                 self.select(clip)
                 self.status.config(text=f'Take placed at frame 0 • {state["frames"] / state["rate"]:.2f} s')
+            elif microphone:
+                self.open_audio(3)
+                self.microphone_result.config(text=report['signal'])
             else:
                 self.open_audio(1)
         finally:
             folder.cleanup()
+
+    def measure_microphone(self, state):
+        values = cs.samples(self.store.get('capture-originals', state['original']))
+        peak = max(map(abs, values), default=0)
+        rms = math.sqrt(math.fsum(value * value for value in values) / len(values)) if values else 0
+        near_clip = sum(abs(value) >= .999 for value in values)
+        def level(value):
+            return f'{20 * math.log10(value):.1f} dBFS' if value > 0 else 'silence'
+        result = ('No signal received' if peak == 0 else
+                  'Signal near full scale' if near_clip else
+                  'Low-level signal received' if peak < .01 else 'Signal received')
+        return (f'{result}\nPeak: {level(peak)} | RMS: {level(rms)}\n'
+                f'Near-full-scale samples: {near_clip:,} / {len(values):,} • input 1')
+
+    def close(self):
+        if self.update_job:
+            messagebox.showinfo('Update in progress', 'Wait for the update check or download to finish.', parent=self.root)
+            return
+        if not self.job and not self.recording and self.update_timer is not None:
+            self.root.after_cancel(self.update_timer)
+            self.update_timer = None
+        if not self.job and not self.recording:
+            self.update_pool.shutdown(wait=False)
+        if not self.job and not self.recording and self.audio_window and self.audio_window.winfo_exists():
+            self.mapping.disconnect()
+        if not self.recording:
+            super().close()
 
 
 def main():
@@ -370,6 +468,12 @@ def main():
             root.update()
             if editor.audio_tabs.index('current') != 1:
                 raise RuntimeError('Diagnostics navigation failed')
+            editor.open_audio(2)
+            if not editor.mapping.chart.get_children():
+                raise RuntimeError('Hardware mapping panel did not load')
+            editor.open_audio(3)
+            if editor.audio_tabs.index('current') != 3:
+                raise RuntimeError('Microphone navigation failed')
             editor.audio_window.destroy()
             with Prepared(editor.store, editor.key, editor.transport_library, capacity=2) as session:
                 with Journal(editor.store, editor.key) as journal:

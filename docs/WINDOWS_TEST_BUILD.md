@@ -16,3 +16,18 @@ If Windows blocks the executable or the device is missing, report the exact mess
 Open **Diagnostics** and run the input test to log the selected and negotiated settings, samples per callback, total capture frames, and build revision. You can select a previous result, copy it, or repeat its settings. Reports live in the local sessions directory and contain text only. Test audio uses the existing local recording store and is not placed on the arrangement by this command.
 
 Original takes preserve the device sample rate. The arrangement clock remains at 48 kHz, and the prototype converts audio as needed for placement and playback. Conversion uses linear interpolation for this test build.
+
+## Hardware compatibility tests
+
+Open **Hardware Settings → Control mapping**. The profile picker lists panel groups and opens the manufacturer's diagram. Choose the profile for the connected unit, click **Scan MIDI**, select the MIDI input and click **Connect**. These are MIDI ports. Audio input and output remain configured in Audio Settings.
+
+- **Model 12:** Enter DAW Control mode and select an MCU-capable profile per Tascam's manual. Close Ableton so its control-surface setup releases the port. Move a fader and press Play and Stop one at a time. Confirm that the app shows distinct MIDI messages. Learn Play and Stop on a disposable arrangement and verify that each press triggers the corresponding action. Learn a fader onto **Selected track volume**, move it, and click **Apply track** to save that value. Return the Model 12 to normal mixer operation before repeating microphone or audio tests.
+- **MiniNova:** Connect its MIDI port. Check a key, Mod wheel, Pitch wheel, and each relevant Perform control or pad in the mode you use. Observe which controls deliver MIDI before binding them. The internal synth audio still needs an audio cable into the interface for audio recording.
+- **KeyLab:** Select your KeyLab port and its DAW or User mode. Check keys, pads, transport and at least one fader or encoder. The current profile is a family reference. The exact panel depends on your model and generation.
+- **Microphone:** Open **Hardware Settings → Microphones**. Connect the microphone to interface input 1 and run the test with a quiet gap and spoken phrase. Review peak and RMS levels and the count of near-full-scale samples. Compare a quiet input with a clear spoken phrase. The report measures the routed signal and cannot identify an analog microphone model or supply requirements.
+
+Mappings are saved locally per reported MIDI port and require that port to be connected. This test covers incoming Note, CC and Pitch Bend messages. Full MCU/HUI handshakes, motor/LED feedback, bank navigation and record-arm integration require separate tests.
+
+## Private build updates
+
+Use **Scan for updates** from the arrangement window. To authenticate to the private repository, install [GitHub CLI](https://cli.github.com/) and sign in to the account that can access Music-Project using `gh auth login`. The app uses that existing login. It checks on startup and periodically while open. If an update is found, approve the download and launch. The app checks GitHub's artifact SHA-256 and installs the new build alongside earlier builds. Sessions remain in the same local directory. This build does not run an updater while Music Project is closed.
