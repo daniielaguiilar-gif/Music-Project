@@ -7,6 +7,7 @@ import uuid
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'audio-arrangement'))
 import arrangement as ar
+from devices import edit_chain, process_chain, validate_chain
 
 KIND = 'track-workspaces'
 
@@ -28,7 +29,12 @@ def validate(store, s):
     ids = {t['id'] for t in tracks}
     if not 1 <= len(tracks) <= 16 or len(ids) != len(tracks):
         raise ValueError('invalid tracks')
+    device_ids = set()
     for t in tracks:
+        found = validate_chain(t.get('devices', []))
+        if not device_ids.isdisjoint(found):
+            raise ValueError('Duplicate device ID across tracks')
+        device_ids.update(found)
         if not isinstance(t['id'], str) or not t['id'] or not isinstance(t['name'], str) or not t['name']:
             raise ValueError('invalid track identity')
         for field, low, high in [('volume', 0, 1), ('pan', -1, 1)]:
@@ -49,7 +55,7 @@ def new(store):
 
 
 def track(name):
-    return {'id': uuid.uuid4().hex, 'name': name, 'volume': 1.0, 'pan': 0.0, 'mute': False, 'solo': False}
+    return {'id': uuid.uuid4().hex, 'name': name, 'volume': 1.0, 'pan': 0.0, 'mute': False, 'solo': False, 'devices': []}
 
 
 def change(store, key, action, target=None, **v):
@@ -62,6 +68,11 @@ def change(store, key, action, target=None, **v):
         if not set(v) <= {'volume', 'pan', 'mute', 'solo'}:
             raise ValueError('unknown track control')
         t.update(v)
+    elif action == 'track_devices':
+        track_state = next((track for track in s['tracks'] if track['id'] == target), None)
+        if track_state is None:
+            raise ValueError('Unknown track')
+        edit_chain(track_state.setdefault('devices', []), **v)
     elif action == 'track_volumes':
         volumes = v['volumes']
         if not set(volumes) <= {t['id'] for t in s['tracks']}:
@@ -111,3 +122,26 @@ def export(store, key, worker, path):
     report = ar.render(store, derived, worker, path)
     report['workspace'] = key
     return report
+
+
+def preview_track(store, key, track_id):
+    """Render a pinned track mono and pre-fader for an offline device comparison."""
+    s = reopen(store, key)
+    track_state = next((track for track in s['tracks'] if track['id'] == track_id), None)
+    if track_state is None:
+        raise ValueError('Unknown track')
+    arrangement = ar.reopen(store, s['arrangement'])
+    clips = [clip for clip in arrangement['clips'] if s['membership'][clip['id']] == track_id]
+    if not clips:
+        raise ValueError('Put an audio clip on this track to render a preview')
+    dry = [0.0] * max(clip['position'] + clip['length'] for clip in clips)
+    sources = {}
+    for clip in clips:
+        media = clip['media']
+        if media not in sources:
+            sources[media] = ar.audio(store.get('media', media))
+        start = clip['offset']
+        gain = (clip['left'] + clip['right']) / 65536
+        for index, sample in enumerate(sources[media][start:start + clip['length']], clip['position']):
+            dry[index] += sample * gain
+    return dry, process_chain(dry, track_state.get('devices', []))

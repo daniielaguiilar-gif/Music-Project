@@ -57,3 +57,9 @@ Open **Notes → New room**. Add a main recording, video or document and save. R
 - **Record computer output** records the selected Windows playback endpoint using WASAPI loopback. Select the same endpoint the browser or other app plays through. This captures the endpoint mix, including playback routed through the Model 12 when the app uses its Windows playback endpoint. Audio routed exclusively through ASIO and analog signals that never enter Windows playback are outside WASAPI loopback. Route those signals to a recording input to capture them.
 
 The Arrangement **Transport** menu also offers microphone and computer-output capture. An Arrangement capture is limited to 30 seconds and converted to the existing mono timeline format. The multichannel source is saved alongside it. Room recordings allow up to five minutes and preserve the original channels. Room items and their timestamp anchors are copied by shared-folder sync.
+
+## Mixer and Devices workspaces
+
+**Mixer** shows track volume, pan, mute, solo and device count. Select a track, change its controls, and click **Apply track**. **Devices** lets you add, reorder, bypass and remove Gain, High-shelf EQ and Compressor. Applied settings belong to the saved arrangement snapshot and reopen with that snapshot.
+
+On a track with audio, click **Render comparison** to compare dry and processed peaks. **Save processed WAV** saves a mono pre-fader preview. Device processing currently runs in this preview. Arrangement playback and mix export continue to use the existing mixer.

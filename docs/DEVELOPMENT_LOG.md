@@ -177,3 +177,7 @@ Append dated entries in chronological order. Record the outcome, verification, o
 ## 2026-11-27 — Windows Notes rooms and shared capture
 
 - Added room items and media timestamps, preserving audio/video comments and the source media position independently of general notes. Added direct Windows mic and WASAPI output capture to Notes and Arrangement, the existing ASIO input path to Notes, and a Windows camera helper. Automated cases use generated PCM and room fixtures; camera, loopback and physical Model 12 paths need Windows hardware validation.
+
+## 2026-11-27 — Mixer and versioned Devices workspace
+
+- Added Mixer and Devices pages and persistent track device chains. Hardware-free tests cover legacy snapshot reopen, independently versioned parameter edits, bypass, order and actual processing of a pinned track preview. The device model is the starting contract for native graph integration. Live playback and arrangement export still use the existing mixer.

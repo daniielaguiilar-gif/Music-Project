@@ -5,6 +5,7 @@ from tkinter import ttk
 
 from bridge import Prepared, ws
 from slice import encode
+from devices import gain_stage, shelf_stage, compressor_stage
 
 EFFECT_TARGETS = ('Test input gain', 'Test EQ high shelf', 'Test compressor threshold')
 RATE = 48000
@@ -18,20 +19,8 @@ def fixture():
 
 def process(samples, gain, high, threshold):
     """Apply gain, a simple shelving split, and downward compression."""
-    gain, high, threshold = (10 ** (db / 20) for db in (gain, high, threshold))
-    low, envelope = 0.0, 0.0
-    output = []
-    for sample in samples:
-        sample *= gain
-        low += .09 * (sample - low)
-        sample = low + (sample - low) * high
-        level = abs(sample)
-        coefficient = .08 if level > envelope else .002
-        envelope += coefficient * (level - envelope)
-        if envelope > threshold:
-            sample *= (threshold / envelope) ** .75
-        output.append(max(-1.0, min(1.0, sample)))
-    return output
+    output = compressor_stage(shelf_stage(gain_stage(samples, gain), high), threshold)
+    return [max(-1.0, min(1.0, sample)) for sample in output]
 
 
 class EffectTest(ttk.Frame):

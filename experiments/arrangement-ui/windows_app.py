@@ -16,6 +16,7 @@ from tkinter import ttk, messagebox
 from workflow import WorkflowEditor, ar
 from hardware import MappingPanel
 from notes_desktop import DesktopNotes
+from mix_workspace import MixWorkspace
 from capture_dialog import CaptureDialog
 from desktop_capture import timeline_audio
 from panel_layouts import TRANSPORT
@@ -78,6 +79,7 @@ class WindowsEditor(WorkflowEditor):
         self.record_stop_file = None
         self.last_note_audio = None
         self.notes_window = None
+        self.mix_window = None
         self.capture_window = None
         self.update_job = None
         self.update_pool = ThreadPoolExecutor(max_workers=1)
@@ -105,7 +107,9 @@ class WindowsEditor(WorkflowEditor):
         self.revision = revision.read_text(encoding='utf-8-sig').strip() if revision.exists() else 'source'
         nav = ttk.Frame(root, padding=(8, 6))
         nav.pack(fill='x', before=root.winfo_children()[0])
-        ttk.Label(nav, text='Arrangement', font=('Segoe UI', 13, 'bold')).pack(side='left', padx=(4, 16))
+        ttk.Label(nav, text='Arrangement', font=('Segoe UI', 13, 'bold')).pack(side='left', padx=(4, 12))
+        ttk.Button(nav, text='Mixer', command=lambda: self.open_mix(0)).pack(side='left', padx=3)
+        ttk.Button(nav, text='Devices', command=lambda: self.open_mix(1)).pack(side='left', padx=3)
         ttk.Button(nav, text='Audio Settings', command=lambda: self.open_audio(0)).pack(side='left', padx=4)
         ttk.Button(nav, text='Diagnostics', command=lambda: self.open_audio(1)).pack(side='left', padx=4)
         ttk.Button(nav, text='Hardware Settings', command=lambda: self.open_audio(2)).pack(side='left', padx=4)
@@ -126,6 +130,16 @@ class WindowsEditor(WorkflowEditor):
             self.update_timer = self.root.after(5000, self.scan_updates)
         else:
             self.update_timer = None
+
+    def refresh(self):
+        super().refresh()
+        if self.mix_window and self.mix_window.window.winfo_exists():
+            self.mix_window.refresh()
+
+    def open_mix(self, tab):
+        if not self.mix_window or not self.mix_window.window.winfo_exists():
+            self.mix_window = MixWorkspace(self)
+        self.mix_window.open(tab)
 
     def open_notes(self):
         if self.notes_window and self.notes_window.window.winfo_exists():
@@ -562,6 +576,16 @@ def main():
     if smoke:
         with tempfile.TemporaryDirectory() as directory:
             editor = WindowsEditor(root, ar.Store(directory), assets)
+            editor.open_mix(0)
+            root.update_idletasks()
+            if not editor.mix_window.mix_list.get_children():
+                raise RuntimeError('Mixer workspace did not load')
+            editor.open_mix(1)
+            editor.mix_window.kind.current(1)
+            editor.mix_window.add()
+            if len(editor.mix_window.chain.get_children()) != 1:
+                raise RuntimeError('Device chain did not save')
+            editor.mix_window.window.destroy()
             editor.open_notes()
             root.update_idletasks()
             import pyaudiowpatch

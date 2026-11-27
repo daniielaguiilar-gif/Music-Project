@@ -94,3 +94,9 @@ The optional JUCE output adapter opens the explicitly named API and device, vali
 ## Disk-backed mono takes
 
 The callback writes the preallocated take buffer and publishes the captured frame count. A recorder thread reads only samples below that published count, which the callback never rewrites. Journal writes and synchronization stay outside the callback. Recovery promotes the complete, checksummed prefix to the existing immutable take store with a pinned workspace and a separate PCM16 placement derivative. The first duplex adapter selects one physical input from the same explicitly named output device. See [session I/O](../experiments/session-io/README.md#disk-backed-recording-and-recovery).
+
+## Track-device workspace
+
+A track snapshot can contain an ordered device chain. Each instance has its own stable ID, device type, state version, bypass and typed parameter values. A track from an earlier snapshot with no device field reads as an empty chain. Device edits create new workspace revisions and do not alter source media. IDs survive reorder and parameter changes, so a future control binding can address the same instance after reopening.
+
+The Devices workspace renders the selected track's clip sum through its ordered chain for a pre-fader mono comparison. Processing functions are independent of the editor and shared with the earlier Effects test. The preview pins its workspace revision before rendering. Playback and the arrangement export use the existing mixer until a unified processing graph is integrated. The next graph increment can implement these same instance and parameter contracts in the native callback.
