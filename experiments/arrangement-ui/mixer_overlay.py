@@ -214,6 +214,16 @@ class MixerOverlay:
         entry.bind('<Return>', apply)
         ttk.Button(fader, text='Set', width=4, command=apply).pack(side='left', padx=3)
 
+        # Keep the familiar track-header controls available inside the revealed mixer.
+        header = ttk.Frame(row)
+        header.grid(row=0, column=0, rowspan=2, sticky='sew', padx=(0, 6), pady=(38, 2))
+        ttk.Button(header, text='M', width=2,
+                   command=lambda: self.editor.set_lane_control(identity, mute=not track['mute'])).pack(side='left')
+        ttk.Button(header, text='S', width=2,
+                   command=lambda: self.editor.set_lane_control(identity, solo=not track['solo'])).pack(side='left', padx=2)
+        ttk.Button(header, text='Color', width=5,
+                   command=lambda: self.editor.pick_track_color(identity, color)).pack(side='left')
+
     def update_meters(self):
         if not self.expanded:
             return

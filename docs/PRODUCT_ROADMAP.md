@@ -46,3 +46,5 @@ Read this document and `DEVELOPMENT_BATCHES.md` before implementation. Select on
 ## Effort-first sequencing
 
 Prefer lower-effort, high-clarity improvements that strengthen existing seams before taking on broader persistence, graph, routing or hardware work. A batch should first exhaust safe UI, interaction, validation and deterministic-test improvements in the active workflow. Defer higher-effort changes until their shared contracts and acceptance conditions are clear. Effort-first does not mean avoiding foundational work; it means sequencing it after the simplest useful steps have reduced uncertainty.
+
+Favor larger cohesive batches over isolated micro-batches when the work shares one workflow, data boundary and verification path. Keep batch size reviewable: do not combine unrelated subsystems merely to make a batch larger.

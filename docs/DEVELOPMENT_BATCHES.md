@@ -70,3 +70,10 @@ Introduce a typed capture-request record shared by Arrangement and Notes, so sou
 ### Next recommendation
 
 Apply the next low-effort UI improvement: expand Notes text entry/read containers. Then revisit the mixer pivot redesign before adding persistent input-routing contracts.
+
+## 2026-11-28 — Notes readability and mixer continuity
+
+- Expanded Notes item list and text editor so room writing has substantially more visible space.
+- Added compact mute, solo and color controls to revealed mixer channel headers, retaining direct access to familiar track controls while detailed channel settings are visible.
+- Updated roadmap sequencing to prefer larger cohesive workflow batches without combining unrelated work.
+- Local Notes (2) and device/workspace (7) checks passed. Windows packaged UI review remains pending.
