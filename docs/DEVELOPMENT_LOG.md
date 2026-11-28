@@ -233,3 +233,13 @@ Added an `Internal arrangement mix` action to the Project Creative Dock and Capt
 ### Unified Record From and development controls
 
 Consolidated Arrangement capture navigation behind one source-first Record From chooser while preserving the existing interface, microphone, computer-output and internal-mix implementations. Added a deterministic dispatch check. Added `PRODUCT_ROADMAP.md` and `DEVELOPMENT_BATCHES.md` as mandatory pre-batch context and end-of-batch handoff controls; they distinguish established direction from deferred proposals and record exact verification and remaining Windows work.
+
+
+## 2026-11-28 — Canonical owner revision queue and structured batch handoff
+
+- Inspected the live `design/flagship-devices` branch, PR stack and current source. Confirmed that `DEVELOPMENT_BATCHES.md` and `PRODUCT_ROADMAP.md` already existed, but the ledger did not yet carry the latest owner-requested UI queue or a complete commit/PR/verification handoff schema. This batch extends the existing system rather than creating a duplicate log.
+- Added the current handoff, evidence-based completed/partial/pending status, append-only batch template and next-batch instruction to [Development batch ledger](DEVELOPMENT_BATCHES.md). Strengthened [AGENTS.md](../AGENTS.md) so Codex must read the live handoff and record every batch, including blocked or documentation-only work.
+- Added MP-040–MP-044 to [Backlog](BACKLOG.md) and A60–A64 to [Acceptance](ACCEPTANCE.md): transport position/state, named MIDI mapping presets, mixer pivot, per-track input/recovery and isolated per-step processing. Existing transport, BPM, ruler, Notes and mixer work is recorded as complete or partial only where source inspection supports it.
+- Clarified Windows desktop as the only active application target; mobile tasks MP-029 and MP-034 are deferred by owner. Existing historical mobile experiment files and history were not deleted.
+- No application code changed and no automated tests were executed in this documentation/process batch. The pre-change branch commit `dc2ded76f6d3a47ad403e2f7e7895ae2cd545550` had a successful Windows recording test build workflow (run 97): native configure/compile, synthetic core/session tests, mapping/effects/capture/Notes tests and packaged-app smoke. That CI observation predates this documentation batch and is not a claim of interactive Windows runtime or physical hardware verification.
+- PR #1–#4 were open when inspected; no PR was merged and no branch, updater target or repository setting was changed. Next recommended implementation is MP-040, followed by MP-041.
