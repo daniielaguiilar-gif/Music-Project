@@ -68,7 +68,7 @@ See [system blueprint](SYSTEM_BLUEPRINT.md). IDs MP-001–019 remain unchanged. 
 
 | ID | Status | Task | Dependencies | Done when |
 | --- | --- | --- | --- | --- |
-| MP-031 | Preliminary experiment; capture planned | Minimal session capture and hands-free actions | MP-021, MP-022 | Projectless captures survive reopen with session context; mapped input controls verified, failure visible. |
+| MP-031 | Initial application experiment underway | Minimal session capture and hands-free actions | MP-021, MP-022 | Projectless captures survive reopen with session context; mapped input controls verified, failure visible. |
 | MP-032 | Planned | Focused audio splicer and compatible extraction routes | MP-009, MP-014, MP-019 | Region/band extracts pin source and selection; approximate separation explicitly distinguished; originals unchanged. |
 | MP-033 | Planned | Contextual creative drift and constrained variation | MP-013, MP-028 | Preview and branch compatible recipe; locked state preserved; output replayable or captured. |
 | MP-034 | Planned | Expressive touch instrument and mobile precision navigation | MP-023, MP-029 | Free/snap pitch and held-note release, gestures/haptics/precision controls tested on device; accessible alternative navigation. |

@@ -70,3 +70,16 @@ Run the generated persistence coverage with:
 ```
 python experiments/arrangement-ui/device_checks.py -v
 ```
+
+## Internal arrangement mix capture
+
+In the Creative Dock’s **Project** context, expand Capture and choose **Internal arrangement mix**. The same action is available from the Capture menu. It renders the currently saved arrangement through the offline playback graph, without opening an audio device, then creates a muted `Internal Mix N` audio track in a new immutable workspace revision. The captured clip records the source workspace, exact generated stereo WAV and frame count; the original workspace and source media remain unchanged.
+
+The destination begins muted so the captured mix cannot double the project’s playback. It can be unmuted after balancing or muting the source tracks. This action renders a saved arrangement state; it does not record live computer output, hardware monitoring or a retrospective buffer.
+
+Run its generated integration coverage from the repository root:
+
+```
+g++ -std=c++17 -O2 -Wall -Wextra -Werror -fPIC -shared experiments/session-io/bridge.cpp -o session_bridge.so
+python experiments/arrangement-ui/internal_capture_checks.py ./session_bridge.so -v
+```

@@ -121,6 +121,10 @@ The Windows mixer is a clipped sibling of the timeline. Its right edge and contr
 
 Arrangement export opens a separate native prepared session from the saved workspace revision and processes it offline at the 48 kHz timeline rate. The device callback keeps its peak clamp. The offline adapter receives the same graph output before that clamp to count clipped PCM16 channel samples accurately. Export does not access the active device or playback position.
 
+### Device-free internal arrangement capture
+
+The initial internal capture action pins the current saved workspace and renders it through that same offline graph without opening any input or output device. It stores the exact generated stereo WAV in a separate `internal-captures` namespace, then creates a child workspace with a new muted `Internal Mix N` audio track whose normalized stereo media and `internal_capture` provenance record the source workspace, generated-file digest and frame count. The muted destination prevents doubled playback, and neither the source workspace nor its original media is changed. This is a saved-arrangement render rather than a live loopback, monitor capture or retrospective buffer; those source types need their own bounded capture contracts.
+
 ### Creative Dock layout experiment
 
 A single desktop controller owns the Creative Dock's temporary view state. One scrollable stack exposes independently expandable tool sections. Docking and detaching rebuild its widgets from that controller, which retains expansion state and the scroll position. Project Library reads the active arrangement and device settings. The Playground sketch has separate in-memory steps and no project recording actions. The command palette searches the same action table used by the Windows menus.

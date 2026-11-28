@@ -603,7 +603,9 @@ class CreativeDock:
             button = ttk.Button(actions, text=label, command=lambda run=action: self.editor.safe(run))
             button.pack(side='left', padx=(0, 4))
             self.capture_actions.append(button)
-        ttk.Button(actions, text='Internal source', state='disabled').pack(side='left')
+        self.internal_capture = ttk.Button(actions, text='Internal arrangement mix',
+                                           command=lambda: self.editor.safe(self.editor.capture_internal_mix))
+        self.internal_capture.pack(side='left')
         history = ttk.LabelFrame(page, style=f'{STYLE}.TLabelframe', text='Retrospective capture', padding=6)
         history.pack(fill='x')
         ttk.Label(history, style=f'{STYLE}.TLabel', text='Recent source timeline · buffering pending').pack(side='left')
@@ -612,6 +614,7 @@ class CreativeDock:
     def update_capture_context(self):
         for button in self.capture_actions:
             button.configure(state='normal' if self.context.get() == 'Project' else 'disabled')
+        self.internal_capture.configure(state='normal' if self.context.get() == 'Project' else 'disabled')
 
     def notes(self, page):
         self.notes_button = ttk.Button(page, text='Open Notes rooms', command=self.editor.open_notes)

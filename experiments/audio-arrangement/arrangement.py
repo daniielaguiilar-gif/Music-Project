@@ -62,6 +62,19 @@ def validate(store, state):
         offset = integer(c['offset'], 0, frames - 1)
         length = integer(c['length'], 1, frames - offset)
         integer(c['position'], 0, LIMIT - length)
+        if 'internal_capture' in c:
+            capture = c['internal_capture']
+            if (not isinstance(capture, dict) or capture.get('kind') != 'arrangement-mix'
+                    or set(capture) != {'kind', 'workspace', 'original', 'frames'}
+                    or not isinstance(capture['workspace'], str)
+                    or len(capture['workspace']) != 64
+                    or any(char not in '0123456789abcdef' for char in capture['workspace'])
+                    or not isinstance(capture['original'], str)
+                    or len(capture['original']) != 64
+                    or any(char not in '0123456789abcdef' for char in capture['original'])
+                    or type(capture['frames']) is not int or capture['frames'] != frames):
+                raise ValueError('invalid internal capture provenance')
+            store.get('internal-captures', capture['original'])
         for channel in ('left', 'right'):
             gain = c[channel]
             if type(gain) not in (int, float) or not math.isfinite(gain) or not 0 <= gain <= 2:
@@ -102,6 +115,8 @@ def edit(store, key, operation, clip_id=None, **values):
             capture = values['capture']
             store.get('source-captures', capture)
             clips[-1]['capture'] = capture
+        if 'internal_capture' in values:
+            clips[-1]['internal_capture'] = copy.deepcopy(values['internal_capture'])
     else:
         index = next((i for i, c in enumerate(clips) if c['id'] == clip_id), None)
         if index is None:

@@ -51,11 +51,13 @@ jobs:
         run: cmake --build build-session --config Release --parallel 2
       - name: Synthetic session output tests
         run: ctest --test-dir build-session -C Release --output-on-failure
-      - name: Visual mapping, effects and Notes tests
+      - name: Visual mapping, effects, capture and Notes tests
         run: |
+          $library = (Get-ChildItem build-session -Recurse -Filter session_bridge.dll | Select-Object -First 1).FullName
           python experiments/arrangement-ui/hardware_checks.py -v
           python experiments/arrangement-ui/notes_checks.py -v
           python experiments/arrangement-ui/device_checks.py -v
+          python experiments/arrangement-ui/internal_capture_checks.py $library -v
       - name: Build and smoke-test the portable app
         env:
           APP_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}

@@ -59,6 +59,10 @@ Use stable decision IDs and record status, date, context, decision, and conseque
 
 **Accepted for the Windows experiment.** Render saved arrangements through the existing prepared playback graph using a device-free instance. Keep project snapshots pinned at export start and preserve the existing exclusive output creation and clipping report. Export at the timeline rate. Device-rate playback uses the negotiated rate and is not compared sample-for-sample against a differently sampled file.
 
+## Device-free internal arrangement capture
+
+**Accepted for the Windows experiment.** Treat an internal arrangement mix as a new derived capture, not an in-place bounce. Pin the saved source workspace, store its exact generated WAV independently, and attach normalized stereo media to a new muted destination track in a child workspace with the source key and frame count. The action must not open a device, alter the source workspace or infer live computer/monitor output. Live internal taps, external loopback and retrospective capture remain separate proposals under MP-022 and MP-031.
+
 ## Saved EQ audition increment
 
 **Accepted for the Windows experiment.** Compare a pinned original against a temporary high-shelf copy in an unused playback slot. Saving creates a sibling choice in the saved-version browser through the immutable revision chain and retains the original base as a visible choice. Reuse the native device command for audition and the existing prepared graph for playback and export.
