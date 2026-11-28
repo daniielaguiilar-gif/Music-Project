@@ -42,3 +42,7 @@ Music-Project is a private, local-first, Windows-first DAW. It should make recor
 ## Batch discipline
 
 Read this document and `DEVELOPMENT_BATCHES.md` before implementation. Select one coherent feature group, preserve compatibility, add deterministic coverage, record exact verification, update the ledger and recommend one next batch. A new UI skeleton is valid when it clarifies a future workflow, but it must label unavailable behavior instead of pretending it works.
+
+## Effort-first sequencing
+
+Prefer lower-effort, high-clarity improvements that strengthen existing seams before taking on broader persistence, graph, routing or hardware work. A batch should first exhaust safe UI, interaction, validation and deterministic-test improvements in the active workflow. Defer higher-effort changes until their shared contracts and acceptance conditions are clear. Effort-first does not mean avoiding foundational work; it means sequencing it after the simplest useful steps have reduced uncertainty.

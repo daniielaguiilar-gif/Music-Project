@@ -68,6 +68,7 @@ def record_worker(request, log):
 class WindowsEditor(WorkflowEditor):
     def __init__(self, root, store, assets):
         self.ruler_mode = tk.StringVar(master=root, value='Time')
+        self.beat_grid = tk.StringVar(master=root, value='Beats')
         self.playhead = 0
         self.lane_widgets = []
         self.midi_effects = {}
@@ -207,9 +208,9 @@ class WindowsEditor(WorkflowEditor):
     def add_transport_controls(self):
         bar = ttk.LabelFrame(self.root, text='Transport', padding=(10, 8))
         bar.pack(fill='x', before=self.canvas.master, padx=8, pady=8)
-        buttons = (('Return to start', '│◀  Start'), ('Play / Pause', '▶  Play'),
-                   ('Stop', '■  Stop'), ('Nearest bar', '│  Nearest bar'),
-                   ('Go to end', '▶│  End'), ('Record', '●  Record'))
+        buttons = (('Return to start', '│◀  Start'), ('Record', '●  Record'),
+                   ('Play / Pause', '▶  Play'), ('Stop', '■  Stop'),
+                   ('Nearest bar', '│  Nearest bar'), ('Go to end', '▶│  End'))
         for action, label in buttons:
             button = ttk.Button(bar, text=label, width=13 if action == 'Nearest bar' else 9,
                                 command=lambda name=action: self.safe(lambda: self.midi_transport(name)))
@@ -228,18 +229,29 @@ class WindowsEditor(WorkflowEditor):
         self.seek_frame = tk.StringVar(value='0')
         self.transport_status = ttk.Label(bar, width=21)
         self.transport_status.pack(side='left', padx=10)
-        self.tempo_button = ttk.Button(bar, command=lambda: self.safe(self.set_tempo))
-        self.tempo_button.pack(side='right', padx=4)
+        self.tempo_value = tk.StringVar(value=str(self.state.get('tempo', 120)))
+        self.tempo_entry = ttk.Entry(bar, width=6, textvariable=self.tempo_value)
+        self.tempo_entry.pack(side='right', padx=4)
+        self.tempo_entry.bind('<Return>', lambda _: self.safe(self.set_tempo))
+        self.tempo_entry.bind('<FocusOut>', lambda _: self.safe(self.set_tempo))
+        ttk.Label(bar, text='BPM').pack(side='right')
+        grid = ttk.Combobox(bar, width=12, state='readonly', textvariable=self.beat_grid,
+                            values=('Bars', 'Beats', 'Half beats', 'Quarter beats'))
+        grid.pack(side='right', padx=4)
+        grid.bind('<<ComboboxSelected>>', lambda _: self.draw())
         for mode in ('Beats', 'Time'):
             ttk.Radiobutton(bar, text=mode, value=mode, variable=self.ruler_mode,
                             command=self.draw).pack(side='right', padx=4)
-        self.tempo_button.config(text=f'{self.state.get("tempo", 120)} BPM')
         self.show_transport({'position': 0, 'playing': False})
 
     def set_tempo(self):
-        bpm = simpledialog.askinteger('Project tempo', 'BPM for the Beats ruler', parent=self.root,
-                                     initialvalue=self.state.get('tempo', 120), minvalue=30, maxvalue=300)
-        if bpm is not None and bpm != self.state.get('tempo', 120):
+        try:
+            bpm = int(self.tempo_value.get())
+        except ValueError:
+            bpm = self.state.get('tempo', 120)
+        if not 30 <= bpm <= 300:
+            raise ValueError('Tempo must be between 30 and 300 BPM')
+        if bpm != self.state.get('tempo', 120):
             self.mutate('tempo', bpm=bpm)
 
     def add_typed(self, label):
@@ -449,8 +461,8 @@ class WindowsEditor(WorkflowEditor):
             self.mixer_overlay.refresh()
         if hasattr(self, 'creative_dock'):
             self.creative_dock.refresh()
-        if hasattr(self, 'tempo_button'):
-            self.tempo_button.config(text=f'{self.state.get("tempo", 120)} BPM')
+        if hasattr(self, 'tempo_value'):
+            self.tempo_value.set(str(self.state.get('tempo', 120)))
         if self.mix_window and self.mix_window.window.winfo_exists():
             self.mix_window.refresh()
 

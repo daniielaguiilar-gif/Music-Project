@@ -41,16 +41,18 @@ def clock_text(frame):
     return f'{int(minutes):02d}:{seconds:05.2f}'
 
 
-def ruler_ticks(end, width, mode, bpm):
+def ruler_ticks(end, width, mode, bpm, beat_grid='Beats'):
     musical = mode == 'Beats'
     unit = ar.RATE * 60 / bpm if musical else ar.RATE
-    options = (1, 2, 4, 8, 16, 32, 64) if musical else (.5, 1, 2, 5, 10, 15, 30)
+    requested = {'Bars': 4, 'Beats': 1, 'Half beats': .5, 'Quarter beats': .25}.get(beat_grid, 1)
+    options = (requested,) if musical else (.5, 1, 2, 5, 10, 15, 30)
     spacing = next((step for step in options if step * unit * width / end >= 52), options[-1])
     for tick in range(math.ceil(end / (spacing * unit))):
         value = tick * spacing
         frame = value * unit
-        label = f'{int(value)//4+1}.{int(value)%4+1}' if musical else f'{value:g}s'
-        yield frame, label
+        whole = musical and value.is_integer()
+        label = f'{int(value)//4+1}.{int(value)%4+1}' if whole else (f'{value:g}s' if not musical else '')
+        yield frame, label, whole
 
 
 def nearest_bar(frame, bpm, end):
@@ -133,11 +135,12 @@ def draw(editor):
         canvas.tag_bind(heading, '<Button-1>', lambda _, tid=identity: editor.select_track(tid))
         canvas.create_rectangle(HEADER, y, width, y+LANE-1, fill=lane_tint(color), outline='')
 
-    for frame, label in ruler_ticks(end, area, editor.ruler_mode.get(), editor.state.get('tempo', 120)):
+    for frame, label, whole in ruler_ticks(end, area, editor.ruler_mode.get(), editor.state.get('tempo', 120), editor.beat_grid.get()):
         x = HEADER + frame * scale
-        canvas.create_line(x, RULER, x, height, fill='#35495e')
-        canvas.create_line(x, 23, x, RULER, fill='#8faac6', tags='ruler')
-        canvas.create_text(x+5, 12, anchor='w', text=label, fill='#e1ecf7', tags='ruler')
+        canvas.create_line(x, RULER, x, height, fill='#35495e' if whole else '#2c3c4e')
+        canvas.create_line(x, 23, x, RULER, fill='#8faac6' if whole else '#516b84', tags='ruler')
+        if label:
+            canvas.create_text(x+5, 12, anchor='w', text=label, fill='#e1ecf7', tags='ruler')
     canvas.tag_bind('ruler', '<Button-1>', lambda event: editor.safe(lambda: editor.click_ruler(event)))
 
     rows = {track['id']: i for i, track in enumerate(tracks)}

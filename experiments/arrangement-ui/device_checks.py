@@ -87,9 +87,12 @@ class DeviceChecks(unittest.TestCase):
         self.assertEqual(saved['midi_clips'][0]['position'], 48000)
         self.assertEqual(saved['arrangement'], state['arrangement'])
         self.assertEqual(len(ws.effective(self.store, color)['clips']), 1)
-        self.assertEqual(list(ruler_ticks(96000, 400, 'Beats', 120))[1], (24000, '1.2'))
-        self.assertEqual(list(ruler_ticks(96000, 400, 'Beats', 60))[1], (48000, '1.2'))
-        self.assertEqual(list(ruler_ticks(96000, 400, 'Time', 60))[1], (24000, '0.5s'))
+        self.assertEqual(list(ruler_ticks(96000, 400, 'Beats', 120))[1], (24000, '1.2', True))
+        self.assertEqual(list(ruler_ticks(96000, 400, 'Beats', 60))[1], (48000, '1.2', True))
+        self.assertEqual(list(ruler_ticks(96000, 400, 'Time', 60))[1], (24000, '0.5s', False))
+        quarter = list(ruler_ticks(48000, 400, 'Beats', 120, 'Quarter beats'))
+        self.assertEqual(quarter[1], (6000, '', False))
+        self.assertEqual(quarter[4], (24000, '1.2', True))
 
     def test_playground_pattern_transfer_keeps_the_draft_source_and_project_history(self):
         midi_track = ws.change(self.store, self.key, 'add_track', name='MIDI 1', kind='midi')

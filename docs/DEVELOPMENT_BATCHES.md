@@ -48,3 +48,25 @@ Consolidate existing mic, loopback, interface and internal-mix actions behind a 
 ### Next recommendation
 
 Introduce a typed capture-request record shared by Arrangement and Notes, so source identity, destination, duration limit, original bytes and resulting provenance are described consistently before implementing live internal taps.
+
+## 2026-11-28 — Transport and beat-ruler clarity
+
+### Scope and revisions
+
+- Adopted effort-first sequencing as a repository design rule.
+- Reordered transport controls to Start, Record, Play/Pause, Stop, Nearest bar and End.
+- Kept Play/Pause as a position-preserving toggle with state-reflecting icon text; Stop retains its existing reset-to-zero behavior.
+- Replaced the tempo prompt with direct BPM entry in the transport container.
+- Added Bars, Beats, Half beats and Quarter beats ruler resolution. Full beat divisions remain labeled and use stronger lines than subdivisions.
+
+### Verification actually performed
+
+- Local Linux generated device/workspace checks (7) and mapping/routes checks (10): **17 passed**.
+
+### Limits and Windows verification
+
+- The packaged Windows UI smoke and actual Windows interaction have not run for this batch. Transport audio behavior and physical hardware were not tested.
+
+### Next recommendation
+
+Apply the next low-effort UI improvement: expand Notes text entry/read containers. Then revisit the mixer pivot redesign before adding persistent input-routing contracts.
