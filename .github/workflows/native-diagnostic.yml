@@ -1,0 +1,96 @@
+name: Windows recording test build
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'experiments/device-diagnostic/**'
+      - 'experiments/session-io/**'
+      - 'experiments/desktop-capture/**'
+      - 'experiments/native-session/**'
+      - 'experiments/arrangement-ui/**'
+      - 'experiments/audio-arrangement/**'
+      - 'experiments/session-slice/**'
+      - 'docs/WINDOWS_TEST_BUILD.md'
+      - '.github/workflows/native-diagnostic.yml'
+      - '.github/pyinstaller-hooks/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - name: Check out project
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check out evaluation dependency (JUCE 8.0.17-security)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: juce-framework/JUCE
+          ref: dabd5ad13cd869cba41046947fffc8e5ce5cd662
+          path: .ci/juce
+          persist-credentials: false
+      - name: Configure
+        run: cmake -S experiments/device-diagnostic -B build -DMP_BUILD_NATIVE=ON -DMP_ENABLE_ASIO=ON "-DMP_JUCE_SOURCE=${{ github.workspace }}/.ci/juce" -DCMAKE_BUILD_TYPE=Release
+      - name: Compile
+        run: cmake --build build --config Release --parallel 2
+      - name: Synthetic core tests
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Configure session output
+        run: cmake -S experiments/session-io -B build-session -DMP_BUILD_OUTPUT=ON -DMP_ENABLE_ASIO=ON "-DMP_JUCE_SOURCE=${{ github.workspace }}/.ci/juce" -DCMAKE_BUILD_TYPE=Release
+      - name: Compile session output
+        run: cmake --build build-session --config Release --parallel 2
+      - name: Synthetic session output tests
+        run: ctest --test-dir build-session -C Release --output-on-failure
+      - name: Visual mapping, effects, capture and Notes tests
+        run: |
+          $library = (Get-ChildItem build-session -Recurse -Filter session_bridge.dll | Select-Object -First 1).FullName
+          python experiments/arrangement-ui/hardware_checks.py -v
+          python experiments/arrangement-ui/notes_checks.py -v
+          python experiments/arrangement-ui/device_checks.py -v
+          python experiments/arrangement-ui/internal_capture_checks.py $library -v
+          python experiments/arrangement-ui/record_from_checks.py -v
+      - name: Build and smoke-test the portable app
+        env:
+          APP_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $diagnostic = (Get-ChildItem build -Recurse -Filter music_device_diagnostic.exe | Select-Object -First 1).FullName
+          $library = (Get-ChildItem build-session -Recurse -Filter session_bridge.dll | Select-Object -First 1).FullName
+          $worker = (Get-ChildItem build-session -Recurse -Filter arrangement-worker.exe | Select-Object -First 1).FullName
+          $camera = (Get-ChildItem build-session -Recurse -Filter notes-camera.exe | Select-Object -First 1).FullName
+          & $diagnostic help
+          python -m pip install pyinstaller==6.16.0 PyAudioWPatch==0.2.12.8
+          python -m PyInstaller --noconfirm --onedir --windowed --name MusicProject --additional-hooks-dir .github/pyinstaller-hooks `
+            --paths experiments/session-io --paths experiments/audio-arrangement --paths experiments/session-slice `
+            --add-binary "$diagnostic;." --add-binary "$library;." --add-binary "$worker;." --add-binary "$camera;." --collect-all pyaudiowpatch `
+            experiments/arrangement-ui/windows_app.py
+          $result = Join-Path $env:RUNNER_TEMP 'musicproject-smoke.txt'
+          $app = Start-Process -FilePath (Resolve-Path 'dist/MusicProject/MusicProject.exe').Path -ArgumentList @('--smoke-test', $result) -PassThru
+          if (-not $app.WaitForExit(30000)) { $app.Kill(); throw 'App smoke test timed out' }
+          if ($app.ExitCode -ne 0 -or -not (Test-Path $result) -or (Get-Content $result -Raw) -ne 'ok') {
+            if (Test-Path $result) { Get-Content $result -Raw }
+            throw 'App smoke test failed'
+          }
+          Copy-Item docs/WINDOWS_TEST_BUILD.md dist/MusicProject/START-HERE.md
+          Copy-Item .ci/juce/LICENSE.md dist/MusicProject/JUCE-LICENSE.md
+          $env:APP_REVISION | Set-Content dist/MusicProject/BUILD-REVISION.txt
+      - name: Upload private Windows test application
+        if: github.event.repository.private == true && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: MusicProject-Windows-x64
+          path: dist/MusicProject/
+          if-no-files-found: error
+          retention-days: 30

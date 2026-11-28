@@ -1,0 +1,56 @@
+# Application blueprint v0.2
+
+Status: second consolidation, 2026-11-25. Product-level system boundaries and candidate interaction contracts, not final code architecture, screen map, schedule or feature-completeness claim. Continue discovery in parallel.
+
+## Authority and priorities
+
+Explicit owner direction: personal DAW first, creative autonomy and flow, originals/versions/context retained, native adaptable tools including vocoder, independent device settings, frequency extraction and routing, contextual usage discovery, project and global WIP scratchpads, prompt-driven playground, musical worlds and cohesive palettes, pre/post analysis and aesthetic listening, retrospective capture, loop comping and reversible timing/pitch assistance, chord/tempo awareness and MIDI progressions, controller-free automation, studio hardware, reduced mobile toolset, creative journal with quick video capture. Conventional DAW functions are expected. Owner endorses Koala-inspired sampling, FL Studio-inspired sequencing and musical operators; Logic-inspired commands are preferred. Assistive AI is deferred, not a dependency. Broader previously endorsed ideas remain subject to feasibility and workflow review; researched candidates and proposed UI/engineering choices are not silently upgraded to requirements.
+
+## Conceptual systems
+
+| ID | System | Responsibilities | Shared boundaries | Evidence / source |
+| --- | --- | --- | --- | --- |
+| S01 | Production | Transport, timeline, tracks, clips, recording, comping, editing, arrangement, mixer, render/export | Musical clock and event stream; device graph; media capture; project state | DAW_BASELINE, PERFORMANCE_ASSISTANCE, WORKFLOW_DISCOVERY |
+| S02 | Instruments and signal processing | Native synth/sampler/pads/vocoder, effects, layers, band splits, sends/buses, direct ports, resampling, third-party hosting later | Typed audio/event/control ports; independent instance state; source pins; latency and render reports | FLAGSHIP_DEVICES, SIGNAL_DECOMPOSITION, HARDWARE_VOCODER |
+| S03 | Musical context and event transformation | Tempo/meter/key/chords, MIDI operators, pattern grid/piano roll, grooves, raw/assisted performance, pitch/warp assistance | Time coordinate conversion; editable events; optional follow dimensions; source and transform metadata | PERFORMANCE_ASSISTANCE, EXTENDED_DISCOVERY |
+| S04 | Creative material | Independent objects, library, project/global trays, worlds/palettes, assemblies, search and contextual browsing | Asset/revision IDs; membership refs; usage index; explicit drop/open adapters | CREATIVE_DIRECTION, MUSICAL_WORLDS, CREATIVE_WORKFLOWS |
+| S05 | Continuity and persistence | Versions, branches, exact origin/uses, project snapshots, autosave, backup, mobile handoff, journal media/context | Immutable revision and media refs; typed provenance; committed snapshots; recovery; portability | DAW_CONTEXT, CREATIVE_JOURNAL, PLATFORMS |
+| S06 | Exploration and learning | Prompt-driven playground, independent workshop, optional technique/listening exercises and rediscovery | Same native tools and event/asset types; exercises are contexts not compulsory projects | CREATIVE_DIRECTION, EXTENDED_DISCOVERY |
+| S07 | Listening and analysis | A/B, pre/post taps, waveform/spectrum/meters, reference audition, album sequence, visual themes, timestamped notes | Pinned playback/render, aligned analysis taps, bounded monitor cost; journal entries | MUSICAL_WORLDS, WORKFLOW_DISCOVERY, CREATIVE_JOURNAL |
+| S08 | Interaction and connectivity | Commands, menus, keyboard/touch/hardware mappings, workspaces, studio profiles, mobile reduced surfaces | Stable action IDs, scope, enabled state, explicit context, undo/transaction policy; device adapters | HARDWARE_VOCODER, PLATFORMS, EXTENDED_DISCOVERY |
+
+These systems are responsibilities, not a required set of eight screens, repositories, services or processes. S04/S05 are cross-cutting; S01/S02/S03 must deliver actual production, not depend on a fully complete library first. S06/S07 use the same production and material capabilities. S08 exposes actions, never owns musical state. No mandatory AI or network service.
+
+## Shared object and operation vocabulary (candidate contracts)
+
+- Media blob (immutable bytes) vs creative asset (meaningful identity) vs revision (pinned state). Typed revisions include recording/take, clip/phrase/pattern, groove, chord progression, patch/kit/rack, assembly, project snapshot, rendered mix, journal entry. A placement points to an exact revision plus local configuration. Multiple parents allowed; co-use and derivation are different edges.
+- World, project, independent session and exercise supply context, not ownership of media. Palette/tray collections contain references, not mandatory physical copies. Explicit move/copy/remove reference actions; no accidental deletion of underlying source. Active WIP may point at a working branch while committed placements pin revisions.
+- Project snapshots capture timeline, tempo/harmony, tracks, device/routing state, automation and relevant media closure. Exact origin event versus latest project; missing dependency and render fallback clearly labeled. Journal annotations pin recorded context and time coordinates, independent of audio mix.
+- Musical events have raw captured and transformed representations; operators, quantization, humanization and follow-context are independent reversible choices. Pattern/kit/performance separate. Grid and piano roll edit compatible events rather than duplicate incompatible models.
+- Audio graph exposes typed endpoints; processing instances own their settings and state; optional linked controls distinct from shared audio bus. Taps specify raw/pre/post, channels, alignment and latency. Persistence/UI/analysis preparation stays off real-time path.
+- Common actions: capture, audition, open with, extract, transform, branch, compare, lock, combine, inspect context, add to tray/palette, place, render, restore, undo. Compatibility and unavailable modes explicit. UI invokes action by ID and context; all mutations have defined history and error behavior. Exact undo vs immutable history vs recovery are separate.
+- Desktop complete toolset; mobile reduced creation and listening, access creative files and both trays, explicit unsupported devices and optional render fallback; no silent project degradation. Local-first; exchange and eventual sync conflict-safe.
+
+## Command and reference preferences
+
+Use Logic-style defaults where equivalent semantics exist. Reference Apple US default preset [global commands](https://support.apple.com/en-afri/guide/logicpro/lgcp02bf31b6/12.3/mac/15.6) and [main window/editors](https://support.apple.com/en-az/guide/logicpro/lgcpe8314fe2/mac), reviewed 2026-11-25. Initial candidate mapping: Space play/stop; R record; Shift-R retrospective capture (choose appropriate source, audio/MIDI availability explicit); K metronome; Command-T split selected region/event at playhead; Command-R repeat selection; Command-U set locators and enable cycle. macOS Command equivalents on Windows generally Ctrl, subject to OS conflicts and semantic review; do not blindly substitute every modifier. New actions (journal, WIP, open with, compare, humanize) need customizable assignments and conflict checks, not assumed Logic defaults. Scope (editor, transport, text entry, device) matters; keyboard, menu, touch and MIDI/hardware dispatch the same action. Preserve text entry and musical keyboard input; reject ambiguous conflicts. No full Logic command parity promised; user presets and specific version/layout may differ.
+
+Koala-inspired sampler: immediate empty-pad capture, source selection, slice/tune/loop, resample to new pad, preserved source and context. FL-inspired sequencer: immediate pattern grid, channel controls, piano roll/detail access; independent kits/patterns/events and optional per-event overrides. Musical operators first-class editable event transforms, not automatic composition. References in EXTENDED_DISCOVERY; no copying proprietary assets or UI.
+
+## Priority and validation
+
+Foundational: playback/record/edit, project save/reopen, sampler, MIDI/sequencer, mixer, standard effects, export, shortcuts, hardware paths and provenance. Personal differentiators: both trays, worlds, capture, flexible native devices and history, reversible assistance, journal, analysis and playground. Research candidates: advanced spectral/polyphonic transformation, complex rhythmic operators, adaptive routing/CPU, deep learning paths, optional expanded mobile functionality. AI deferred. These categories describe priority, not delivery dates or strict ordering.
+
+First integrated slice (unchanged): generated audio clip playback/seek/gain, project save/open, compatible sample reuse, archive exact origin and fork; verify byte integrity and restart. Thin command/context and media/graph interfaces should support that slice. Next increment: compare stacks and prototype offline rendering, durable storage and typed adapters in parallel. Use actual workflow tests before adopting architecture. Continue external feedback and feature gaps as ongoing discovery. See BACKLOG and ACCEPTANCE for traceable tasks. 
+
+## Retrospective discovery
+
+[Prior chat audit](PRIOR_CHAT_AUDIT.md) records earlier user ideas and working-style evidence, including session/pedal capture, splicing, contextual creative drift, expressive touch input, generated collection views, room resume and rigorous learning. Owner subsequently approved incorporating every recovered concept into intended scope. Current DAW-first, reduced-mobile, local-first and AI-deferred requirements take precedence over conflicting historical implementation details. Specific interfaces, algorithms and feasibility remain open.
+
+## v0.2: Session, room and workflow design
+
+[Integrated creative workflows](INTEGRATED_WORKFLOWS.md) expands the existing eight systems without adding new compulsory screens. Include minimal session/footswitch capture, splicer, constrained creative drift, expressive touch/free-pitch input, pad capture, reference collections and generated views, room restoration and first-principles learning. Include historical touch navigation and precision gestures as intended features subject to accessibility/OS verification. Session is independent of project; room is a resumable context, not another media owner. Use the working-style decision criteria from PRIOR_CHAT_AUDIT and INTEGRATED_WORKFLOWS for future architecture and interaction tradeoffs. W01–W08 specify integrated design walkthroughs. No change to first integrated audio slice; no new runtime behavior claimed.
+
+## Session-first entry and first offline implementation evidence
+
+Owner confirmed sessions alongside projects as a way to enter the music mindset without detailed production obligations. Keep projectless creation first-class across S01/S04/S05/S08; world is an optional broader context. See INTEGRATED_WORKFLOWS and the [offline session slice](../experiments/session-slice/README.md). Experimental Python code demonstrates offline PCM rendering, actual byte preservation, pinned sampler source and snapshot fork; not a production engine or selected stack.

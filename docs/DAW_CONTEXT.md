@@ -53,3 +53,7 @@ Crash recovery (recent unsaved work), creative history (accessible versions), an
 Import or record a synthetic audio clip into a track; play, stop, seek and adjust gain; save a complete project snapshot; add a basic sampler device that references the audio; play a note and render or capture output as feasible; change the project, save again; reopen the old context from the clip in the vault; fork or reuse original/processed audio without mutating old state. Test restart and missing dependency behavior. Start with native simple devices before third-party hosting. Later expand to pads, granular synthesis, recording, MIDI arrangement, automation, mixing, plugins and mobile capture/editing. Order within this slice is an engineering proposal; primary DAW intent is established.
 
 No production framework or file format selected. See [architecture](ARCHITECTURE.md), [acceptance](ACCEPTANCE.md) and [backlog](BACKLOG.md).
+
+## Native device family extension
+
+Version access applies to more than audio: presets, kits, racks, MIDI/patterns and processor state are versioned musical objects. Native flagship devices should adapt to the chosen production method and preserve meaningful state across compatible mode changes. See [flagship devices](FLAGSHIP_DEVICES.md) for proposals and open decisions.

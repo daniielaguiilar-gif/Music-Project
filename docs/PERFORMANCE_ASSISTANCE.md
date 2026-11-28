@@ -1,0 +1,29 @@
+# Performance capture and reversible musical assistance
+
+Status: owner-directed creative requirements with proposed interactions. This is product design, not a DSP implementation or selected algorithm.
+
+## Loop recording and comping
+
+Adopt the familiar repeated-loop take workflow the owner likes in Logic: when the recording loop wraps, begin another take; expose takes under a composite clip and let the musician select arbitrary portions from each. Preserve every original take and independent identifiers, source timestamps, loop/tempo context, boundaries and comp selections. Candidate support includes audio and MIDI takes, automatic or manual boundary crossfades for audio, alternate comps and partial passes, count-in/punch behavior and quick audition. A comp is editable assembly state, not destructive replacement. Rejected takes remain available as creative material. No fixed-bar-only selection requirement.
+
+## Timing assistance
+
+Optional record-time MIDI quantization should make the assisted performance available immediately while retaining the original note on/off timing, velocity, expression and applicable controller events. Distinguish hearing assistance while playing from quantizing captured events; live scheduling cannot retroactively move an already sounded note earlier. Audio timing correction is a separate warp/transient workflow, not MIDI quantization. Preserve source audio and original timing. Provide familiar customizable shortcuts for quantize and humanize, plus strength, grid, swing/groove, note start/end and velocity controls as applicable. Humanization can preserve seed and parameters or explicit resulting events. Bypass or compare original vs assisted without deleting subsequent deliberate edits; define edit precedence and transformation ordering. Avoid silently quantizing expression.
+
+## Pitch assistance and harmonic context
+
+Owner wants optional quick scratch-melody pitch correction that snaps toward the nearest eligible pitch while retaining original audio. Candidate controls: chromatic or selected scale, chord-following, strength, response speed, permitted notes, transition behavior and formant handling where feasible. Distinguish nearest chromatic note, nearest scale note and nearest chord tone; chord tones must not automatically forbid intentional passing notes. Use a dry recording plus optional assisted monitoring/processed render where supported, with latency clearly shown. Begin with monophonic vocal or instrumental material; polyphonic pitch correction and chord-aware resynthesis are distinct, harder capabilities, not guaranteed. Pitch detection can fail on noise/unpitched sounds and ambiguous sources; allow override and bypass. Preserve intentional slides and expressive vibrato when possible.
+
+Proposed musical context: project or local section key/scale, chord timeline, meter and tempo. Clips, devices and MIDI can optionally follow compatible dimensions independently (pitch, chord, tempo); do not force global retuning or tempo adaptation. Store original key/tempo if known, analysis confidence, manual overrides, transformation settings and pinned references. MIDI note mapping, chromatic transpose, sample root tuning, audio time stretch, and polyphonic harmony changes are different operations; tempo and pitch controls should be independently configurable. Support audition before applying and preserve raw source. Multiple keys, modulations, intentional dissonance and mixed tempo material are legitimate. Unknown root/tempo must not be silently guessed as fact.
+
+## Chord progression browser
+
+Drag editable MIDI chord progressions into an arrangement or compatible idea environment. Curated and user-saved progressions, including reusable motifs from personal projects, with key/scale transposition and optional voicing, inversion, register, duration, rhythm and extensions. Audition on current instrument or designated preview instrument. Keep chord symbols and notes inspectable/editable; no obligation to accept a suggestion. Candidate filter by harmonic function or desired movement, not prescriptive emotion labels. Original generated/curated chord sequences; no copying proprietary MIDI libraries. Link to world palettes and scratchpads when appropriate.
+
+## Controller-free automation
+
+Owner wants natural automation recording/editing without needing a MIDI controller while retaining hardware sync/control surfaces. Candidate interactions: expose automation for a selected parameter via one action; touch/drag a control during playback to record its movement into a preview pass, with clear read/touch/latch/write behavior; draw/edit curves directly; drag reusable envelope shapes; scale, offset, smooth and copy automation ranges; record macro groups and optionally an XY control surface with mouse/touch. Let musician audition a pass, commit, discard or preserve as alternate without overwriting previous lanes by default. Show parameter target, scope (clip or project timeline), units, range, enabled/override status, and start/end boundaries. Distinguish editing automation, real-time gesture recording and modulation; don't silently conflate them. Hardware mapping and sync are supported independently with learn/feedback where available, conflict handling and clear takeover behavior. Desktop pointer/keyboard and touch interaction should share semantics, not identical layouts.
+
+## Cross-cutting principle
+
+The raw performance and creative choices remain independently recoverable. Assistance is opt-in, reversible, accessible through familiar shortcuts and compatible with retrospective capture, versioning, scratchpads, world palettes and contextual browsing. Technical feasibility, monitoring latency, performance and algorithm choices remain open. No application code or audio tests in this design increment.
