@@ -9,6 +9,7 @@ from mixer_overlay import format_volume, rail_position, volume_from_db
 from devices import CATALOG, FAMILIES, STAGES
 from midi_regions import length_in_frames
 from slice import encode
+from step_pattern import midi_data, pattern_origin
 
 
 class DeviceChecks(unittest.TestCase):
@@ -89,6 +90,26 @@ class DeviceChecks(unittest.TestCase):
         self.assertEqual(list(ruler_ticks(96000, 400, 'Beats', 120))[1], (24000, '1.2'))
         self.assertEqual(list(ruler_ticks(96000, 400, 'Beats', 60))[1], (48000, '1.2'))
         self.assertEqual(list(ruler_ticks(96000, 400, 'Time', 60))[1], (24000, '0.5s'))
+
+    def test_playground_pattern_transfer_keeps_the_draft_source_and_project_history(self):
+        midi_track = ws.change(self.store, self.key, 'add_track', name='MIDI 1', kind='midi')
+        target = ws.reopen(self.store, midi_track)['tracks'][-1]['id']
+        steps = {(1, 1), (2, 5), (3, 9)}
+        origin = pattern_origin(steps, 120)
+        source = midi_data(steps, 120)
+        transferred = ws.change(self.store, midi_track, 'import_midi', track_id=target,
+                                position=24000, name='Playground step sketch', data=source, origin=origin)
+        self.assertNotIn('midi_clips', ws.reopen(self.store, midi_track))
+        region, = ws.reopen(self.store, transferred)['midi_clips']
+        self.assertEqual(region['origin'], origin)
+        self.assertEqual(region['position'], 24000)
+        self.assertEqual(self.store.get('midi-media', region['media']), source)
+        self.assertEqual(region['length'], length_in_frames(source, ws.ar.RATE))
+        self.assertEqual(ws.reopen(ws.ar.Store(self.store.root), transferred)['midi_clips'][0], region)
+        invalid = ws.reopen(self.store, transferred)
+        invalid['midi_clips'][0]['origin']['steps'] = [[4, 1]]
+        with self.assertRaises(ValueError):
+            ws.commit(self.store, invalid)
 
     def test_remove_track_keeps_original_media_and_previous_revision(self):
         legacy = ws.reopen(self.store, self.key)

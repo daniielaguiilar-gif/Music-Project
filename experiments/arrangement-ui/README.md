@@ -58,3 +58,15 @@ python experiments/arrangement-ui/workflow.py --store ./local-session-store --wo
 ```
 
 Play or Seek opens only the named output. This increment requires stereo channels 1 and 2 at 48 kHz and a buffer within the engine limit. The app prefers the requested buffer and accepts the negotiated size. It opens no input and uses no default output fallback. The native callback renders audio while the editor polls transport status. A reported device fault mutes the callback and closes the stream on the next poll. Press Play to reopen it explicitly. Snapshot changes and editor shutdown release the stream before freeing the session. The original simulated mode remains available with only `--transport-library`. Audible playback and physical disconnect behavior still require hardware verification.
+
+## Playground step transfer
+
+The Creative Dock’s Playground Sequencer holds a separate 16-step draft. Its Sample, Notes and Chord rows create MIDI notes 36, 60 and 60/64/67 respectively. Add a MIDI track with the Arrangement `+` button, switch the Dock to Playground, select steps, choose the destination MIDI track and select **Transfer to project**. The generated format-0 MIDI source is placed at the current playhead and becomes a normal MIDI region in a new immutable workspace snapshot.
+
+The draft remains in Playground after transfer. Each region records a `playground-step-sketch` origin containing the selected row/step positions and the project tempo used to encode the MIDI source. The initial note choices and one-bar format are prototype defaults. The arrangement timeline displays the resulting MIDI region, while MIDI instrument playback remains outside this increment.
+
+Run the generated persistence coverage with:
+
+```
+python experiments/arrangement-ui/device_checks.py -v
+```

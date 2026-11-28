@@ -221,3 +221,7 @@ Connected Library's high-shelf EQ preview to Compare with a destination selector
 ### Stereo WAV import and separate playback output
 
 Expanded Windows WAV import with common PCM and float formats, 48 kHz placement conversion, stereo-preserving playback and export, and original-file provenance. Split Audio Settings into recording input and playback output with independent sample rates and buffers. Generated tests cover stereo routing, float validation, original bytes, legacy preferences, an NVIDIA-style output-only endpoint and saved split settings. The 30-second arrangement limit and physical validation constraints still apply.
+
+### Playground step transfer
+
+Turned the Creative Dock Playground sketch into an isolated, editable 16-step draft with Sample, Notes and Chord rows. An explicit transfer writes a format-0 MIDI source at the playhead to a selected MIDI track, focuses that track in Arrangement and preserves the generated step positions and tempo as region origin metadata. The existing project remains unchanged until transfer. Generated persistence coverage passed for byte-exact MIDI media, prior-workspace isolation and reopen. The Windows package smoke now exercises the transfer flow. The default note layout is provisional, and MIDI instrument playback, durable Playground sessions, pads and presets remain open. No physical hardware validation is required for this increment.

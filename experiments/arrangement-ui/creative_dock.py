@@ -4,6 +4,7 @@ from tkinter import ttk
 
 from devices import CATALOG
 from eq_alternative import EQ_TYPES, stage_eq
+from step_pattern import ROWS, STEPS_PER_BAR, midi_data, pattern_origin
 
 SHELL = '#202824'
 CARD = '#303b34'
@@ -38,6 +39,8 @@ class CreativeDock:
         self.capture_actions = []
         self.compare_mode = tk.StringVar(master=self.root, value='A')
         self.instrument = tk.StringVar(master=self.root, value='Sampler')
+        self.transfer_destination = tk.StringVar(master=self.root)
+        self.transfer_targets = {}
 
     def toggle(self):
         if self.open:
@@ -198,7 +201,8 @@ class CreativeDock:
         summaries = {
             'Library': f'{len(self.rows)} items' if self.rows else 'No items',
             'Instruments': self.instrument.get(),
-            'Sequencer': f'{len(self.steps)} active steps' if context == 'Playground' else '16 steps',
+            'Sequencer': (f'{len(self.steps)} active steps' if context == 'Playground' else
+                          f'{len(self.editor.state.get("midi_clips", []))} MIDI regions'),
             'Compare': f'State {self.compare_mode.get()}',
             'Capture': 'Record From' if context == 'Project' else 'Project only',
             'Notes': 'Rooms & energy map' if context == 'Project' else 'Energy map preview',
@@ -250,6 +254,7 @@ class CreativeDock:
         self.show_preview(self.selection)
         self.update_scratchpad()
         self.update_eq_targets()
+        self.update_transfer_targets()
         self.update_compare()
         self.update_summaries()
 
@@ -444,6 +449,16 @@ class CreativeDock:
             row=2, column=0, columnspan=4, sticky='w', pady=(4, 0))
 
     def sequencer(self, page):
+        transfer = ttk.Frame(page, style=f'{STYLE}.TFrame')
+        transfer.pack(fill='x', pady=(0, 6))
+        self.sequence_context = ttk.Label(transfer, style=f'{STYLE}.TLabel')
+        self.sequence_context.pack(side='left')
+        self.transfer_destination_field = ttk.Combobox(transfer, textvariable=self.transfer_destination,
+                                                       width=20, state='disabled')
+        self.transfer_destination_field.pack(side='left', padx=(10, 4))
+        self.transfer_button = ttk.Button(transfer, text='Transfer to project', state='disabled',
+                                          command=lambda: self.editor.safe(self.transfer_steps))
+        self.transfer_button.pack(side='left')
         self.sequence = ttk.Frame(page, style=f'{STYLE}.TFrame')
         self.sequence.pack(fill='both', expand=True)
         self.draw_sequence()
@@ -452,11 +467,17 @@ class CreativeDock:
         for child in self.sequence.winfo_children():
             child.destroy()
         sandbox = self.context.get() == 'Playground'
-        ttk.Label(self.sequence, style=f'{STYLE}.TLabel', text='Playground step sketch · silent' if sandbox else
-                  'Project step editor · layout preview').grid(row=0, column=0, columnspan=17, sticky='w')
-        for row, label in enumerate(('Sample', 'Notes', 'Chord'), 1):
+        if sandbox:
+            self.sequence_context.configure(text='Place this draft at the arrangement playhead')
+        else:
+            self.sequence_context.configure(text='Playground drafts stay separate until transferred')
+        self.update_transfer_targets()
+        ttk.Label(self.sequence, style=f'{STYLE}.TLabel', text='Playground step sketch' if sandbox else
+                  'Project MIDI regions appear in Arrangement').grid(
+                      row=0, column=0, columnspan=STEPS_PER_BAR + 1, sticky='w')
+        for row, (label, _) in enumerate(ROWS, 1):
             ttk.Label(self.sequence, style=f'{STYLE}.TLabel', text=label, width=9).grid(row=row, column=0, sticky='w')
-            for col in range(1, 17):
+            for col in range(1, STEPS_PER_BAR + 1):
                 on = (row, col) in self.steps if sandbox else False
                 button = ttk.Button(self.sequence, text='●' if on else '·', width=2,
                                     command=lambda r=row, c=col: self.toggle_step(r, c))
@@ -464,6 +485,40 @@ class CreativeDock:
                 self.sequence.columnconfigure(col, weight=1)
                 if not sandbox:
                     button.state(['disabled'])
+
+    def update_transfer_targets(self):
+        self.transfer_targets = {
+            track['name']: track['id'] for track in self.editor.state['tracks']
+            if track.get('type', 'audio') == 'midi'
+        }
+        target = self.transfer_destination.get()
+        if target not in self.transfer_targets:
+            self.transfer_destination.set(next(iter(self.transfer_targets), ''))
+        enabled = self.context.get() == 'Playground' and bool(self.steps) and bool(self.transfer_targets)
+        self.transfer_destination_field.configure(
+            values=tuple(self.transfer_targets),
+            state='readonly' if self.context.get() == 'Playground' and self.transfer_targets else 'disabled')
+        self.transfer_button.configure(state='normal' if enabled else 'disabled')
+
+    def transfer_steps(self):
+        if self.context.get() != 'Playground':
+            raise ValueError('Switch to Playground before transferring its draft')
+        target = self.transfer_targets.get(self.transfer_destination.get())
+        if target is None:
+            raise ValueError('Add a MIDI track before transferring this draft')
+        if not self.steps:
+            raise ValueError('Add at least one step before transferring this draft')
+        bpm = self.editor.state.get('tempo', 120)
+        data = midi_data(self.steps, bpm)
+        self.editor.mutate('import_midi', track_id=target, position=self.editor.playhead,
+                           name='Playground step sketch', data=data,
+                           origin=pattern_origin(self.steps, bpm))
+        self.editor.select_track(target)
+        self.context.set('Project')
+        self.change_context()
+        self.expanded.add('Library')
+        self.update_section('Library')
+        self.editor.status.configure(text='Playground step sketch added to the selected MIDI track')
 
     def toggle_step(self, row, column):
         step = row, column

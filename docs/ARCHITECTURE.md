@@ -125,6 +125,10 @@ Arrangement export opens a separate native prepared session from the saved works
 
 A single desktop controller owns the Creative Dock's temporary view state. One scrollable stack exposes independently expandable tool sections. Docking and detaching rebuild its widgets from that controller, which retains expansion state and the scroll position. Project Library reads the active arrangement and device settings. The Playground sketch has separate in-memory steps and no project recording actions. The command palette searches the same action table used by the Windows menus.
 
+### Playground pattern transfer
+
+The Playground step draft remains owned by the dock controller until the user transfers it. Transfer serializes a bounded 16-step layout into an immutable format-0 MIDI source, then creates a normal project MIDI region through the existing workspace action. The region may carry a validated `playground-step-sketch` origin with the source tempo and selected row and step positions. This lets an earlier project revision remain unchanged while the resulting region can reopen independently. The draft is still temporary and does not yet survive application restart. MIDI event playback, pattern editing after transfer and reusable kits remain separate work.
+
 ### Transient EQ audition
 
 A staged high-shelf copy pins the current saved workspace, source device and destination track. The controller allocates an independent device ID and reserves the next available slot on the destination. Compare applies or bypasses that slot in the prepared session through the existing block-boundary effect command. Only the explicit Save operation writes an alternative revision and its provenance. The audio export graph always prepares from the committed key. Changing versions or editing the arrangement ends B so a candidate cannot follow an incompatible graph.

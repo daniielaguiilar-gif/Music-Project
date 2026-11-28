@@ -66,3 +66,7 @@ Use stable decision IDs and record status, date, context, decision, and conseque
 ## WAV import and hardware endpoint separation
 
 **Accepted for the Windows experiment.** Normalize uncompressed mono and stereo WAV files to one or two existing media-format blobs while retaining the original WAV separately. Keep the 48 kHz timeline and existing clip and source bounds. Select the recording interface independently of the playback endpoint and preserve the legacy single-route settings on load.
+
+## Playground step transfer
+
+**Accepted for the Windows experiment.** Keep Playground step drafts outside saved project state until the user explicitly transfers one. Generate a bounded standard MIDI source and place it through the existing immutable MIDI-region action at the current playhead. Store its source tempo and selected steps as validated origin metadata on that region. Use the three-row, one-bar note layout as a provisional application test. Durable Playground sessions, editable project patterns, kit binding and MIDI instrument playback remain open.

@@ -58,7 +58,7 @@ See [flagship devices](FLAGSHIP_DEVICES.md). Independent design and reversible D
 | MP-025 | Ready for design | Library usage index, project/global WIP trays and world palettes | MP-004, MP-008, MP-020 | Exact uses, derivatives and historical references distinguished; tray removal preserves assets; palette changes don't alter pinned placements. |
 | MP-026 | Planned | Listening, analysis and creative journal | MP-007, MP-008, MP-012 | Aligned pre/post measurements, pinned listening notes, explicit commentary capture and context reopen verified. |
 | MP-027 | Planned | Native vocoder and studio hardware profiles | MP-013, MP-014, MP-018, MP-021 | Carrier/modulator routing and actual DSP tested; Model 12, KeyLab and MiniNova physically verified; P-6 conditional. |
-| MP-028 | Planned | Playground and independent creative workshop | MP-009, MP-015, MP-025 | Projectless exercise uses actual devices, retains original and editable result, and transfers to tray/project. |
+| MP-028 | Initial application experiment underway | Playground and independent creative workshop | MP-009, MP-015, MP-025 | Projectless exercise uses actual devices, retains original and editable result, and transfers to tray/project. |
 | MP-029 | Planned | Reduced mobile companion and conflict-safe exchange | MP-002, MP-004, MP-008, MP-025 | Offline capture/browse/edit selected material, unsupported-state preservation, portable handoff and physical mobile tests. |
 | MP-030 | Ready for discovery | External workflow audit and realistic scenario walk-through | MP-020 | Evidence-backed gaps and owner preferences recorded without treating candidates as commitments. |
 
@@ -79,6 +79,8 @@ See [system blueprint](SYSTEM_BLUEPRINT.md). IDs MP-001–019 remain unchanged. 
 [Integrated workflows](INTEGRATED_WORKFLOWS.md) W01–W08 are design walkthroughs. MP-030 remains open for independent research and gap analysis. Owner approved recovered concepts; precise UI and feasibility remain provisional. All tasks remain unimplemented unless existing evidence explicitly covers a subset.
 
 - MP-021: [command registry experiment](../experiments/command-registry/README.md) passed six synthetic dispatch check groups; OS, device, real commands, persistence and undo remain untested.
+
+- MP-023/028: the Creative Dock now has a project-isolated 16-step Playground draft that creates a self-contained MIDI source only through an explicit transfer to a MIDI track. The transferred region retains its Playground step positions and source tempo. Generated persistence coverage verifies original workspace isolation, exact MIDI bytes and reopening. Instrument playback, durable Playground sessions, pads and project presets remain open.
 
 - MP-004/007/008/009/031: [offline session slice](../experiments/session-slice/README.md), eight real-file Linux unittest cases passed; exact committed code verified by blob hashes. Mono PCM16 offline render, digest store, projectless snapshot, raw sampler and fork. No real-time playback, recording, process restart, crash durability, hardware or full schema validation. MP-006 remains planned; MP-021 actual action integration and MP-005 stack comparison outstanding.
 

@@ -1040,6 +1040,15 @@ def main():
             if library[2].winfo_manager() or compare[2].winfo_manager() != 'pack':
                 raise RuntimeError('Closing Library changed the Compare section')
             library[0].invoke()
+            dock.context.set('Playground')
+            dock.change_context()
+            dock.toggle_step(1, 1)
+            editor.add_typed('MIDI')
+            dock.transfer_steps()
+            transferred = editor.state['midi_clips'][0]
+            if (dock.context.get() != 'Project' or editor.state['tracks'][-1]['type'] != 'midi'
+                    or transferred.get('origin', {}).get('steps') != [[1, 1]]):
+                raise RuntimeError('Playground transfer did not create a focused MIDI region')
             editor.add_typed('Audio')
             key = editor.key
             source = next(identity for identity, (_, _, spec, device) in dock.rows.items()
@@ -1054,7 +1063,6 @@ def main():
             dock.remember('clipboard')
             dock.context.set('Playground')
             dock.change_context()
-            dock.toggle_step(1, 1)
             if dock.rows or any(not button.instate(['disabled']) for button in dock.capture_actions):
                 raise RuntimeError('Playground exposed Project recording or items')
             dock.sections['Sequencer'][0].invoke()

@@ -57,6 +57,20 @@ def validate(store, s):
             raise ValueError('Invalid MIDI region')
         ar.integer(clip['length'], 1, ar.LIMIT)
         ar.integer(clip['position'], 0, ar.LIMIT - clip['length'])
+        if 'origin' in clip:
+            origin = clip['origin']
+            if (not isinstance(origin, dict) or origin.get('kind') != 'playground-step-sketch'
+                    or type(origin.get('tempo')) is not int or not 30 <= origin['tempo'] <= 300
+                    or not isinstance(origin.get('steps'), list)):
+                raise ValueError('Invalid MIDI region origin')
+            seen_steps = set()
+            for step in origin['steps']:
+                if (not isinstance(step, list) or len(step) != 2
+                        or type(step[0]) is not int or type(step[1]) is not int
+                        or not 1 <= step[0] <= 3 or not 1 <= step[1] <= 16
+                        or tuple(step) in seen_steps):
+                    raise ValueError('Invalid Playground step origin')
+                seen_steps.add(tuple(step))
         clip_ids.add(clip['id'])
     device_ids = set()
     for t in tracks:
@@ -117,9 +131,11 @@ def change(store, key, action, target=None, **v):
         ar.integer(v['position'], 0, ar.LIMIT - length)
         if v['track_id'] not in {t['id'] for t in s['tracks']}:
             raise ValueError('Select a track before importing MIDI')
-        s.setdefault('midi_clips', []).append(
-            {'id': uuid.uuid4().hex, 'media': store.put('midi-media', v['data']),
-             'name': v['name'], 'track_id': v['track_id'], 'length': length, 'position': v['position']})
+        clip = {'id': uuid.uuid4().hex, 'media': store.put('midi-media', v['data']),
+                'name': v['name'], 'track_id': v['track_id'], 'length': length, 'position': v['position']}
+        if 'origin' in v:
+            clip['origin'] = v['origin']
+        s.setdefault('midi_clips', []).append(clip)
     elif target and any(clip['id'] == target for clip in s.get('midi_clips', [])):
         clip = next(clip for clip in s['midi_clips'] if clip['id'] == target)
         if action == 'move':
