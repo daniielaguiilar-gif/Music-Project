@@ -12,7 +12,7 @@ Music-Project is a private, local-first, Windows-first DAW. It should make recor
 2. **Non-destructive work.** Preserve imported and recorded bytes. Edits, alternatives, captures and transformations create new immutable revisions with traceable origins.
 3. **Local-first reliability.** Core work remains available offline. Persist, hash, export and analyze outside audio callbacks. Device failure must be visible and never silently reroute audio.
 4. **Translation between tools.** Audio, notes, MIDI, device settings and reusable material should move through typed, provenance-preserving actions. Copy compatible state by default; expose dependencies and fallbacks.
-5. **Windows-first scope.** The active desktop target is Windows. Do not add macOS scope. Mobile concepts remain separate and must not dilute the desktop implementation.
+5. **Windows-only active scope.** The active application target is Windows desktop. Do not add iOS, mobile or macOS implementation or CI scope unless the owner explicitly reopens it. Existing mobile experiments remain historical.
 6. **Evidence over claims.** Generated checks, CI and packaged smoke tests are different from audible Windows runtime and physical hardware verification. Document that distinction every batch.
 
 ## Current working application seams
@@ -48,3 +48,8 @@ Read this document and `DEVELOPMENT_BATCHES.md` before implementation. Select on
 Prefer lower-effort, high-clarity improvements that strengthen existing seams before taking on broader persistence, graph, routing or hardware work. A batch should first exhaust safe UI, interaction, validation and deterministic-test improvements in the active workflow. Defer higher-effort changes until their shared contracts and acceptance conditions are clear. Effort-first does not mean avoiding foundational work; it means sequencing it after the simplest useful steps have reduced uncertainty.
 
 Favor larger cohesive batches over isolated micro-batches when the work shares one workflow, data boundary and verification path. Keep batch size reviewable: do not combine unrelated subsystems merely to make a batch larger.
+
+
+## Owner-requested Windows UI revisions
+
+The concrete low-effort-first queue is maintained in [Backlog](BACKLOG.md) as MP-040–MP-044. The current implementation status, next recommended batch and detailed Codex handoff are maintained at the top of [Development batch ledger](DEVELOPMENT_BATCHES.md). Keep that ledger and this roadmap synchronized when sequencing or scope changes.
