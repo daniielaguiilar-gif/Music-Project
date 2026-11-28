@@ -1097,7 +1097,8 @@ def main():
                 raise RuntimeError('Command search did not open')
             editor.command_window.destroy()
             wav = Path(directory) / 'test.wav'
-            if editor.export_snapshot(key, wav)['frames'] != 2:
+            expected_frames = max(2, transferred['position'] + transferred['length'])
+            if editor.export_snapshot(key, wav)['frames'] != expected_frames:
                 raise RuntimeError('Bundled audio graph failed export')
             editor.close()
         Path(sys.argv[2]).write_text('ok', encoding='utf-8')
