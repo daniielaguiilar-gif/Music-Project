@@ -1,8 +1,8 @@
 # Development instructions
 
-Start with [Vision](docs/VISION.md), [Architecture](docs/ARCHITECTURE.md), and [Backlog](docs/BACKLOG.md). Check [Decisions](docs/DECISIONS.md) before changing persistent data, module interfaces, or platform support.
+Before every development batch, read [Vision](docs/VISION.md), [Architecture](docs/ARCHITECTURE.md), [Backlog](docs/BACKLOG.md), [Decisions](docs/DECISIONS.md), [Product roadmap and design guide](docs/PRODUCT_ROADMAP.md), [Development batch ledger](docs/DEVELOPMENT_BATCHES.md), [Development log](docs/DEVELOPMENT_LOG.md), [Acceptance scenarios](docs/ACCEPTANCE.md), and the relevant feature/experiment documents. The **Current handoff** section at the top of `DEVELOPMENT_BATCHES.md` is the canonical next-batch brief; do not rely on chat history alone. Re-check the live branch head and PR stack before writing.
 
-Before every development batch, also read [Product roadmap and design guide](docs/PRODUCT_ROADMAP.md) and [Development batch ledger](docs/DEVELOPMENT_BATCHES.md). Update the ledger at the end of the batch with scope, files, verification actually performed, limitations, and the next recommended batch. Keep the roadmap current when established direction, sequencing, or cross-cutting constraints change. Do not treat proposed features as accepted requirements.
+At the end of every batch, append one entry to `DEVELOPMENT_BATCHES.md` using its required template. Record status (complete/partial/blocked/deferred), scope, backlog/acceptance IDs, files changed, branch and commit(s), PR, exact tests actually run, CI runs actually observed, Windows runtime status, audio/device/hardware status, compatibility or migration notes, blockers, and one next recommended batch. Update `DEVELOPMENT_LOG.md`, `BACKLOG.md`, `ACCEPTANCE.md`, and `PRODUCT_ROADMAP.md` where the batch changes their information. The ledger is append-only: correct old information with a dated follow-up rather than silently rewriting history. Distinguish implemented behavior from proposals and tests added from tests executed.
 
 - Preserve imported and recorded originals. Create derivatives or new revisions for edits. Keep provenance and existing references resolvable across branches.
 - Keep assets reusable across sessions and projects. Keep core creation, retrieval, and organization available offline.
@@ -23,3 +23,16 @@ Read [System Blueprint](docs/SYSTEM_BLUEPRINT.md), [Prior Conversation Audit](do
 ## Development handoffs
 
 At the end of every development increment, give the owner a concise breakdown of the revisions, the verification performed, any remaining limitations, and one recommended next step with its purpose. Keep the recommendation tied to the current roadmap and identify any owner decision that blocks it.
+
+
+## Active platform and release constraints
+
+- The active application target is **Windows desktop only**. Treat mobile/iOS and macOS experiments and requirements as historical or deferred; do not extend them or add their build/CI targets unless the owner explicitly reopens that scope.
+- Keep development on `design/flagship-devices` and preserve the existing stacked pull requests. Do not merge, rebase, rename or delete branches, or change repository settings.
+- Preserve the existing in-app updater implementation and its configured target in `experiments/arrangement-ui/updates.py`. Do not change updater branch, artifact, authentication or installation behavior as part of unrelated work.
+- Keep project/session data local-first and non-destructive. Preserve original media and prior snapshots. Do not perform file I/O, persistence, hashing or unbounded work on an audio callback.
+
+
+## Required revision-log record
+
+Every development batch—including documentation-only, partial and blocked batches—must have a dated entry in `docs/DEVELOPMENT_BATCHES.md`. Use the template in that file. Never mark an item complete merely because it was discussed, specified, or added to the backlog. Record the actual repository commit/PR and separate local test results, CI observations, packaged smoke tests, Windows runtime tests and physical audio/hardware tests. If a verification category was not performed, say so explicitly.
