@@ -229,3 +229,7 @@ Turned the Creative Dock Playground sketch into an isolated, editable 16-step dr
 ### Device-free internal arrangement mix capture
 
 Added an `Internal arrangement mix` action to the Project Creative Dock and Capture menu. It renders a pinned saved arrangement through the existing offline graph without opening a device, preserves the exact generated stereo WAV in a dedicated content-addressed namespace, and places normalized stereo media on a new muted `Internal Mix N` track in a child workspace. Generated integration coverage verifies empty-workspace rejection, source-snapshot isolation, exact original bytes, stereo media, frame-count provenance and malformed provenance rejection. Existing device, mapping and Notes suites remain green; the Windows workflow now runs the capture check and exercises the packaged-app path. This is an offline saved-arrangement render only. Live internal taps, loopback and retrospective capture remain scoped separately; no physical testing is required.
+
+### Unified Record From and development controls
+
+Consolidated Arrangement capture navigation behind one source-first Record From chooser while preserving the existing interface, microphone, computer-output and internal-mix implementations. Added a deterministic dispatch check. Added `PRODUCT_ROADMAP.md` and `DEVELOPMENT_BATCHES.md` as mandatory pre-batch context and end-of-batch handoff controls; they distinguish established direction from deferred proposals and record exact verification and remaining Windows work.

@@ -2,6 +2,8 @@
 
 Start with [Vision](docs/VISION.md), [Architecture](docs/ARCHITECTURE.md), and [Backlog](docs/BACKLOG.md). Check [Decisions](docs/DECISIONS.md) before changing persistent data, module interfaces, or platform support.
 
+Before every development batch, also read [Product roadmap and design guide](docs/PRODUCT_ROADMAP.md) and [Development batch ledger](docs/DEVELOPMENT_BATCHES.md). Update the ledger at the end of the batch with scope, files, verification actually performed, limitations, and the next recommended batch. Keep the roadmap current when established direction, sequencing, or cross-cutting constraints change. Do not treat proposed features as accepted requirements.
+
 - Preserve imported and recorded originals. Create derivatives or new revisions for edits. Keep provenance and existing references resolvable across branches.
 - Keep assets reusable across sessions and projects. Keep core creation, retrieval, and organization available offline.
 - Work in small, reviewable increments on topic branches. Keep the default branch stable. Preserve experimental branches and link their findings in the development log, including abandoned approaches. Obtain owner approval before deleting or rewriting shared experimental history.

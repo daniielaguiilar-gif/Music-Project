@@ -125,6 +125,10 @@ Arrangement export opens a separate native prepared session from the saved works
 
 The initial internal capture action pins the current saved workspace and renders it through that same offline graph without opening any input or output device. It stores the exact generated stereo WAV in a separate `internal-captures` namespace, then creates a child workspace with a new muted `Internal Mix N` audio track whose normalized stereo media and `internal_capture` provenance record the source workspace, generated-file digest and frame count. The muted destination prevents doubled playback, and neither the source workspace nor its original media is changed. This is a saved-arrangement render rather than a live loopback, monitor capture or retrospective buffer; those source types need their own bounded capture contracts.
 
+### Common Record From entry
+
+Arrangement capture begins with an explicit source choice: interface input, Windows microphone, computer-output loopback or the device-free internal arrangement mix. The chooser dispatches to the established source implementation rather than copying device logic. This is the UI boundary for a future typed capture request; destination, duration, source-specific configuration and persistence remain owned by the existing implementations until that shared request contract is adopted.
+
 ### Creative Dock layout experiment
 
 A single desktop controller owns the Creative Dock's temporary view state. One scrollable stack exposes independently expandable tool sections. Docking and detaching rebuild its widgets from that controller, which retains expansion state and the scroll position. Project Library reads the active arrangement and device settings. The Playground sketch has separate in-memory steps and no project recording actions. The command palette searches the same action table used by the Windows menus.

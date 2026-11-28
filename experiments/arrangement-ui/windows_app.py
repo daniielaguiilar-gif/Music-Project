@@ -31,6 +31,7 @@ from mix_workspace import MixWorkspace
 from capture_dialog import CaptureDialog
 from desktop_capture import timeline_audio
 from internal_capture import place_mix, render_mix
+from record_from import RecordFromDialog
 from panel_layouts import TRANSPORT
 from effect_test import EffectTest
 import updates
@@ -133,10 +134,7 @@ class WindowsEditor(WorkflowEditor):
                      ('Notes', self.open_notes), ('Creative Dock', self.creative_dock.toggle)],
             'Transport': [(action, lambda name=action: self.midi_transport(name))
                           for action in (*TRANSPORT, 'Nearest bar', 'Go to end')],
-            'Capture': [('Record input 1', lambda: self.midi_transport('Record')),
-                        ('Microphone…', lambda: self.open_arrangement_capture('Record audio')),
-                        ('Computer output…', lambda: self.open_arrangement_capture('Record computer output')),
-                        ('Internal arrangement mix', self.capture_internal_mix)],
+            'Capture': [('Record From…', self.open_record_from)],
             'Settings': [('Audio Settings', lambda: self.open_audio(0)),
                          ('Hardware Settings', lambda: self.open_audio(2)),
                          ('Diagnostics', lambda: self.open_audio(1)),
@@ -494,6 +492,15 @@ class WindowsEditor(WorkflowEditor):
         workspace, track = self.key, self.selected_track_id()
         self.capture_window = CaptureDialog(self, self.root, mode,
             lambda path, report: self.import_capture(path, report, workspace, track), limit=30)
+
+    def open_record_from(self):
+        if self.recording or self.job or self.update_job:
+            raise ValueError('Finish the current operation first')
+        if getattr(self, 'record_from_window', None) and self.record_from_window.window.winfo_exists():
+            self.record_from_window.window.lift()
+            return
+        self.creative_dock.suspend_audition()
+        self.record_from_window = RecordFromDialog(self, self.root)
 
     def import_capture(self, path, report, workspace, track):
         if self.key != workspace:
